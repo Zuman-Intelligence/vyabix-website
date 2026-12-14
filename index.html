@@ -12,7 +12,7 @@
 <meta name="description" content="Vyabix gives local businesses consistent promotion on Google, Instagram, Facebook, LinkedIn and X for a fraction of the effort, all through WhatsApp.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://videos.pexels.com">
+<link rel="preload" as="image" href="/assets/video/poster.jpg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Sora:wght@700&family=Inter:wght@100..900&display=swap">
 <link rel="stylesheet" href="assets/vyabix.css">
 </head>
@@ -45,7 +45,7 @@
 
 <header class="hero" id="top">
   <div class="hero-media" aria-hidden="true">
-    <video class="hv" muted playsinline preload="auto" disablepictureinpicture></video>
+    <video class="hv" muted playsinline preload="auto" poster="/assets/video/poster.jpg" disablepictureinpicture></video>
     <video class="hv" muted playsinline preload="none" disablepictureinpicture></video>
     <div class="hero-shade"></div>
     <div class="hero-grain"></div>
@@ -594,18 +594,21 @@
 })();
 </script>
 <script>
-/* Hero: full-screen video montage (two layers, crossfade). Stock clips from Pexels (free licence). */
+/* Hero: full-screen video montage (two layers, crossfade). Clips generated in Google Flow (Veo) for Vyabix, self-hosted. */
 (function(){
   var hero=document.getElementById('top'); if(!hero) return;
   var vids=[].slice.call(hero.querySelectorAll('.hv'));
   var list=document.getElementById('scenes'), tog=document.getElementById('vidToggle');
-  var BASE='https://videos.pexels.com/video-files/';
+  var BASE='/assets/video/';
   var CLIPS=[
-    {lab:'Snap it on your phone', hd:'7308104/7308104-hd_1280_720_24fps.mp4', sd:'7308104/7308104-sd_960_540_24fps.mp4', from:1.2},
-    {lab:'Bakeries and cafés',    hd:'35667874/15115063_960_540_30fps.mp4',    sd:'35667874/15115062_640_360_30fps.mp4',  from:0.4},
-    {lab:'Salons and bridal',     hd:'40944215/17512293_1366_720_25fps.mp4',   sd:'40944215/17512293_1366_720_25fps.mp4', from:0.8},
-    {lab:'Textile and retail',    hd:'41360579/17736638_1280_720_60fps.mp4',   sd:'41360579/17736637_960_540_60fps.mp4',  from:0},
-    {lab:'Kirana and grocery',    hd:'39688924/16922652_960_540_30fps.mp4',    sd:'39688924/16922651_640_360_30fps.mp4',  from:1.5}
+    {lab:'Snap a photo',          hd:'01-phone.mp4',      sd:'01-phone-sd.mp4'},
+    {lab:'Bakeries',              hd:'02-bakery.mp4',     sd:'02-bakery-sd.mp4'},
+    {lab:'Salons',                hd:'03-bridal.mp4',     sd:'03-bridal-sd.mp4'},
+    {lab:'Textiles',              hd:'04-saree.mp4',      sd:'04-saree-sd.mp4'},
+    {lab:'Kirana stores',         hd:'05-kirana.mp4',     sd:'05-kirana-sd.mp4'},
+    {lab:'Clinics',               hd:'06-clinic.mp4',     sd:'06-clinic-sd.mp4'},
+    {lab:'Restaurants',           hd:'07-restaurant.mp4', sd:'07-restaurant-sd.mp4'},
+    {lab:'Garages',               hd:'08-garage.mp4',     sd:'08-garage-sd.mp4'}
   ];
   var SHOW=6200, N=CLIPS.length;
   var reduce=window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
