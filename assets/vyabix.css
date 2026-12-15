@@ -561,8 +561,12 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 @media (max-width:700px){
   .hero-in{gap:22px;padding-top:calc(100px + env(safe-area-inset-top,0px))}
   .hero .btn{padding:15px 22px;font-size:16px}
-  .scenes{gap:8px}.scenes li span{display:none}
+  .scenes{gap:8px;min-width:0}.scenes li{min-width:0}.scenes li span{display:none}
 }
+/* tablets: 10 scene labels don't fit, show the progress bars only */
+@media (max-width:1000px){ .scenes{gap:10px;min-width:0}.scenes li{min-width:0}.scenes li span{display:none} }
+/* small Android phones (360 px): tighter demo controls */
+@media (max-width:380px){ .ctrl{gap:6px}.ctrl>button{width:34px;height:34px}.ctrl .bars{gap:4px} }
 
 /* platform strip */
 .plat-strip{background:var(--bg);color:var(--dim);padding-block:26px;border-block:1px solid var(--line)}

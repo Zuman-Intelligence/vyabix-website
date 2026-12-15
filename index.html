@@ -662,6 +662,7 @@
     {lab:'Supermarkets', hd:'04-supermarket.mp4',   sd:'04-supermarket-sd.mp4'},
     {lab:'Gyms',         hd:'05-gym.mp4',           sd:'05-gym-sd.mp4'},
     {lab:'Clinics',      hd:'06-clinic-v2.mp4',     sd:'06-clinic-v2-sd.mp4'},
+    {lab:'Financial planners', hd:'10-finplanner.mp4', sd:'10-finplanner-sd.mp4'},
     {lab:'Restaurants',  hd:'07-restaurant-v2.mp4', sd:'07-restaurant-v2-sd.mp4'},
     {lab:'Garages',      hd:'08-garage-v2.mp4',     sd:'08-garage-v2-sd.mp4'},
     {lab:'Boutiques',    hd:'09-boutique-reel.mp4', sd:'09-boutique-reel-sd.mp4'}
@@ -686,6 +687,8 @@
     };
     v.onloadedmetadata=function(){ try{ v.currentTime=Math.min(c.from||0, Math.max(0,(v.duration||0)-SHOW/1000-.3)); }catch(e){} };
     v.preload='auto'; v.src=src(c); v.load();
+    v.addEventListener('loadedmetadata',function warm(){ v.removeEventListener('loadedmetadata',warm);
+      if(v.classList.contains('is-on')) return; var p=v.play(); if(p&&p.then) p.then(function(){ if(!v.classList.contains('is-on')) v.pause(); }).catch(function(){}); });
   }
   function mark(k){
     [].forEach.call(list.children,function(li,j){ li.className = j<k?'done':''; });
@@ -705,15 +708,23 @@
   function show(){
     var v=vids[front], other=vids[1-front];
     if(CLIPS[+v.dataset.k].bad){ if(allBad()) return; prime(v,(+v.dataset.k+1)%N); }
+    var done=false, fb=null;
     function go(){
-      v.removeEventListener('canplay',go); waiting=false;
+      if(done) return; done=true; clearTimeout(fb);
+      v.removeEventListener('canplay',go); v.removeEventListener('loadeddata',go); waiting=false;
       var k=+v.dataset.k;
       if(active()) play(v);
       v.classList.add('is-on'); other.classList.remove('is-on'); mark(k);
       setTimeout(function(){ other.pause(); prime(other,(k+1)%N); },1600);
       schedule();
     }
-    if(v.readyState>=3) go(); else { waiting=true; v.addEventListener('canplay',go); }
+    if(v.readyState>=2) go();
+    else {   /* not buffered yet: ask Chrome to load it now, and never wait more than 3 s */
+      waiting=true; v.addEventListener('canplay',go); v.addEventListener('loadeddata',go);
+      if(v.preload!=='auto'||v.networkState===3) v.load();
+      if(active()) play(v);
+      fb=setTimeout(go,3000);
+    }
   }
   function next(){ if(waiting) return; front=1-front; show(); }
   function resume(){
