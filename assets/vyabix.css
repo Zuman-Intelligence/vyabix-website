@@ -808,3 +808,11 @@ footer a:hover{color:#fff}
 .scm-hero .sc-rate{justify-self:start}
 .scm-info{margin:4cqw 4cqw 0;padding:3.4cqw 4cqw;border-radius:4cqw;background:#f3ebe0;display:grid;gap:.8cqw;font-size:4.2cqw;color:#5b4637}
 .scm-info b{color:#2b1d15;font-weight:600}
+
+/* ===== Real photos in the post previews (WhatsApp demo + five platforms) ===== */
+.media{background:url(img/sample/post-truffle-43.webp) 50% 50%/cover no-repeat #3a2516}
+.media.raw{background:linear-gradient(rgba(18,10,4,.28),rgba(18,10,4,.28)),url(img/sample/post-truffle-43.webp) 46% 52%/135% auto no-repeat #2a2a2e;filter:saturate(.78)}
+.pv .media.sq{background-image:url(img/sample/post-truffle-sq.webp)}
+.pv .media.wide{aspect-ratio:4/3}
+.pv[data-k="li"] .media{background-image:url(img/sample/post-baker-sq.webp);aspect-ratio:1/1}
+.pv[data-k="li"] .media::after{display:none}
