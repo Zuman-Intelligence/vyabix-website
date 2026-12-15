@@ -400,29 +400,82 @@
   </div>
 </section>
 
-<section class="pricing" id="pricing">
+<section class="pricing pc" id="pricing">
   <div class="in">
-    <div class="sec-head center">
-      <span class="kicker">Simple pricing</span>
-      <h2>Less than the cost of one printed pamphlet run</h2>
-            <div class="toggle" role="group" aria-label="Billing period">
-        <button id="by" aria-pressed="true">Yearly<em>Save 17%</em></button>
-        <button id="bm" aria-pressed="false">Monthly</button>
-      </div>
+    <div class="pc-head">
+      <span class="kicker">Pricing</span>
+      <h2>One plan. Everything included.</h2>
+      <p class="lead">Less than the cost of one printed pamphlet run. Try every feature free for 7 days.</p>
     </div>
-    <div class="price-card">
-      <span class="ribbon">7-day free trial</span>
-      <h3>Growth plan</h3>
-      <div class="price"><b id="amt">₹9,999*</b><span id="per">/ year</span></div>
-      <p class="price-note" id="pnote">Works out to ₹833 a month. First 7 days free.</p>
-      <ul class="checks">
-        <li>Daily post ideas and posting to 5 platforms</li>
-        <li>Comment replies and enquiries on WhatsApp</li>
-        <li>Monthly report and wins tracker</li>
-        <li>Free one-page website</li>
-      </ul>
-      <a class="btn btn-plum wa-link" href="#" target="_blank" rel="noopener"><svg width="20" height="20"><use href="#wa"/></svg>Start free on WhatsApp</a>
-      <p class="fine">*GST extra. Cancel anytime by sending "stop" in the chat.</p>
+
+    <div class="pc-card">
+      <div class="pc-sum">
+        <div class="pc-plan">
+          <div>
+            <h3>Vyabix Growth</h3>
+            <p>Daily marketing for one local business, run from WhatsApp.</p>
+          </div>
+          <span class="pc-trial">7 days free</span>
+        </div>
+
+        <div class="pc-seg" role="group" aria-label="Billing period">
+          <button id="by" type="button" aria-pressed="true">Yearly <em>Save 17%</em></button>
+          <button id="bm" type="button" aria-pressed="false">Monthly</button>
+        </div>
+
+        <div class="pc-price" aria-live="polite">
+          <span class="pc-cur">₹</span><b id="amt">9,999</b><span class="pc-per" id="per">per year</span>
+        </div>
+        <p class="pc-note" id="pnote">₹833 a month, billed yearly. GST extra.</p>
+
+        <ol class="pc-steps" aria-label="How your trial works">
+          <li><b>Today</b><span>Your free trial starts. Every feature, nothing to pay.</span></li>
+          <li><b>Day 8</b><span id="d8">Your plan begins at ₹9,999 a year + GST.</span></li>
+          <li><b>Any time</b><span>Send "stop" in the chat to cancel. No calls, no forms.</span></li>
+        </ol>
+
+        <a class="btn btn-wa pc-cta" href="/onboarding/">Start your 7-day free trial</a>
+        <p class="pc-fine">Prices in Indian rupees. GST extra.</p>
+      </div>
+
+      <div class="pc-inc">
+        <h4>Everything in Growth</h4>
+        <div class="pc-groups">
+          <div class="pc-group">
+            <div class="pc-gh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 9.5h8M8 12.5h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Content, done for you</div>
+            <ul>
+              <li><b>A post idea every morning</b><span>Planned for your business, the season and festivals</span></li>
+              <li><b>Captions, hashtags and Google updates</b><span>Written in a professional tone, ready to approve</span></li>
+            </ul>
+          </div>
+          <div class="pc-group">
+            <div class="pc-gh"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.4 5.3 3.4 8.5s-1 6.1-3.4 8.5M12 3.5C9.6 5.9 8.6 8.8 8.6 12s1 6.1 3.4 8.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>Published everywhere</div>
+            <ul>
+              <li><b>5 platforms with one approval</b><span>Google, Instagram, Facebook, LinkedIn and X</span></li>
+              <li><b>Posted at the best time</b><span>Formatted for each platform automatically</span></li>
+            </ul>
+          </div>
+          <div class="pc-group">
+            <div class="pc-gh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19.5l1.2-3.6A7.8 7.8 0 1 1 9 18.6z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9.5 9.5c.4 2 1.9 3.6 4 4.2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Customers come to you</div>
+            <ul>
+              <li><b>Comment replies</b><span>Handled for you on every platform</span></li>
+              <li><b>Every enquiry in your WhatsApp</b><span>Customer conversations stay yours</span></li>
+            </ul>
+          </div>
+          <div class="pc-group">
+            <div class="pc-gh"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5h16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M7 16V11M12 16V7M17 16v-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>Growth you can see</div>
+            <ul>
+              <li><b>Monthly report and wins tracker</b><span>Your numbers against the day you started</span></li>
+              <li><b>Free one-page website</b><span>Built in 48 hours if you don't have one</span></li>
+            </ul>
+          </div>
+        </div>
+        <div class="pc-assure">
+          <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>No app needed</span>
+          <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>2 minutes a day</span>
+          <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>You approve every post</span>
+        </div>
+      </div>
     </div>
   </div>
 </section>
@@ -525,9 +578,10 @@
   var bm=document.getElementById('bm'), by=document.getElementById('by');
   function setBill(y){
     bm.setAttribute('aria-pressed', !y); by.setAttribute('aria-pressed', y);
-    document.getElementById('amt').textContent = y ? '₹9,999*' : '₹999*';
-    document.getElementById('per').textContent = y ? '/ year' : '/ month';
-    document.getElementById('pnote').textContent = y ? 'Works out to ₹833 a month. First 7 days free.' : 'Pay nothing for your first 7 days';
+    document.getElementById('amt').textContent = y ? '9,999' : '999';
+    document.getElementById('per').textContent = y ? 'per year' : 'per month';
+    document.getElementById('pnote').textContent = y ? '₹833 a month, billed yearly. GST extra.' : 'Billed monthly. GST extra. Switch to yearly to save 17%.';
+    document.getElementById('d8').textContent = y ? 'Your plan begins at ₹9,999 a year + GST.' : 'Your plan begins at ₹999 a month + GST.';
   }
   bm.addEventListener('click', function(){ setBill(false); });
   by.addEventListener('click', function(){ setBill(true); });
