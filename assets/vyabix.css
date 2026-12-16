@@ -563,7 +563,11 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .vid-toggle:hover{border-color:rgba(255,255,255,.6)}
 .vid-toggle svg{width:14px;height:14px;fill:currentColor}
 .vid-toggle .i-play{display:none}.hero.paused .vid-toggle .i-play{display:block}.hero.paused .vid-toggle .i-pause{display:none}
-.hero.novideo .scenes,.hero.novideo .vid-toggle{display:none}
+.hero.novideo .scenes,.hero.novideo .vid-toggle:not(.snd-toggle){display:none}
+.snd-toggle svg{width:18px;height:18px}
+.snd-toggle .i-on{display:none}.snd-toggle[aria-pressed="true"] .i-on{display:block}.snd-toggle[aria-pressed="true"] .i-off{display:none}
+.snd-toggle[aria-pressed="true"]{border-color:var(--mango);color:var(--mango)}
+.hero-foot .snd-toggle{margin-left:auto;margin-right:-14px}
 @media (max-width:700px){
   .hero-in{gap:22px;padding-top:calc(100px + env(safe-area-inset-top,0px))}
   .hero .btn{padding:15px 22px;font-size:16px}
@@ -722,6 +726,10 @@ footer a:hover{color:#fff}
 @media (prefers-reduced-motion:reduce){.hv{transition:none;transform:none}.hero .pill i{animation:none}}
 
 @media (max-width:520px){.hero .pill{font-size:11.5px;padding:7px 12px;gap:8px;white-space:nowrap}}
+/* business picker: photo + name only (Karthik review) */
+.ind-tx span,.ind-go{display:none}
+.demo-notes{list-style:none;margin:28px 0 0;padding:20px 0 0;border-top:1px solid var(--line);display:grid;gap:12px;font-size:14.5px;line-height:1.5;color:var(--muted)}
+.demo-notes b{color:var(--fg);font-weight:600}
 
 /* ===== Free website showcase (sample bakery site in a browser + phone) ===== */
 .web{position:relative;overflow:hidden}
@@ -826,6 +834,30 @@ footer a:hover{color:#fff}
 .pv .media.wide{aspect-ratio:4/3}
 .pv[data-k="li"] .media{background-image:url(img/sample/post-baker-sq.webp);aspect-ratio:1/1}
 .pv[data-k="li"] .media::after{display:none}
+
+/* ===== Founder story ===== */
+.founder{background:radial-gradient(50% 60% at 20% 50%,rgba(106,44,145,.18),transparent 70%),var(--bg)}
+.fd-in{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:clamp(32px,6vw,80px);align-items:center;max-width:1040px;margin:0 auto}
+.fd-photo{margin:0;border-radius:20px;overflow:hidden;aspect-ratio:4/5;box-shadow:0 40px 80px -40px rgba(0,0,0,.9),0 0 0 1px rgba(196,160,222,.18)}
+.fd-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.fd-txt{display:grid;gap:18px;justify-items:start}
+.fd-txt h2{font-size:clamp(36px,4.6vw,56px);margin:0 0 4px}
+.fd-txt p{margin:0;font-size:17px;line-height:1.65;color:var(--muted);max-width:58ch}
+.fd-sign{display:grid;gap:2px;margin-top:6px}
+.fd-name{font:italic 400 34px/1 var(--f-display);color:#fff}
+.fd-sign span:last-child{font-size:13.5px;color:var(--dim)}
+.fd-facts{list-style:none;margin:10px 0 0;padding:18px 0 0;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:12px 36px;width:100%}
+.fd-facts li{display:grid;gap:2px}
+.fd-facts b{font:400 28px/1 var(--f-display);color:#fff}
+.fd-facts span{font-size:13.5px;color:var(--dim)}
+@media (max-width:860px){
+  .fd-in{grid-template-columns:1fr}
+  .fd-photo{max-width:340px;width:100%}
+}
+
+/* footer: 5 columns with Legal */
+@media (min-width:821px){ footer .in{grid-template-columns:1.4fr 1fr 1fr 1fr 1fr} }
+.fd-txt h2{text-wrap:balance}
 
 /* ===== Pricing: two-panel checkout card ===== */
 .pc{background:radial-gradient(60% 46% at 50% 30%,rgba(106,44,145,.26),transparent 74%),var(--bg)}
