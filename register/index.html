@@ -141,6 +141,7 @@ h1 em{font-style:normal;color:var(--plum-l)}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .stat{padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
 .stat b{display:block;font:400 30px/1 var(--f-d)}.stat span{font-size:12.5px;color:var(--dim)}
+.gchart{display:grid;gap:10px}.gchart svg{width:100%;height:auto;display:block}
 .stamp{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted)}
 
 /* drafts */
@@ -477,12 +478,12 @@ h1 em{font-style:normal;color:var(--plum-l)}
   </section>
 
   <!-- 9 BASELINE -->
-  <section class="scr" data-id="baseline" data-stage="2" data-t="Starting point" data-n="Re-scored with full data (board v5 7.4) and stamped as day 1. Every monthly report compares against this.">
+  <section class="scr" data-id="baseline" data-stage="2" data-t="Starting point" data-n="Re-scored with full data (board v5 7.4) and saved as month 1. Monthly reports show growth month by month on a chart, like the sample report on the website, not each month against day 1.">
     <h1>Your starting point</h1>
     <div class="stamp"><span>Recorded on <b class="today-d" style="color:#fff"></b></span><span class="chip">Full data</span></div>
     <div class="card score">
       <div class="gauge"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="12"/><circle cx="60" cy="60" r="50" fill="none" stroke="#ffb648" stroke-width="12" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="192"/></svg><div class="num"><b>39</b><span>out of 100</span></div></div>
-      <div><h3>Presence Health Score</h3><p>Now checked with your full Google data. Every monthly report shows how this moves.</p></div>
+      <div><h3>Presence Health Score</h3><p>Now checked with your full Google data. This is month 1 on your growth chart.</p></div>
     </div>
     <div class="stats">
       <div class="stat"><b>1,240</b><span>Google profile views, last 30 days</span></div>
@@ -490,8 +491,27 @@ h1 em{font-style:normal;color:var(--plum-l)}
       <div class="stat"><b>83</b><span>Direction requests</span></div>
       <div class="stat"><b>820</b><span>Instagram followers</span></div>
     </div>
+    <div class="card gchart">
+      <div class="row" style="justify-content:space-between"><b style="font-size:15px">Your growth chart</b><span class="hint">Month by month</span></div>
+      <svg viewBox="0 0 320 120" role="img" aria-label="Growth chart that starts this month with a score of 39; later months are added by each monthly report">
+        <g stroke="rgba(255,255,255,.08)"><line x1="10" y1="20" x2="310" y2="20"/><line x1="10" y1="55" x2="310" y2="55"/><line x1="10" y1="90" x2="310" y2="90"/></g>
+        <g stroke="rgba(201,162,230,.28)" stroke-width="1.5" stroke-dasharray="3 5"><line x1="86" y1="14" x2="86" y2="96"/><line x1="142" y1="14" x2="142" y2="96"/><line x1="198" y1="14" x2="198" y2="96"/><line x1="254" y1="14" x2="254" y2="96"/><line x1="300" y1="14" x2="300" y2="96"/></g>
+        <circle cx="30" cy="72" r="6" fill="#ffc233"/><text x="30" y="58" fill="#fff" font-size="12" font-weight="700" text-anchor="middle">39</text>
+        <g fill="#8f829c" font-size="11" text-anchor="middle" class="gmon"><text x="30" y="112"></text><text x="86" y="112"></text><text x="142" y="112"></text><text x="198" y="112"></text><text x="254" y="112"></text><text x="300" y="112"></text></g>
+      </svg>
+      <p class="hint" style="margin:0">Each monthly report fills in the next month for your score, calls, enquiries, reviews and posts, so you see the trend over time.</p>
+    </div>
     <div class="sp"></div>
     <div class="foot"><button class="btn btn-p" data-go="next">See my first posts</button></div>
+    <div class="dev" hidden>
+      <h4>Monthly growth chart</h4>
+      <ul>
+        <li>Save this full-data audit as <b>month 1</b>: Presence Health Score + Google calls, direction requests, profile views, reviews, followers.</li>
+        <li>At each billing cycle save a new monthly snapshot with the same fields. Never overwrite earlier months.</li>
+        <li>The monthly WhatsApp report shows a <b>month-by-month chart of all snapshots so far</b> (like the website's sample report: calls, enquiries, posts live, new reviews), plus this month's numbers and wins. It is not a single "this month vs day 1" comparison.</li>
+        <li>Spec v2.1 C2 still says every report is "compared against" the baseline; update that wording to match.</li>
+      </ul>
+    </div>
   </section>
 
   <!-- 10 DRAFTS -->
@@ -587,7 +607,7 @@ h1 em{font-style:normal;color:var(--plum-l)}
     <div class="next">
       <div class="card"><span class="ni">☀️</span><div><b>Tomorrow, 7:30 AM</b><span>Your first post idea arrives on WhatsApp.</span></div></div>
       <div class="card"><span class="ni">🌐</span><div><b>In 48 hours</b><span>Your free one-page website, ready to share.</span></div></div>
-      <div class="card"><span class="ni">📊</span><div><b>On the 1st</b><span>Your first monthly report against today's score of 39.</span></div></div>
+      <div class="card"><span class="ni">📊</span><div><b>On the 1st</b><span>Your monthly report, with your growth chart month by month.</span></div></div>
     </div>
     <div class="sp"></div>
     <div class="foot"><a class="btn btn-p wa" href="#" data-msg="Hi Vyabix! I've finished sign-up." target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg>Open WhatsApp</a></div>
@@ -649,6 +669,7 @@ h1 em{font-style:normal;color:var(--plum-l)}
   var now = new Date(), d8 = new Date(now); d8.setDate(d8.getDate()+7);
   document.querySelectorAll('.today-d').forEach(function(e){ e.textContent = fmt(now); });
   document.querySelectorAll('.d8').forEach(function(e){ e.textContent = fmt(d8); });
+  document.querySelectorAll('.gmon text').forEach(function(t,k){ var m = new Date(now.getFullYear(), now.getMonth()+k, 1); t.textContent = m.toLocaleDateString('en-IN',{month:'short'}); });
 
   /* Two ways in: from the WhatsApp link (?lead=...) or straight from the website */
   var FROM_WA = /[?&]lead=/.test(location.search);
