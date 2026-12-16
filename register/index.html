@@ -222,11 +222,29 @@ h1 em{font-style:normal;color:var(--plum-l)}
 .gacct{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--card2);font-size:14px}
 .gacct .av{width:32px;height:32px;border-radius:50%;background:#3b6fd9;color:#fff;font-size:14px}
 
+/* developer / presenter notes (only with ?team=1) */
+.notes{display:none;position:fixed;z-index:29;background:#fff;color:#1d1524;border-radius:18px;box-shadow:0 30px 80px rgba(0,0,0,.5);overflow:auto;font-size:14px;line-height:1.55}
+.team-on .notes{display:block;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:440px;max-height:55dvh;border-radius:18px 18px 0 0;padding:18px 18px 70px;translate:0 calc(100% - 46px);transition:translate .3s}
+.team-on .notes.open{translate:0 0}
+.notes .nh{display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;margin:-4px 0 10px}
+.notes .nh b{font-size:15px}.notes .nh span{font-size:12px;color:#7a6f86}
+.notes h4{margin:16px 0 6px;font-size:12.5px;letter-spacing:.02em;color:#6a2c91}
+.notes .why{margin:0;color:#4b4256;background:#f6f2f9;border-radius:10px;padding:10px 12px}
+.notes ol,.notes ul{margin:0;padding-left:20px;display:grid;gap:7px;color:#3a3142}
+.notes code{font:500 12px/1.4 ui-monospace,Menlo,monospace;background:#f1edf5;padding:1px 5px;border-radius:5px;word-break:break-word}
+.notes .none{color:#8a8094;font-style:italic;margin:0}
+@media (max-width:1099px){ .team-on .team{bottom:58px} .team-on .foot{padding-bottom:50px} }
+@media (min-width:1100px){
+  .team-on .notes{left:calc(50% + 244px);right:auto;top:24px;bottom:24px;transform:none;translate:none;width:min(440px,calc(50vw - 270px));max-width:none;max-height:none;border-radius:18px;padding:22px}
+  .team-on .notes .nh{cursor:default}
+  .team-on .app{margin-left:max(24px,calc(50% - 460px))}
+  .team-on .notes{left:calc(max(24px,calc(50% - 460px)) + 464px)}
+}
 /* team review (only with ?team=1) */
-.team{position:fixed;right:14px;bottom:14px;z-index:30;display:none}
+.team{position:fixed;left:14px;bottom:14px;z-index:30;display:none}
 .team.on{display:block}
 .team>button{border:0;border-radius:999px;padding:10px 14px;background:#fff;color:#111;font-weight:700;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.4);cursor:pointer}
-.team ol{position:absolute;right:0;bottom:48px;width:280px;max-height:70vh;overflow:auto;margin:0;padding:8px;list-style:none;background:#fff;color:#111;border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.5);display:none;font-size:13px}
+.team ol{position:absolute;left:0;bottom:48px;width:280px;max-height:70vh;overflow:auto;margin:0;padding:8px;list-style:none;background:#fff;color:#111;border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.5);display:none;font-size:13px}
 .team.open ol{display:grid;gap:2px}
 .team li button{width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:8px;cursor:pointer}
 .team li button:hover{background:#f1eef4}.team li small{display:block;color:#6b6475}
@@ -325,6 +343,29 @@ h1 em{font-style:normal;color:var(--plum-l)}
       <button class="btn btn-w" id="gBtn" type="button"><svg><use href="#i-g"/></svg>Continue with Google</button>
       <button class="btn btn-p" id="gNext" data-go="next" hidden>Continue</button>
       <button class="link" type="button" data-sheet="claim">My business isn't on Google yet</button>
+    </div>
+    <div class="dev" hidden>
+      <h4>Where the Gmail ID comes from</h4>
+      <ol>
+        <li><b>Tap "Continue with Google"</b> → redirect to Google's own OAuth 2.0 sign-in (accounts.google.com). The owner picks or types their Gmail and password <i>on Google's page</i>. We never see or store the password.</li>
+        <li><b>Scopes requested:</b> <code>openid email profile</code> (Gmail ID and name) + <code>https://www.googleapis.com/auth/business.manage</code> (Business Profile). Use <code>access_type=offline</code> and <code>prompt=consent</code> to get a refresh token.</li>
+        <li><b>Google's consent screen</b> asks the owner to allow "manage your Business Profile" and "see your email address" → Allow.</li>
+        <li><b>Google redirects back</b> to <code>/register/</code> with an authorization code. The backend exchanges it for an access token + refresh token. Store the refresh token encrypted against the business.</li>
+        <li><b>Gmail ID:</b> read the <code>email</code> claim from the ID token and save it on the business account. The owner never types it into our form.</li>
+        <li><b>Business list:</b> Account Management API <code>accounts.list</code>, then Business Information API <code>accounts.locations.list</code> for each account. Show them in "Choose your business" with the Gmail ID on top (Dhanda #29 does the same).</li>
+        <li><b>Owner picks a location</b> → save the account ID and location ID. They unlock posts, review replies and Performance API data (calls, directions, views) for the baseline.</li>
+      </ol>
+      <h4>Edge cases</h4>
+      <ul>
+        <li><b>Wrong Gmail</b> (profile is on a business or old account): "Use another Google account" restarts OAuth with <code>prompt=select_account</code>.</li>
+        <li><b>Not on Google / unclaimed:</b> <code>googleLocations.search</code> → if claimed by someone else, send the owner to <code>requestAdminRightsUrl</code>; if not listed, <code>accounts.locations.create</code> + Verifications API. Guided on WhatsApp ("Not on Google yet?" sheet).</li>
+        <li><b>Gate:</b> the business can't go Active without Business Profile access (spec v2.1 C1).</li>
+      </ul>
+      <h4>Before launch</h4>
+      <ul>
+        <li>Google approves <b>Business Profile API access</b> for the Vyabix Google Cloud project through a separate request. Today Vyabix only has access through Universal Associates' profile.</li>
+        <li><b>OAuth consent screen</b> must be in production and pass Google's app verification if Google asks for it. That is separate from the API approval, so plan a few days for each.</li>
+      </ul>
     </div>
   </section>
 
@@ -551,6 +592,7 @@ h1 em{font-style:normal;color:var(--plum-l)}
   <a class="link wa" href="#" data-msg="Hi Vyabix, I'm stuck connecting my Facebook Page." target="_blank" rel="noopener" style="text-align:center">Stuck? Get help on WhatsApp</a>
 </div>
 
+<aside class="notes" id="notes" aria-label="Notes for the team"><div class="nh" id="notesHead"><b id="notesT"></b><span id="notesN"></span></div><p class="why" id="notesWhy"></p><div id="notesDev"></div></aside>
 <div class="team" id="team"><button type="button" id="teamBtn">Screens</button><ol id="teamList"></ol></div>
 
 <script>
@@ -566,6 +608,15 @@ h1 em{font-style:normal;color:var(--plum-l)}
 
   var scr = [].slice.call(document.querySelectorAll('.scr')), ids = scr.map(function(s){ return s.dataset.id; });
   var STAGES = ['Your free check','Connect your pages','Your plan','Start your trial'];
+  var TEAM = /[?&]team=1/.test(location.search);
+  function renderNotes(){
+    var s = scr[cur], d = s.querySelector('.dev');
+    document.getElementById('notesT').textContent = (cur+1)+'. '+s.dataset.t;
+    document.getElementById('notesN').textContent = 'Screen '+(cur+1)+' of '+scr.length;
+    document.getElementById('notesWhy').textContent = s.dataset.n;
+    document.getElementById('notesDev').innerHTML = d ? d.innerHTML : '<p class="none">No developer notes for this screen yet.</p>';
+  }
+  if(TEAM){ document.body.classList.add('team-on'); document.getElementById('notesHead').addEventListener('click', function(){ document.getElementById('notes').classList.toggle('open'); }); }
   var cur = 0, back = document.getElementById('back'), bars = document.querySelectorAll('.stages b');
   function show(i, push){
     if(i<0||i>=scr.length) return;
@@ -580,6 +631,7 @@ h1 em{font-style:normal;color:var(--plum-l)}
     back.hidden = (cur===0 || ids[cur]==='done' || ids[cur]==='study');
     window.scrollTo(0,0);
     if(push!==false) history.pushState({i:cur}, '', '#'+ids[cur]);
+    if(TEAM) renderNotes();
     var f = scr[cur].dataset.id; if(enter[f]) enter[f]();
   }
   function go(t){ show(t==='next' ? cur+1 : ids.indexOf(t)); }
@@ -667,7 +719,7 @@ h1 em{font-style:normal;color:var(--plum-l)}
     setTimeout(function(){ ap.textContent = 'Approve in UPI app'; go('next'); }, 1600); });
 
   /* team review mode: ?team=1 shows the screen list with notes */
-  if(/[?&]team=1/.test(location.search)){
+  if(TEAM){
     var t = document.getElementById('team'), l = document.getElementById('teamList'); t.classList.add('on');
     scr.forEach(function(s,i){ var li = document.createElement('li'), b = document.createElement('button'); b.type='button';
       b.innerHTML = '<b>'+(i+1)+'. '+s.dataset.t+'</b><small></small>'; b.querySelector('small').textContent = s.dataset.n; b.onclick = function(){ show(i); t.classList.remove('open'); }; li.appendChild(b); l.appendChild(li); });
