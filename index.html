@@ -61,7 +61,7 @@
     <ul class="reassure"><li>No app needed</li><li>7 days free</li><li>2 minutes a day</li></ul>
   </div>
   <div class="in hero-foot">
-    <ol class="scenes" id="scenes" aria-hidden="true"></ol>
+    <ol class="scenes" id="scenes" aria-label="Choose a scene"></ol>
     <button class="vid-toggle" id="vidToggle" type="button" aria-label="Pause background video" aria-pressed="false"><svg class="i-pause" viewBox="0 0 14 14" aria-hidden="true"><rect x="2" y="1" width="3.5" height="12" rx="1"/><rect x="8.5" y="1" width="3.5" height="12" rx="1"/></svg><svg class="i-play" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1.5v11l9.5-5.5z"/></svg></button>
   </div>
 </header>
@@ -726,10 +726,16 @@
   var conn=navigator.connection||{}, saveData=!!(conn.saveData||/(^|-)2g$/.test(conn.effectiveType||''));
   if(saveData||vids.length<2||!list||!tog){ hero.classList.add('novideo'); return; }
 
-  CLIPS.forEach(function(c){ var li=document.createElement('li'); li.innerHTML='<i></i><span>'+c.lab+'</span>'; list.appendChild(li); });
+  CLIPS.forEach(function(c,k){
+    var li=document.createElement('li'), b=document.createElement('button');
+    b.type='button'; b.dataset.k=k; b.setAttribute('aria-label','Show '+c.lab);
+    b.appendChild(document.createElement('i'));
+    var sp=document.createElement('span'); sp.textContent=c.lab; b.appendChild(sp);
+    li.appendChild(b); list.appendChild(li);
+  });
   list.style.setProperty('--scene', SHOW/1000+'s');
 
-  var front=0, timer=null, paused=false, inView=true, waiting=false;
+  var front=0, timer=null, paused=false, inView=true, waiting=false, swapT=null, seq=0;
   function allBad(){ return CLIPS.every(function(c){ return c.bad; }); }
   function src(c){ return BASE+(window.innerWidth<900?c.sd:c.hd); }
   function prime(v,k){
@@ -762,14 +768,14 @@
   function show(){
     var v=vids[front], other=vids[1-front];
     if(CLIPS[+v.dataset.k].bad){ if(allBad()) return; prime(v,(+v.dataset.k+1)%N); }
-    var done=false, fb=null;
+    var done=false, fb=null, my=++seq;
     function go(){
-      if(done) return; done=true; clearTimeout(fb);
+      if(done||my!==seq) return; done=true; clearTimeout(fb);
       v.removeEventListener('canplay',go); v.removeEventListener('loadeddata',go); waiting=false;
       var k=+v.dataset.k;
       if(active()) play(v);
       v.classList.add('is-on'); other.classList.remove('is-on'); mark(k);
-      setTimeout(function(){ other.pause(); prime(other,(k+1)%N); },1600);
+      clearTimeout(swapT); swapT=setTimeout(function(){ other.pause(); prime(other,(k+1)%N); },1600);
       schedule();
     }
     if(v.readyState>=2) go();
@@ -781,6 +787,25 @@
     }
   }
   function next(){ if(waiting) return; front=1-front; show(); }
+  /* tap a scene: crossfade straight to that clip */
+  function jump(k){
+    if(CLIPS[k].bad) return;
+    clearTimeout(timer); clearTimeout(swapT);
+    var v=vids[front];
+    if(+v.dataset.k===k && v.classList.contains('is-on') && !waiting){   /* same scene: start it again */
+      try{ v.currentTime=CLIPS[k].from||0; }catch(e){}
+      if(active()) play(v); mark(k); schedule(); return;
+    }
+    waiting=false; seq++;
+    var o=vids[1-front];
+    if(+o.dataset.k!==k || o.networkState===3) prime(o,k);
+    else { try{ o.currentTime=CLIPS[k].from||0; }catch(e){} }
+    front=1-front; show();
+  }
+  list.addEventListener('click',function(e){
+    var b=e.target.closest && e.target.closest('button[data-k]'); if(!b) return;
+    jump(+b.dataset.k);
+  });
   function resume(){
     var v=vids[front];
     if(active()){ play(v); if(!waiting){ mark(+v.dataset.k); schedule(); } }
