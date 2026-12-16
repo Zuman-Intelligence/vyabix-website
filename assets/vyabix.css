@@ -927,3 +927,32 @@ footer a:hover{color:#fff}
   .pc-price b{font-size:80px}
   .pc-steps li{grid-template-columns:74px 1fr;gap:8px}
 }
+
+/* ---------- Hero photos carried down the page (Solo-style underlay) ----------
+   Five sections sit on a darkened, softly blurred still from the hero videos. The photo fades out at the top
+   and bottom edges so each section melts into its plain neighbours. Cards on top turn to dark glass. */
+.ubg-sec{position:relative;isolation:isolate;background:var(--bg)!important}
+.ubg{position:absolute;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+.ubg::before{content:"";position:absolute;inset:0;opacity:0;transition:opacity 1.4s ease;
+  background-position:var(--ubg-pos,50% 50%);background-size:cover;background-repeat:no-repeat;
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 18%,#000 82%,transparent 100%);
+          mask-image:linear-gradient(180deg,transparent 0,#000 18%,#000 82%,transparent 100%)}
+.ubg.on::before{opacity:1;background-image:linear-gradient(90deg,rgba(11,7,16,var(--ubg-l,.42)),rgba(11,7,16,0) 58%),linear-gradient(rgba(11,7,16,var(--ubg-d,.68)),rgba(11,7,16,var(--ubg-d,.68))),var(--ubg-img)}
+#pricing .ubg{--ubg-l:0}
+/* inside the closing card the photo runs edge to edge, darker in the middle where the words are */
+.final-box.ubg-box{position:relative;isolation:isolate;overflow:hidden;background:var(--card)!important}
+.final-box .ubg::before{-webkit-mask-image:none;mask-image:none}
+.final-box .ubg.on::before{background-image:radial-gradient(70% 90% at 50% 50%,rgba(11,7,16,.78),rgba(11,7,16,.55)),var(--ubg-img)}
+
+/* dark glass for the cards that sit on a photo */
+.ubg-sec .ptabs button,.ubg-sec .report,.ubg-sec .pc-card{
+  background-color:rgba(21,15,28,.64)!important;-webkit-backdrop-filter:blur(14px) saturate(1.1);backdrop-filter:blur(14px) saturate(1.1)}
+.ubg-sec .pc-sum{background-color:rgba(28,20,37,.45)!important}
+.ubg-sec .lead,.ubg-sec .txt p,.final-box.ubg-box p{color:rgba(240,233,246,.82)}
+
+@media (max-width:820px){
+  .ubg{--ubg-l:0;--ubg-d:.74}
+  .ubg::before{-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 8%,#000 92%,transparent 100%);
+                      mask-image:linear-gradient(180deg,transparent 0,#000 8%,#000 92%,transparent 100%)}
+}
+@media (prefers-reduced-motion:reduce){ .ubg::before{transition:none} }
