@@ -474,11 +474,20 @@
 
 <section class="final" id="final">
   <div class="in">
-    <div class="final-box ubg-box"><div class="ubg" aria-hidden="true" data-img="/assets/img/bg/final.webp" style="--ubg-pos:70% 40%"></div>
-      <span class="kicker">Start tomorrow morning</span>
-      <h2>Your first idea arrives at 7:30 AM.</h2>
-      <p>Say hi on WhatsApp today. No app, no agency, and your first 7 days are free.</p>
-      <a class="btn btn-wa wa-link" href="#start"><svg><use href="#wa"/></svg>Start on WhatsApp</a>
+    <div class="final-box fb-split">
+      <div class="fb-text">
+        <span class="kicker">Start tomorrow morning</span>
+        <h2>Your first idea arrives at 7:30 AM.</h2>
+        <p>Say hi on WhatsApp today. No app, no agency, and your first 7 days are free.</p>
+        <a class="btn btn-wa wa-link" href="#start"><svg><use href="#wa"/></svg>Start on WhatsApp</a>
+      </div>
+      <figure class="fb-photo">
+        <img src="/assets/img/cafe-morning-1800.webp" srcset="/assets/img/cafe-morning-960.webp 960w, /assets/img/cafe-morning-1800.webp 1800w" sizes="(max-width: 820px) 100vw, 640px" width="1800" height="1012" loading="lazy" decoding="async" alt="A smiling barista hands a customer his latte in a sunlit café, early in the morning">
+        <div class="fb-note" aria-hidden="true">
+          <span class="fb-av"><svg><use href="#mark-inv"/></svg></span>
+          <div><b>Vyabix</b><small>7:30 AM</small><p>Good morning! Today's idea: film your first latte art of the day. 15 seconds is enough.</p></div>
+        </div>
+      </figure>
     </div>
   </div>
 </section>
@@ -815,6 +824,12 @@
   if(!('IntersectionObserver' in window)){ els.forEach(show); return; }
   var io=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting){ io.unobserve(e.target); show(e.target); } }); },{rootMargin:'600px 0px'});
   els.forEach(function(el){ io.observe(el); });
+})();
+(function(){  /* closing card: the 7:30 AM message slides in when the card comes into view */
+  var f=document.getElementById('final'); if(!f) return;
+  if(!('IntersectionObserver' in window)){ f.classList.add('seen'); return; }
+  var io=new IntersectionObserver(function(es){ if(es[0].isIntersecting){ f.classList.add('seen'); io.disconnect(); } },{threshold:.35});
+  io.observe(f);
 })();
 </script>
 </body>

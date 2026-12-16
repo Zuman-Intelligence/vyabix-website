@@ -939,16 +939,12 @@ footer a:hover{color:#fff}
           mask-image:linear-gradient(180deg,transparent 0,#000 18%,#000 82%,transparent 100%)}
 .ubg.on::before{opacity:1;background-image:linear-gradient(90deg,rgba(11,7,16,var(--ubg-l,.42)),rgba(11,7,16,0) 58%),linear-gradient(rgba(11,7,16,var(--ubg-d,.68)),rgba(11,7,16,var(--ubg-d,.68))),var(--ubg-img)}
 #pricing .ubg{--ubg-l:0}
-/* inside the closing card the photo runs edge to edge, darker in the middle where the words are */
-.final-box.ubg-box{position:relative;isolation:isolate;overflow:hidden;background:var(--card)!important}
-.final-box .ubg::before{-webkit-mask-image:none;mask-image:none}
-.final-box .ubg.on::before{background-image:radial-gradient(70% 90% at 50% 50%,rgba(11,7,16,.78),rgba(11,7,16,.55)),var(--ubg-img)}
 
 /* dark glass for the cards that sit on a photo */
 .ubg-sec .ptabs button,.ubg-sec .report,.ubg-sec .pc-card{
   background-color:rgba(21,15,28,.64)!important;-webkit-backdrop-filter:blur(14px) saturate(1.1);backdrop-filter:blur(14px) saturate(1.1)}
 .ubg-sec .pc-sum{background-color:rgba(28,20,37,.45)!important}
-.ubg-sec .lead,.ubg-sec .txt p,.final-box.ubg-box p{color:rgba(240,233,246,.82)}
+.ubg-sec .lead,.ubg-sec .txt p{color:rgba(240,233,246,.82)}
 
 @media (max-width:820px){
   .ubg{--ubg-l:0;--ubg-d:.74}
@@ -956,3 +952,34 @@ footer a:hover{color:#fff}
                       mask-image:linear-gradient(180deg,transparent 0,#000 8%,#000 92%,transparent 100%)}
 }
 @media (prefers-reduced-motion:reduce){ .ubg::before{transition:none} }
+
+/* ---------- closing card: early-morning café (text left, photo right) ---------- */
+.final-box.fb-split{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);padding:0;gap:0;text-align:left;justify-items:stretch;
+  min-height:clamp(460px,40vw,540px);background:linear-gradient(160deg,#1b1411 0%,#130e0c 70%);border:1px solid rgba(255,214,170,.14);
+  box-shadow:0 60px 120px -60px rgba(0,0,0,.9)}
+.fb-text{position:relative;z-index:2;display:grid;align-content:center;justify-items:start;gap:20px;padding:clamp(40px,5vw,72px) clamp(28px,4vw,64px)}
+.fb-text h2{max-width:12ch}
+.fb-text p{color:rgba(240,233,226,.78);font-size:18px;max-width:34ch;margin:0}
+.fb-photo{position:relative;margin:0;min-height:100%;overflow:hidden}
+.fb-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:58% 42%}
+.fb-photo::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(90deg,#16100e 0%,rgba(22,16,14,.55) 14%,rgba(22,16,14,0) 34%),linear-gradient(0deg,rgba(19,14,12,.35),rgba(19,14,12,0) 30%)}
+.fb-note{position:absolute;z-index:2;left:clamp(20px,6%,44px);top:clamp(20px,8%,44px);max-width:300px;display:flex;gap:10px;align-items:flex-start;
+  padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.9);color:#1d1424;box-shadow:0 18px 40px -16px rgba(0,0,0,.55);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transform:translateY(8px);opacity:0;transition:opacity .7s ease .3s,transform .7s ease .3s}
+.final.seen .fb-note{opacity:1;transform:none}
+.fb-av{flex:none;width:30px;height:30px;border-radius:50%;background:#3d1657;display:grid;place-items:center}
+.fb-av svg{width:18px;height:18px}
+.fb-note b{font-size:13px}
+.fb-note small{font-size:11px;color:#7a6f80;margin-left:8px}
+.fb-note p{margin:3px 0 0;font-size:13px;line-height:1.4;color:#3a3040}
+@media (max-width:820px){
+  .final-box.fb-split{grid-template-columns:1fr;min-height:0}
+  .fb-photo{order:-1;aspect-ratio:1/1;min-height:0}
+  .fb-photo img{object-position:56% 50%}
+  .fb-photo::before{background:linear-gradient(0deg,#16100e 0%,rgba(22,16,14,.35) 12%,rgba(22,16,14,0) 30%)}
+  .fb-note{left:12px;right:12px;top:auto;bottom:14px;max-width:none;padding:10px 12px}
+  .fb-note p{font-size:12.5px}
+  .fb-text{padding:28px 24px 36px}
+}
+@media (prefers-reduced-motion:reduce){ .fb-note{transition:none;opacity:1;transform:none} }
