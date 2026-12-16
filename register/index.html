@@ -272,7 +272,7 @@ h1 em{font-style:normal;color:var(--plum-l)}
   </header>
 
   <main>
-  <!-- 1 FREE LISTING CHECK -->
+  <!-- 4.1 FREE LISTING CHECK -->
   <section class="scr" data-id="check" data-stage="0" data-t="Free Listing Check" data-n="Shown first, before any sign-up: the Presence Health Score from public data with the facts behind it (spec v2.1 §6.1, board v5 band 4). Dhanda shows its 'Marketing Score 35% Poor' only after login.">
     <h1>Sweet Crumbs Bakery, here's how customers see you online</h1>
     <div class="card score">
@@ -303,7 +303,7 @@ h1 em{font-style:normal;color:var(--plum-l)}
     </div>
   </section>
 
-  <!-- 2 PHONE -->
+  <!-- 4.2 PHONE -->
   <section class="scr" data-id="phone" data-stage="0" data-t="Confirm WhatsApp number" data-n="Phone first, like Dhanda (#40), but pre-filled from the WhatsApp chat the owner came from. The code is sent on WhatsApp; SMS is used only as a fallback (spec v2.1 §3: SMS only for OTP and payments).">
     <h1 id="phH">Confirm your <em>WhatsApp</em> number</h1>
     <p class="lead" id="phL">This is where your daily ideas, approvals and enquiries will come.</p>
@@ -324,24 +324,24 @@ h1 em{font-style:normal;color:var(--plum-l)}
       </ul>
       <h4>Code</h4>
       <ul>
-        <li>Send the 6-digit code with a WhatsApp Cloud API <b>authentication</b> template. After 30 seconds offer SMS through a DLT-registered template.</li>
+        <li>Send the 6-digit code with a WhatsApp Cloud API <b>authentication</b> template. Resend after 30 seconds; after 2 tries send it by SMS through a DLT-registered template (board 4.2 WAIT).</li>
         <li>Code valid 10 minutes, 5 tries, then a cooldown.</li>
         <li><b>WhatsApp opt-in:</b> continuing here is the owner's opt-in to Vyabix messages. Store number, time, page and wording shown (consent ledger, spec v2.1 §11.1).</li>
       </ul>
     </div>
   </section>
 
-  <!-- 3 OTP -->
-  <section class="scr" data-id="otp" data-stage="0" data-t="Enter code" data-n="6-digit code with auto-fill. Resend timer and an easy way to fix a wrong number.">
+  <!-- 4.2b CODE -->
+  <section class="scr" data-id="otp" data-stage="0" data-t="Enter code" data-n="Board 4.2: 6-digit code with auto-fill, resend timer, easy fix for a wrong number. After 2 tries the code goes by SMS (board 4.2 WAIT).">
     <h1>Enter the code</h1>
     <p class="lead">We sent a 6-digit code to your WhatsApp, <b id="otpNum">+91 98430 12345</b>.</p>
     <div class="otp" id="otp"><input inputmode="numeric" maxlength="1" aria-label="Digit 1" autocomplete="one-time-code"><input inputmode="numeric" maxlength="1" aria-label="Digit 2"><input inputmode="numeric" maxlength="1" aria-label="Digit 3"><input inputmode="numeric" maxlength="1" aria-label="Digit 4"><input inputmode="numeric" maxlength="1" aria-label="Digit 5"><input inputmode="numeric" maxlength="1" aria-label="Digit 6"></div>
     <div class="row" style="justify-content:space-between"><span class="hint" id="resend">Resend code in 0:30</span><button class="link" data-go="phone" type="button">Change number</button></div>
     <div class="sp"></div>
-    <div class="foot"><button class="btn btn-p" id="verify" data-go="next" disabled>Verify</button><p class="fine">No code? We'll send it by SMS after 30 seconds.</p></div>
+    <div class="foot"><button class="btn btn-p" id="verify" data-go="next" disabled>Verify</button><p class="fine">No code? Tap resend. After 2 tries we'll send it by SMS.</p></div>
   </section>
 
-  <!-- 3b FIND (website visitors only) -->
+  <!-- 4.1b FIND (website visitors only) -->
   <section class="scr" data-id="find" data-stage="0" data-t="Find your business" data-n="Only for visitors who come straight from the website (no WhatsApp link). They pick their business from Google, so the Free Listing Check can run on the spot.">
     <h1>Find your business on <em>Google</em></h1>
     <p class="lead">We'll check how customers see you online. It's free and takes a few seconds.</p>
@@ -371,8 +371,151 @@ h1 em{font-style:normal;color:var(--plum-l)}
     </div>
   </section>
 
-  <!-- 4 GOOGLE -->
-  <section class="scr" data-id="google" data-stage="1" data-t="Connect Google Business Profile" data-n="Required step (spec gate: Active needs GBP manager access). Dhanda #29: account picker with all businesses plus three trust badges. Unclaimed profile gets a guided claim path.">
+  <!-- 4.3 CONFIRM THE BASICS -->
+  <section class="scr" data-id="profile" data-stage="1" data-t="Confirm the basics" data-n="Board 4.3: business name and number only, pre-filled from the Free Listing Check (public Google listing, no sign-in needed). Everything else comes after payment (5.4).">
+    <h1>Is this your business?</h1>
+    <p class="lead">From your Google listing. You can change these later.</p>
+    <div class="field"><label for="bn">Business name</label><div class="inp"><input id="bn" value="Sweet Crumbs Bakery"></div></div>
+    <div class="field"><label for="bp">Business phone</label><div class="inp"><span class="pre">+91</span><input id="bp" inputmode="numeric" value="98430 12345"></div><span class="hint">Shown on your posts so customers can call you.</span></div>
+    <div class="sp"></div>
+    <div class="foot"><button class="btn btn-p" data-go="next">Yes, that's right</button></div>
+  </section>
+
+  <!-- 4.4 SUMMARY AND I AGREE -->
+  <section class="scr" data-id="expect" data-stage="1" data-t="Summary and I agree" data-n="Board 4.4: plain-language summary of what they sign up for, then the consents (spec §11.1), stored with wording version and time. Timeline idea from Dhanda #2/#26, kept honest (no 'guaranteed').">
+    <h1>What you get with Vyabix</h1>
+    <div class="facts">
+      <div class="fact"><span class="ic good">✓</span><span><b>25 posts a month</b> on Google, Instagram and Facebook, made from your own photos.</span></div>
+      <div class="fact"><span class="ic good">✓</span><span><b>Replies to your Google reviews,</b> and enquiries sent to you on WhatsApp.</span></div>
+      <div class="fact"><span class="ic good">✓</span><span><b>A free one-page website</b> and a monthly report with your growth chart.</span></div>
+      <div class="fact"><span class="ic good">✓</span><span><b>You approve everything</b> on WhatsApp before it goes out.</span></div>
+    </div>
+    <h3 style="margin:6px 0 0;font-size:16px">What to expect</h3>
+    <ol class="tl">
+      <li><b>First week</b><span>Your profiles look active again. Reviews get replies.</span></li>
+      <li><b>Months 1 to 2</b><span>More people see you in Google search and Maps.</span></li>
+      <li><b>Months 2 to 4</b><span>Calls, direction requests and enquiries start to rise.</span></li>
+      <li><b>Month 4 onwards</b><span>A steady flow of enquiries, as long as posting continues.</span></li>
+    </ol>
+    <div class="note"><b>Your part: 2 minutes a day.</b> Send one photo, tap approve. Stopping and starting resets the progress, so we keep posting as long as your plan is active.</div>
+    <div class="cons">
+      <label class="cb"><input type="checkbox" class="req"><span>I agree to the <a href="/terms/" target="_blank">Terms</a>, <a href="/privacy/" target="_blank">Privacy Policy</a> and <a href="/refund/" target="_blank">Refund Policy</a>.</span></label>
+      <label class="cb"><input type="checkbox" class="req"><span><b>Vyabix may use my business details and photos</b> to make and publish the posts I approve.</span></label>
+      <label class="cb"><input type="checkbox" class="req"><span><b>Send me service messages on WhatsApp:</b> daily ideas, approvals, enquiries and reports.</span></label>
+      <label class="cb"><input type="checkbox"><span><b>Optional:</b> send review requests to customers whose numbers I share.</span></label>
+    </div>
+    <div class="sp"></div>
+    <div class="foot"><button class="btn btn-p" id="agreeNext" data-go="next" disabled>I agree. Choose my plan</button></div>
+  </section>
+
+  <!-- 5.1 PLAN -->
+  <section class="scr" data-id="plan" data-stage="2" data-t="Choose plan" data-n="Board 5.1: monthly or yearly, same features, yearly first. 7 days free, then the full plan on day 8. ₹2 today confirms AutoPay and isn't refunded (decided 16 Dec). Coupon box like Dhanda #20. No fake strike-through prices.">
+    <h1>Choose your plan</h1>
+    <p class="lead">Same features in both. Your first 7 days are free.</p>
+    <div class="plans">
+      <button class="plan" type="button" aria-pressed="true" data-plan="y"><span class="rd"></span><span><b>Yearly <span class="save">Save 17%</span></b><small>₹833 a month, billed yearly</small></span><span class="pr"><b>₹9,999</b><small>per year</small></span></button>
+      <button class="plan" type="button" aria-pressed="false" data-plan="m"><span class="rd"></span><span><b>Monthly</b><small>Cancel any time</small></span><span class="pr"><b>₹999</b><small>per month</small></span></button>
+    </div>
+    <div class="today">
+      <div class="row"><span>Today, to confirm AutoPay</span><b>₹2</b></div>
+      <div class="row"><span>From <span class="d8"></span></span><b id="dueAmt">₹9,999 + GST a year</b></div>
+      <div class="row"><span>Cancel</span><b style="font-weight:500">Send "stop" any time</b></div>
+    </div>
+    <div class="coupon"><div class="inp"><input placeholder="Coupon code" aria-label="Coupon code"></div><button class="mini ghost" type="button">Apply</button></div>
+    <div class="sp"></div>
+    <div class="foot"><button class="btn btn-p" data-go="next">Continue</button></div>
+  </section>
+
+  <!-- 5.1b BILLING DETAILS -->
+  <section class="scr" data-id="billing" data-stage="2" data-t="Billing details" data-n="Board 5.1 / spec B4: legal business name, owner name, GSTIN if any, billing address for the GST invoice. Consents were taken at 4.4.">
+    <h1>Billing details</h1>
+    <p class="lead">For your GST invoice. We filled in what we could.</p>
+    <div class="field"><label for="ln">Business name on invoice</label><div class="inp"><input id="ln" value="Sweet Crumbs Bakery"></div></div>
+    <div class="field"><label for="on">Owner name</label><div class="inp"><input id="on" placeholder="Full name" autocomplete="name"></div></div>
+    <div class="field"><label for="gst">GSTIN <span style="font-weight:400;color:var(--dim)">(optional)</span></label><div class="inp"><input id="gst" placeholder="33ABCDE1234F1Z5" autocapitalize="characters"></div></div>
+    <div class="field"><label for="adr">Billing address</label><div class="inp"><input id="adr" value="12 DB Road, RS Puram, Coimbatore 641002"></div></div>
+    <div class="foot"><button class="btn btn-p" id="billNext" data-go="next" disabled>Set up AutoPay</button></div>
+  </section>
+
+  <!-- 5.2 AUTOPAY -->
+  <section class="scr" data-id="autopay" data-stage="2" data-t="AutoPay mandate" data-n="Board 5.2: mandate in the UPI app or by card. ₹2 is collected when the mandate is approved and is not refunded (decided 16 Dec); the mandate covers the plan plus GST from day 8. Gateway screen is simulated; in production this is Razorpay's own checkout.">
+    <h1>Set up AutoPay</h1>
+    <p class="lead">₹2 today confirms your AutoPay. It isn't refunded. Your bank shows you each charge before it happens.</p>
+    <div class="gw">
+      <div class="gw-top"><div><b>Vyabix · Zuman Intelligence</b><small>Secured by your payment partner</small></div><svg style="width:22px;height:22px"><use href="#lock"/></svg></div>
+      <div class="gw-body">
+        <div class="ln"><span>Pay today</span><b>₹2</b></div>
+        <div class="ln"><span>AutoPay from <span class="d8"></span></span><b id="mandAmt">₹11,799 / year</b></div>
+        <div class="ln"><span>Includes</span><span id="mandInc">₹9,999 + 18% GST</span></div>
+        <div style="font-size:13px;font-weight:700;margin-top:4px">Approve with UPI AutoPay</div>
+        <div class="upis" data-single>
+          <button type="button" aria-pressed="false"><i style="background:#1a73e8">G</i>GPay</button>
+          <button type="button" aria-pressed="false"><i style="background:#5f259f">P</i>PhonePe</button>
+          <button type="button" aria-pressed="false"><i style="background:#00baf2">P</i>Paytm</button>
+          <button type="button" aria-pressed="false"><i style="background:#f47920">B</i>BHIM</button>
+        </div>
+        <button class="alt" type="button">Use a debit or credit card <span>›</span></button>
+        <button class="btn-gw" type="button" id="approve" disabled>Approve in UPI app</button>
+        <p class="sec">Cancel AutoPay any time from your UPI app or by sending "stop" to Vyabix.</p>
+      </div>
+    </div>
+    <div class="sp"></div>
+    <div class="dev" hidden>
+      <h4>Mandate</h4>
+      <ul>
+        <li>Razorpay subscription with UPI AutoPay (or card e-mandate). Authorisation payment: <b>₹2</b>, captured and <b>not refunded</b>.</li>
+        <li>First debit on day 8 for the plan + 18% GST (₹11,799 a year or ₹1,179 a month). Send the pre-debit notification the rules require before each charge.</li>
+        <li>Mandate approved → screen 5.3 and the WhatsApp welcome message. Not approved → board 5.2 WAIT (another UPI app or card, one reminder next day).</li>
+      </ul>
+      <h4>To confirm</h4>
+      <ul><li>Whether the ₹2 is shown on the first GST invoice or as its own receipt.</li></ul>
+    </div>
+  </section>
+
+  <!-- 5.3 WELCOME -->
+  <section class="scr" data-id="welcome" data-stage="3" data-t="Welcome" data-n="Board 5.3: shown right after the mandate. The same welcome goes on WhatsApp with a link back here, so the owner can finish set-up later.">
+    <div class="hero-ok"><span class="tick"><svg><use href="#tickm"/></svg></span><h1>Your free trial has started</h1><p class="lead" style="margin:0">First charge on <b class="d8" style="color:#fff"></b>. Now let's set up your posts. About 5 minutes.</p></div>
+    <ol class="tl">
+      <li><b>Logo, prices and website</b><span>So posts look like yours.</span></li>
+      <li><b>Connect Google</b><span>So we can post and reply to reviews.</span></li>
+      <li><b>Connect Instagram and Facebook</b><span>So posts go out there too.</span></li>
+      <li><b>Choose who approves</b><span>You, and one more person if you like.</span></li>
+    </ol>
+    <div class="sp"></div>
+    <div class="foot"><button class="btn btn-p" data-go="next">Set up my posts</button><p class="fine">We've sent this link on WhatsApp too, if you'd rather finish later.</p></div>
+  </section>
+
+  <!-- 5.4 + 5.5 LOGO, PRICES AND WEBSITE -->
+  <section class="scr" data-id="details" data-stage="3" data-t="Logo, prices and website" data-n="Board 5.4 and 5.5, after payment: logo, what they sell with prices (quoted in replies to 'how much?'), post language and their website link. Photos and videos of real work come on WhatsApp.">
+    <h1>Make the posts yours</h1>
+    <p class="lead">Add what you have now. You can send the rest on WhatsApp.</p>
+    <div class="prog"><div class="row"><span>Profile</span><span id="pPct">80% complete</span></div><div class="bar"><b id="pBar" style="width:80%"></b></div></div>
+    <div class="field"><span class="lab">Logo</span>
+      <div class="logo-up"><span class="ph">+</span><div><button class="mini ghost" type="button" id="logoBtn">Add logo</button><div class="hint" style="margin-top:6px">Or send it later on WhatsApp.</div></div></div></div>
+    <div class="field"><span class="lab">What you sell most, with prices <span style="font-weight:400;color:var(--dim)">(we quote these when customers ask "how much?")</span></span>
+      <div class="items" id="items">
+        <span class="item">Truffle cake ₹<input value="650" aria-label="Truffle cake price"><button type="button" aria-label="Remove">×</button></span>
+        <span class="item">Brownies ₹<input value="90" aria-label="Brownies price"><button type="button" aria-label="Remove">×</button></span>
+        <span class="item">Custom cakes ₹<input placeholder="from" aria-label="Custom cakes price"><button type="button" aria-label="Remove">×</button></span>
+        <button class="mini ghost" type="button" id="addItem">+ Add</button>
+      </div></div>
+    <div class="field"><span class="lab">Language for your posts</span>
+      <div class="seg" data-single><button type="button" aria-pressed="true">Tamil + English</button><button type="button" aria-pressed="false">English</button><button type="button" aria-pressed="false">Tamil</button></div></div>
+    <div class="field"><label for="web">Your website <span style="font-weight:400;color:var(--dim)">(if you have one)</span></label><div class="inp"><input id="web" inputmode="url" placeholder="www.yourshop.in" autocomplete="url"></div><span class="hint">No website? Leave this empty. We'll make you a free one-page site.</span></div>
+    <div class="note"><b>Photos and videos:</b> send them on WhatsApp any time. Real photos of your work make the best posts.</div>
+    <div class="sp"></div>
+    <div class="foot"><button class="btn btn-p" data-go="next">Continue</button></div>
+    <div class="dev" hidden>
+      <h4>Website (board 5.5)</h4>
+      <ul>
+        <li>Link given: save it; the agent reviews the site and sends fixes later on WhatsApp.</li>
+        <li>Empty: build the free one-page site (ready in 48 hours). The owner can skip it.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 6 GOOGLE -->
+  <section class="scr" data-id="google" data-stage="3" data-t="Connect Google Business Profile" data-n="Board 6, right after payment. Required (spec gate: Active needs Business Profile access). Dhanda #29: account picker with all businesses plus three trust badges. Unclaimed profile gets a guided claim path.">
     <h1>Connect your <em>Google</em> Business Profile</h1>
     <p class="lead">This is how Vyabix posts on Google, replies to reviews and reads your calls and visits.</p>
     <div class="card" id="gState">
@@ -404,7 +547,7 @@ h1 em{font-style:normal;color:var(--plum-l)}
       <ul>
         <li><b>Wrong Gmail</b> (profile is on a business or old account): "Use another Google account" restarts OAuth with <code>prompt=select_account</code>.</li>
         <li><b>Not on Google / unclaimed:</b> <code>googleLocations.search</code> → if claimed by someone else, send the owner to <code>requestAdminRightsUrl</code>; if not listed, <code>accounts.locations.create</code> + Verifications API. Guided on WhatsApp ("Not on Google yet?" sheet).</li>
-        <li><b>Gate:</b> the business can't go Active without Business Profile access (spec v2.1 C1).</li>
+        <li><b>Gate:</b> the business can't go Active without Business Profile access (spec C1). Not connected within 7 days: mandate cancelled, no charge (board 6.2 WAIT, proposed). Waiting on Google verification pauses the trial clock (board 6.3, proposed).</li>
       </ul>
       <h4>Before launch</h4>
       <ul>
@@ -414,30 +557,8 @@ h1 em{font-style:normal;color:var(--plum-l)}
     </div>
   </section>
 
-  <!-- 5 PROFILE -->
-  <section class="scr" data-id="profile" data-stage="1" data-t="Business details" data-n="Auto-filled from Google so the owner only checks, never types (Dhanda #17/#34: poster details, top-selling items, completion %). Adds our spec's Business Brief basics: price list for comment replies, post language, logo.">
-    <h1>Check your business details</h1>
-    <p class="lead">We filled these in from Google. They appear on your posts.</p>
-    <div class="prog"><div class="row"><span>Profile</span><span id="pPct">80% complete</span></div><div class="bar"><b id="pBar" style="width:80%"></b></div></div>
-    <div class="field"><label for="bn">Name on posts</label><div class="inp"><input id="bn" value="Sweet Crumbs Bakery"></div></div>
-    <div class="field"><label for="bp">Phone on posts</label><div class="inp"><span class="pre">+91</span><input id="bp" inputmode="numeric" value="98430 12345"></div></div>
-    <div class="field"><label for="ba">Area on posts</label><div class="inp"><input id="ba" value="RS Puram, Coimbatore"></div></div>
-    <div class="field"><span class="lab">Logo</span>
-      <div class="logo-up"><span class="ph">+</span><div><button class="mini ghost" type="button" id="logoBtn">Add logo</button><div class="hint" style="margin-top:6px">Or send it later on WhatsApp.</div></div></div></div>
-    <div class="field"><span class="lab">What you sell most, with prices <span style="font-weight:400;color:var(--dim)">(we quote these when customers ask "how much?")</span></span>
-      <div class="items" id="items">
-        <span class="item">Truffle cake ₹<input value="650" aria-label="Truffle cake price"><button type="button" aria-label="Remove">×</button></span>
-        <span class="item">Brownies ₹<input value="90" aria-label="Brownies price"><button type="button" aria-label="Remove">×</button></span>
-        <span class="item">Custom cakes ₹<input placeholder="from" aria-label="Custom cakes price"><button type="button" aria-label="Remove">×</button></span>
-        <button class="mini ghost" type="button" id="addItem">+ Add</button>
-      </div></div>
-    <div class="field"><span class="lab">Language for your posts</span>
-      <div class="seg" data-single><button type="button" aria-pressed="true">Tamil + English</button><button type="button" aria-pressed="false">English</button><button type="button" aria-pressed="false">Tamil</button></div></div>
-    <div class="foot"><button class="btn btn-p" data-go="next">Looks right</button></div>
-  </section>
-
-  <!-- 6 SOCIAL -->
-  <section class="scr" data-id="social" data-stage="1" data-t="Connect Instagram and Facebook" data-n="Dhanda's biggest drop-off point, so it gets the most help: a 1-minute guide per platform, the exact permission screen to expect (keep every switch ON), help for 'no Page found' and a WhatsApp help line (Dhanda #1, #4, #10-12, #24, #31, #36). Optional here; reminders follow on WhatsApp.">
+  <!-- 7 INSTAGRAM AND FACEBOOK -->
+  <section class="scr" data-id="social" data-stage="3" data-t="Connect Instagram and Facebook" data-n="Dhanda's biggest drop-off point, so it gets the most help: a 1-minute guide per platform, the exact permission screen to expect (keep every switch ON), help for 'no Page found' and a WhatsApp help line (Dhanda #1, #4, #10-12, #24, #31, #36). Optional here; reminders follow on WhatsApp.">
     <h1>Connect <em>Instagram</em> and Facebook</h1>
     <p class="lead">So your posts go out on Instagram and Facebook too. Takes about 2 minutes.</p>
     <div class="conn">
@@ -451,8 +572,8 @@ h1 em{font-style:normal;color:var(--plum-l)}
     <div class="foot"><button class="btn btn-p" data-go="next" id="socNext">Continue</button><button class="link" data-go="next" type="button">I'll do this later on WhatsApp</button></div>
   </section>
 
-  <!-- 7 TEAM -->
-  <section class="scr" data-id="team" data-stage="1" data-t="Approvals" data-n="Spec v2.1 C1 and board v5 band 8: owner plus one named delegate can approve; any other number can only send photos. Preferred time for the daily idea.">
+  <!-- 8.9 APPROVERS -->
+  <section class="scr" data-id="team" data-stage="3" data-t="Approvals" data-n="Spec v2.1 C1 and board v5 band 8: owner plus one named delegate can approve; any other number can only send photos. Preferred time for the daily idea.">
     <h1>Who approves your posts?</h1>
     <p class="lead">Only these numbers can approve. Anyone else can send photos, but can never publish.</p>
     <div class="card row"><span class="av" style="background:var(--card2)">You</span><div style="flex:1"><b>+91 98430 12345</b><div class="hint">Owner</div></div><span class="chip ok">Approver</span></div>
@@ -463,8 +584,8 @@ h1 em{font-style:normal;color:var(--plum-l)}
     <div class="foot"><button class="btn btn-p" data-go="next">Continue</button></div>
   </section>
 
-  <!-- 8 STUDY -->
-  <section class="scr" data-id="study" data-stage="2" data-t="Studying the business" data-n="Visible work while the full-data audit runs (spec C2 baseline). If the owner leaves, the result arrives on WhatsApp.">
+  <!-- 7.4a STUDYING -->
+  <section class="scr" data-id="study" data-stage="3" data-t="Studying the business" data-n="Visible work while the full-data audit runs (spec C2 baseline). If the owner leaves, the result arrives on WhatsApp.">
     <h1>Studying Sweet Crumbs Bakery</h1>
     <p class="lead">This takes about a minute. You can leave; we'll send the result on WhatsApp.</p>
     <ul class="steps" id="steps">
@@ -477,8 +598,8 @@ h1 em{font-style:normal;color:var(--plum-l)}
     <div class="sp"></div>
   </section>
 
-  <!-- 9 BASELINE -->
-  <section class="scr" data-id="baseline" data-stage="2" data-t="Starting point" data-n="Re-scored with full data (board v5 7.4) and saved as month 1. Monthly reports show growth month by month on a chart, like the sample report on the website, not each month against day 1.">
+  <!-- 7.4 BASELINE -->
+  <section class="scr" data-id="baseline" data-stage="3" data-t="Starting point" data-n="Re-scored with full data (board v5 7.4) and saved as month 1. Monthly reports show growth month by month on a chart, like the sample report on the website, not each month against day 1.">
     <h1>Your starting point</h1>
     <div class="stamp"><span>Recorded on <b class="today-d" style="color:#fff"></b></span><span class="chip">Full data</span></div>
     <div class="card score">
@@ -514,8 +635,8 @@ h1 em{font-style:normal;color:var(--plum-l)}
     </div>
   </section>
 
-  <!-- 10 DRAFTS -->
-  <section class="scr" data-id="drafts" data-stage="2" data-t="First posts drafted" data-n="Show real output before asking for money (approved 'sample-first' pitch). Drafts use the owner's own Google photos, not AI images.">
+  <!-- FIRST POSTS -->
+  <section class="scr" data-id="drafts" data-stage="3" data-t="First posts drafted" data-n="The trial starts with real output: the first week drafted from the owner's own Google photos, not AI images. Each one is approved on WhatsApp.">
     <h1>Your first week, <em>already drafted</em></h1>
     <p class="lead">Made from your own Google photos. You'll approve each one on WhatsApp.</p>
     <div class="drafts">
@@ -523,90 +644,15 @@ h1 em{font-style:normal;color:var(--plum-l)}
       <div class="post"><img src="/assets/img/sample/bakery-croissants.webp" alt="Butter croissants"><div><span class="day">Friday</span><p>Warm butter croissants every morning from 9. Come early, they go fast!</p><span class="plats"><svg><use href="#i-g"/></svg><svg><use href="#i-ig"/></svg><svg><use href="#i-fb"/></svg></span></div></div>
       <div class="post"><img src="/assets/img/sample/bakery-baker.webp" alt="Baker holding a cake"><div><span class="day">Sunday</span><p>Meet Priya, who starts every cake at 6 AM. Tell us your occasion; we'll bake it.</p><span class="plats"><svg><use href="#i-g"/></svg><svg><use href="#i-ig"/></svg><svg><use href="#i-fb"/></svg></span></div></div>
     </div>
-    <div class="foot"><button class="btn btn-p" data-go="next">Continue</button></div>
+    <div class="foot"><button class="btn btn-p" data-go="next">Finish</button></div>
   </section>
 
-  <!-- 11 EXPECT -->
-  <section class="scr" data-id="expect" data-stage="2" data-t="What to expect" data-n="Dhanda #2/#26: 'Digital marketing takes its sweet time' timeline plus 'keep your mandate active' commitment. Ours is honest (no 'guaranteed') and asks for 2 minutes a day.">
-    <h1>What to expect</h1>
-    <p class="lead">Online marketing builds up. Businesses that post regularly see it in this order:</p>
-    <ol class="tl">
-      <li><b>First week</b><span>Your profiles look active again. Reviews get replies.</span></li>
-      <li><b>Months 1 to 2</b><span>More people see you in Google search and Maps.</span></li>
-      <li><b>Months 2 to 4</b><span>Calls, direction requests and enquiries start to rise.</span></li>
-      <li><b>Month 4 onwards</b><span>A steady flow of enquiries, as long as posting continues.</span></li>
-    </ol>
-    <div class="note"><b>Your part: 2 minutes a day.</b> Send one photo, tap approve. Stopping and starting resets the progress, so we keep posting as long as your plan is active.</div>
-    <div class="sp"></div>
-    <div class="foot"><button class="btn btn-p" data-go="next">I'm in. Choose my plan</button></div>
-  </section>
-
-  <!-- 12 PLAN -->
-  <section class="scr" data-id="plan" data-stage="3" data-t="Choose plan" data-n="Monthly or yearly, same features. Clear '₹0 today, first charge on <day 8>' (decided: 7 days free, then full charge). Coupon box like Dhanda #20. No fake strike-through prices.">
-    <h1>Choose your plan</h1>
-    <p class="lead">Same features in both. Your first 7 days are free.</p>
-    <div class="plans">
-      <button class="plan" type="button" aria-pressed="true" data-plan="y"><span class="rd"></span><span><b>Yearly <span class="save">Save 17%</span></b><small>₹833 a month, billed yearly</small></span><span class="pr"><b>₹9,999</b><small>per year</small></span></button>
-      <button class="plan" type="button" aria-pressed="false" data-plan="m"><span class="rd"></span><span><b>Monthly</b><small>Cancel any time</small></span><span class="pr"><b>₹999</b><small>per month</small></span></button>
-    </div>
-    <div class="today">
-      <div class="row"><span>Today</span><b>₹0</b></div>
-      <div class="row"><span>From <span class="d8"></span></span><b id="dueAmt">₹9,999 + GST a year</b></div>
-      <div class="row"><span>Cancel</span><b style="font-weight:500">Send "stop" any time</b></div>
-    </div>
-    <div class="coupon"><div class="inp"><input placeholder="Coupon code" aria-label="Coupon code"></div><button class="mini ghost" type="button">Apply</button></div>
-    <div class="sp"></div>
-    <div class="foot"><button class="btn btn-p" data-go="next">Continue</button></div>
-  </section>
-
-  <!-- 13 BILLING + CONSENT -->
-  <section class="scr" data-id="billing" data-stage="3" data-t="Billing and consent" data-n="Spec v2.1 B4: legal business name, owner name, GSTIN if any, billing address; terms and consent set (§11.1) accepted and recorded. Optional consent for review requests to the owner's customers.">
-    <h1>Billing details</h1>
-    <p class="lead">For your GST invoice. We filled in what we could.</p>
-    <div class="field"><label for="ln">Business name on invoice</label><div class="inp"><input id="ln" value="Sweet Crumbs Bakery"></div></div>
-    <div class="field"><label for="on">Owner name</label><div class="inp"><input id="on" placeholder="Full name" autocomplete="name"></div></div>
-    <div class="field"><label for="gst">GSTIN <span style="font-weight:400;color:var(--dim)">(optional)</span></label><div class="inp"><input id="gst" placeholder="33ABCDE1234F1Z5" autocapitalize="characters"></div></div>
-    <div class="field"><label for="adr">Billing address</label><div class="inp"><input id="adr" value="12 DB Road, RS Puram, Coimbatore 641002"></div></div>
-    <div class="cons">
-      <label class="cb"><input type="checkbox" class="req"><span>I agree to the <a href="/terms/" target="_blank">Terms</a>, <a href="/privacy/" target="_blank">Privacy Policy</a> and <a href="/refund/" target="_blank">Refund Policy</a>.</span></label>
-      <label class="cb"><input type="checkbox" class="req"><span><b>Vyabix may use my business details and photos</b> to make and publish the posts I approve.</span></label>
-      <label class="cb"><input type="checkbox" class="req"><span><b>Send me service messages on WhatsApp:</b> daily ideas, approvals, enquiries and reports.</span></label>
-      <label class="cb"><input type="checkbox"><span><b>Optional:</b> send review requests to customers whose numbers I share.</span></label>
-    </div>
-    <div class="foot"><button class="btn btn-p" id="billNext" data-go="next" disabled>Set up AutoPay</button></div>
-  </section>
-
-  <!-- 14 AUTOPAY -->
-  <section class="scr" data-id="autopay" data-stage="3" data-t="AutoPay mandate" data-n="Payment gateway mandate (spec: UPI AutoPay or card). ₹0 now; the mandate covers the plan plus GST from day 8. Gateway screen is simulated; in production this is Razorpay's own checkout.">
-    <h1>Set up AutoPay</h1>
-    <p class="lead">Nothing is charged today. Your bank will show you the first charge before it happens.</p>
-    <div class="gw">
-      <div class="gw-top"><div><b>Vyabix · Zuman Intelligence</b><small>Secured by your payment partner</small></div><svg style="width:22px;height:22px"><use href="#lock"/></svg></div>
-      <div class="gw-body">
-        <div class="ln"><span>Pay today</span><b>₹0</b></div>
-        <div class="ln"><span>AutoPay from <span class="d8"></span></span><b id="mandAmt">₹11,799 / year</b></div>
-        <div class="ln"><span>Includes</span><span id="mandInc">₹9,999 + 18% GST</span></div>
-        <div style="font-size:13px;font-weight:700;margin-top:4px">Approve with UPI AutoPay</div>
-        <div class="upis" data-single>
-          <button type="button" aria-pressed="false"><i style="background:#1a73e8">G</i>GPay</button>
-          <button type="button" aria-pressed="false"><i style="background:#5f259f">P</i>PhonePe</button>
-          <button type="button" aria-pressed="false"><i style="background:#00baf2">P</i>Paytm</button>
-          <button type="button" aria-pressed="false"><i style="background:#f47920">B</i>BHIM</button>
-        </div>
-        <button class="alt" type="button">Use a debit or credit card <span>›</span></button>
-        <button class="btn-gw" type="button" id="approve" disabled>Approve in UPI app</button>
-        <p class="sec">Cancel AutoPay any time from your UPI app or by sending "stop" to Vyabix.</p>
-      </div>
-    </div>
-    <div class="sp"></div>
-  </section>
-
-  <!-- 15 DONE -->
-  <section class="scr" data-id="done" data-stage="3" data-t="All set" data-n="Ends in WhatsApp, where the product lives. Sets the first concrete moment (tomorrow's idea) and the free website promise.">
-    <div class="hero-ok"><span class="tick"><svg><use href="#tickm"/></svg></span><h1>You're all set, Sweet Crumbs!</h1><p class="lead" style="margin:0">Your 7-day free trial has started.</p></div>
+  <!-- ALL SET -->
+  <section class="scr" data-id="done" data-stage="3" data-t="All set" data-n="Ends in WhatsApp, where the product lives. Sets the first concrete moments: tomorrow's idea, the website (free one-page site, or fixes for theirs) and the monthly report.">
+    <div class="hero-ok"><span class="tick"><svg><use href="#tickm"/></svg></span><h1>You're all set, Sweet Crumbs!</h1><p class="lead" style="margin:0">Approve your first posts on WhatsApp.</p></div>
     <div class="next">
       <div class="card"><span class="ni">☀️</span><div><b>Tomorrow, 7:30 AM</b><span>Your first post idea arrives on WhatsApp.</span></div></div>
-      <div class="card"><span class="ni">🌐</span><div><b>In 48 hours</b><span>Your free one-page website, ready to share.</span></div></div>
+      <div class="card"><span class="ni">🌐</span><div><b id="webWhen">In 48 hours</b><span id="webWhat">Your free one-page website, ready to share.</span></div></div>
       <div class="card"><span class="ni">📊</span><div><b>On the 1st</b><span>Your monthly report, with your growth chart month by month.</span></div></div>
     </div>
     <div class="sp"></div>
@@ -629,7 +675,7 @@ h1 em{font-style:normal;color:var(--plum-l)}
 </div>
 <div class="sheet" id="sh-claim" role="dialog" aria-modal="true" aria-labelledby="cT">
   <span class="grab"></span><h2 id="cT">Not on Google yet?</h2>
-  <ol class="gsteps"><li><span><b>We'll help you create or claim it.</b> It's free, and Google sends a code by phone, SMS or video to confirm you own it.</span></li><li><span><b>Takes about 10 minutes</b> on WhatsApp with step-by-step screenshots.</span></li><li><span><b>Your trial starts the same day.</b> We can prepare posts meanwhile.</span></li></ol>
+  <ol class="gsteps"><li><span><b>We'll help you create or claim it.</b> It's free, and Google sends a code by phone, SMS or video to confirm you own it.</span></li><li><span><b>Takes about 10 minutes</b> on WhatsApp with step-by-step screenshots.</span></li><li><span><b>Your free days don't run while Google checks it.</b> We can prepare posts meanwhile.</span></li></ol>
   <a class="btn btn-p wa" href="#" data-msg="Hi Vyabix, my business isn't on Google yet. Please help me set it up." target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg>Help me on WhatsApp</a>
   <button class="link" type="button" data-close>Close</button>
 </div>
@@ -685,7 +731,7 @@ h1 em{font-style:normal;color:var(--plum-l)}
     document.getElementById('phFine').innerHTML = 'By continuing you agree to get messages from Vyabix on WhatsApp, and to our <a href="/terms/" target="_blank">Terms</a> and <a href="/privacy/" target="_blank">Privacy Policy</a>.';
   })();
   var scr = [].slice.call(document.querySelectorAll('.scr')), ids = scr.map(function(s){ return s.dataset.id; });
-  var STAGES = ['Your free check','Connect your pages','Your plan','Start your trial'];
+  var STAGES = ['Your free check','Confirm and agree','Plan and payment','Set up your posts'];
   var TEAM = /[?&]team=1/.test(location.search);
   function renderNotes(){
     var s = scr[cur], d = s.querySelector('.dev');
@@ -706,7 +752,7 @@ h1 em{font-style:normal;color:var(--plum-l)}
     });
     document.getElementById('stageName').textContent = STAGES[st];
     document.getElementById('stageNum').textContent = 'Step '+(st+1)+' of 4';
-    back.hidden = (cur===0 || ids[cur]==='done' || ids[cur]==='study');
+    back.hidden = (cur===0 || ids[cur]==='done' || ids[cur]==='study' || ids[cur]==='welcome');
     window.scrollTo(0,0);
     if(push!==false) history.pushState({i:cur}, '', '#'+ids[cur]);
     if(TEAM) renderNotes();
@@ -791,10 +837,18 @@ h1 em{font-style:normal;color:var(--plum-l)}
     document.getElementById('mandAmt').textContent = plan==='y' ? '₹11,799 / year' : '₹1,179 / month';
     document.getElementById('mandInc').textContent = plan==='y' ? '₹9,999 + 18% GST' : '₹999 + 18% GST'; }); });
 
-  /* billing consent: required boxes */
-  var req = [].slice.call(document.querySelectorAll('.cb .req')), bn = document.getElementById('billNext'), on = document.getElementById('on');
-  function billOk(){ bn.disabled = !(req.every(function(c){ return c.checked; }) && on.value.trim().length>1); }
-  req.forEach(function(c){ c.addEventListener('change', billOk); }); on.addEventListener('input', billOk);
+  /* 4.4 consents: required boxes */
+  var req = [].slice.call(document.querySelectorAll('.cb .req')), an = document.getElementById('agreeNext');
+  function agreeOk(){ an.disabled = !req.every(function(c){ return c.checked; }); }
+  req.forEach(function(c){ c.addEventListener('change', agreeOk); });
+  /* billing: owner name needed */
+  var bn = document.getElementById('billNext'), on = document.getElementById('on');
+  function billOk(){ bn.disabled = on.value.trim().length<2; }
+  on.addEventListener('input', billOk);
+  /* done: website promise follows 5.5 */
+  enter.done = function(){ var w = document.getElementById('web').value.trim();
+    document.getElementById('webWhen').textContent = w ? 'This week' : 'In 48 hours';
+    document.getElementById('webWhat').textContent = w ? 'Ideas to improve your website, on WhatsApp.' : 'Your free one-page website, ready to share.'; };
 
   /* autopay */
   var ap = document.getElementById('approve');
