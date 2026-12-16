@@ -1,0 +1,2 @@
+/onboarding    /register/  301
+/onboarding/*  /register/  301
