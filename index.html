@@ -650,19 +650,42 @@
 </script>
 <script>
 /* Hero: full-screen video montage (two layers, crossfade). Clips generated in Google Flow (Veo) for Vyabix, self-hosted. */
-(function(){  /* Background music: off by default, starts only when the visitor taps the speaker (browsers block autoplay with sound).
-  Track: "Indian - Epic Indian" by HitsLab (Ievgen Poltavskyi), Pixabay Content License. */
+(function(){  /* Background music: starts on the visitor's first tap or click anywhere (browsers block sound before that);
+  the speaker button turns it off or on, and "off" is remembered for the visit. Volume goes through Web Audio so the fade-in
+  also works on iPhones, where audio.volume is fixed. Track: "Indian - Epic Indian" by HitsLab (Ievgen Poltavskyi), Pixabay Content License. */
   var b=document.getElementById('sndToggle'); if(!b) return;
-  var a=null, on=false, ramp=null, TARGET=.55;
-  function fade(to,ms,done){ clearInterval(ramp); var from=a.volume, t0=Date.now();
-    ramp=setInterval(function(){ var k=Math.min(1,(Date.now()-t0)/ms); a.volume=from+(to-from)*k; if(k>=1){ clearInterval(ramp); if(done) done(); } },40); }
+  var SRC='/assets/audio/vyabix-music.m4a', KEY='vyabix-music-off', TARGET=.55;
+  var a=null, ctx=null, gain=null, on=false, ramp=null;
+  var conn=navigator.connection||{}, saveData=!!(conn.saveData||/(^|-)2g$/.test(conn.effectiveType||''));
+  function userOff(){ try{ return sessionStorage.getItem(KEY)==='1'; }catch(e){ return false; } }
+  function remember(off){ try{ if(off) sessionStorage.setItem(KEY,'1'); else sessionStorage.removeItem(KEY); }catch(e){} }
+  function ensure(){
+    if(a) return;
+    a=new Audio(SRC); a.loop=true; a.preload='auto';
+    var AC=window.AudioContext||window.webkitAudioContext;
+    if(AC){ try{ ctx=new AC(); gain=ctx.createGain(); gain.gain.value=0; ctx.createMediaElementSource(a).connect(gain); gain.connect(ctx.destination); }catch(e){ ctx=null; gain=null; } }
+    if(!gain) a.volume=0;
+  }
+  function getV(){ return gain?gain.gain.value:a.volume; }
+  function setV(v){ if(gain) gain.gain.value=v; else a.volume=v; }
+  function fade(to,ms,done){ clearInterval(ramp); var from=getV(), t0=Date.now();
+    ramp=setInterval(function(){ var k=Math.min(1,(Date.now()-t0)/ms); setV(from+(to-from)*k); if(k>=1){ clearInterval(ramp); if(done) done(); } },40); }
   function set(v){ on=v; b.setAttribute('aria-pressed',v?'true':'false'); b.setAttribute('aria-label',v?'Turn music off':'Turn music on'); }
-  b.addEventListener('click',function(){
-    if(!a){ a=new Audio('/assets/audio/vyabix-music.m4a'); a.loop=true; a.preload='auto'; a.volume=0; }
-    if(!on){ set(true); var p=a.play(); if(p&&p.catch) p.catch(function(){ set(false); }); fade(TARGET,1200); }
-    else { set(false); fade(0,500,function(){ a.pause(); }); }
-  });
-  document.addEventListener('visibilitychange',function(){ if(!a||!on) return; if(document.hidden) a.pause(); else { var p=a.play(); if(p&&p.catch) p.catch(function(){}); } });
+  function play(){ if(ctx&&ctx.state==='suspended'){ try{ ctx.resume(); }catch(e){} } return a.play(); }
+  function start(onFail){
+    ensure(); set(true);
+    var p=play(); if(p&&p.catch) p.catch(function(){ clearInterval(ramp); setV(0); set(false); if(onFail) onFail(); });
+    fade(TARGET,1500);
+  }
+  function stop(){ set(false); fade(0,500,function(){ a.pause(); }); }
+  b.addEventListener('click',function(){ disarm(); if(on){ stop(); remember(true); } else { start(); remember(false); } });
+  /* first tap or click anywhere else starts it; a scroll doesn't count as a tap, so if the browser refuses, wait for the next one */
+  var EV=['click','touchend'], armed=false;
+  function first(e){ if(!armed||b.contains(e.target)) return; disarm(); start(arm); }
+  function arm(){ if(armed||saveData||userOff()) return; armed=true; EV.forEach(function(t){ document.addEventListener(t,first,true); }); }
+  function disarm(){ armed=false; EV.forEach(function(t){ document.removeEventListener(t,first,true); }); }
+  arm();
+  document.addEventListener('visibilitychange',function(){ if(!a||!on) return; if(document.hidden) a.pause(); else { var p=play(); if(p&&p.catch) p.catch(function(){}); } });
 })();
 (function(){
   var hero=document.getElementById('top'); if(!hero) return;
