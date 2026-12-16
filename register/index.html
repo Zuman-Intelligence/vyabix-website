@@ -304,26 +304,70 @@ h1 em{font-style:normal;color:var(--plum-l)}
 
   <!-- 2 PHONE -->
   <section class="scr" data-id="phone" data-stage="0" data-t="Confirm WhatsApp number" data-n="Phone first, like Dhanda (#40), but pre-filled from the WhatsApp chat the owner came from. The code is sent on WhatsApp; SMS is used only as a fallback (spec v2.1 §3: SMS only for OTP and payments).">
-    <h1>Confirm your <em>WhatsApp</em> number</h1>
-    <p class="lead">This is where your daily ideas, approvals and enquiries will come.</p>
+    <h1 id="phH">Confirm your <em>WhatsApp</em> number</h1>
+    <p class="lead" id="phL">This is where your daily ideas, approvals and enquiries will come.</p>
     <div class="field"><label for="ph">WhatsApp number</label>
-      <div class="inp"><span class="pre">+91</span><input id="ph" inputmode="numeric" autocomplete="tel-national" value="98430 12345" aria-describedby="phh"><span class="ok">✓</span></div>
+      <div class="inp"><span class="pre">+91</span><input id="ph" inputmode="numeric" autocomplete="tel-national" value="98430 12345" aria-describedby="phh"><span class="ok" id="phOk">✓</span></div>
       <span class="hint" id="phh">Filled in from the chat you came from. Change it if your business uses another number.</span></div>
     <div class="sp"></div>
     <div class="foot">
-      <button class="btn btn-p" data-go="next">Send code on WhatsApp</button>
-      <p class="fine">By continuing you agree to our <a href="/terms/" target="_blank">Terms</a> and <a href="/privacy/" target="_blank">Privacy Policy</a>.</p>
+      <button class="btn btn-p" id="phNext" data-go="next">Send code on WhatsApp</button>
+      <p class="fine" id="phFine">By continuing you agree to our <a href="/terms/" target="_blank">Terms</a> and <a href="/privacy/" target="_blank">Privacy Policy</a>.</p>
+    </div>
+    <div class="dev" hidden>
+      <h4>Two ways in</h4>
+      <ul>
+        <li><b>From the WhatsApp link</b> ("Interested" button or chatbot): <code>/register/?lead=&lt;signed token&gt;</code>. The token finds the lead record (number, business, pre-computed check), so the Free Listing Check shows first and this number is filled in.</li>
+        <li><b>Straight from the website</b> (Register link, ads, other channels): <code>/register/</code> with no token. The number starts blank; after the code they find their business on Google and the check runs then.</li>
+        <li>Expire tokens after <i>[N]</i> days; always verify the code even when the number is filled in.</li>
+      </ul>
+      <h4>Code</h4>
+      <ul>
+        <li>Send the 6-digit code with a WhatsApp Cloud API <b>authentication</b> template. After 30 seconds offer SMS through a DLT-registered template.</li>
+        <li>Code valid 10 minutes, 5 tries, then a cooldown.</li>
+        <li><b>WhatsApp opt-in:</b> continuing here is the owner's opt-in to Vyabix messages. Store number, time, page and wording shown (consent ledger, spec v2.1 §11.1).</li>
+      </ul>
     </div>
   </section>
 
   <!-- 3 OTP -->
   <section class="scr" data-id="otp" data-stage="0" data-t="Enter code" data-n="6-digit code with auto-fill. Resend timer and an easy way to fix a wrong number.">
     <h1>Enter the code</h1>
-    <p class="lead">We sent a 6-digit code to your WhatsApp, <b>+91 98430 12345</b>.</p>
+    <p class="lead">We sent a 6-digit code to your WhatsApp, <b id="otpNum">+91 98430 12345</b>.</p>
     <div class="otp" id="otp"><input inputmode="numeric" maxlength="1" aria-label="Digit 1" autocomplete="one-time-code"><input inputmode="numeric" maxlength="1" aria-label="Digit 2"><input inputmode="numeric" maxlength="1" aria-label="Digit 3"><input inputmode="numeric" maxlength="1" aria-label="Digit 4"><input inputmode="numeric" maxlength="1" aria-label="Digit 5"><input inputmode="numeric" maxlength="1" aria-label="Digit 6"></div>
     <div class="row" style="justify-content:space-between"><span class="hint" id="resend">Resend code in 0:30</span><button class="link" data-go="phone" type="button">Change number</button></div>
     <div class="sp"></div>
     <div class="foot"><button class="btn btn-p" id="verify" data-go="next" disabled>Verify</button><p class="fine">No code? We'll send it by SMS after 30 seconds.</p></div>
+  </section>
+
+  <!-- 3b FIND (website visitors only) -->
+  <section class="scr" data-id="find" data-stage="0" data-t="Find your business" data-n="Only for visitors who come straight from the website (no WhatsApp link). They pick their business from Google, so the Free Listing Check can run on the spot.">
+    <h1>Find your business on <em>Google</em></h1>
+    <p class="lead">We'll check how customers see you online. It's free and takes a few seconds.</p>
+    <div class="field"><label for="q">Business name and area</label><div class="inp"><input id="q" placeholder="e.g. Sweet Crumbs, RS Puram" autocomplete="off"></div></div>
+    <div class="biz" id="found" data-single hidden>
+      <button type="button" aria-pressed="false"><span class="av" style="background:#ffe0e6;color:#8a2440">SC</span><span>Sweet Crumbs Bakery<small>RS Puram, Coimbatore · ★ 4.6 (212)</small></span></button>
+      <button type="button" aria-pressed="false"><span class="av" style="background:#e6e0ff;color:#3b2a8a">SC</span><span>Sweet Crumbs Express<small>Saibaba Colony, Coimbatore · ★ 4.3 (58)</small></span></button>
+      <button type="button" aria-pressed="false"><span class="av" style="background:#e0f4ff;color:#1d4f73">SC</span><span>Sweet Corner Cakes<small>Gandhipuram, Coimbatore · ★ 4.1 (97)</small></span></button>
+    </div>
+    <button class="link" type="button" data-sheet="claim">My business isn't on Google</button>
+    <div class="sp"></div>
+    <div class="foot"><button class="btn btn-p" id="findNext" data-go="next" disabled>Check my business</button></div>
+    <div class="dev" hidden>
+      <h4>Search</h4>
+      <ul>
+        <li><b>Google Places API (New):</b> Autocomplete or Text Search on "name + area", limited to India. Each result gives a <code>place_id</code>.</li>
+        <li>Place Details for the chosen <code>place_id</code>: rating, review count, photos, opening hours, website, phone.</li>
+      </ul>
+      <h4>Free Listing Check</h4>
+      <ul>
+        <li>Run the same public audit as outreach (spec v2.1 §6.1): Places data + public Instagram and Facebook checks → Presence Health Score with 3 gaps, 3 strengths, 3 fixes. Show a short "Checking…" state; target under 20 seconds.</li>
+        <li><b>Duplicates:</b> if the <code>place_id</code> already belongs to a lead, attach this sign-up to that lead. If it's already a paying customer, say so and send them to WhatsApp.</li>
+        <li><b>Not on Google:</b> same claim/create help as screen "Connect Google" (<code>googleLocations.search</code>, then create + verify).</li>
+      </ul>
+      <h4>Before launch</h4>
+      <ul><li>Places API needs its own key on a billing-enabled Google Cloud project. It is separate from Business Profile API access.</li></ul>
+    </div>
   </section>
 
   <!-- 4 GOOGLE -->
@@ -606,6 +650,19 @@ h1 em{font-style:normal;color:var(--plum-l)}
   document.querySelectorAll('.today-d').forEach(function(e){ e.textContent = fmt(now); });
   document.querySelectorAll('.d8').forEach(function(e){ e.textContent = fmt(d8); });
 
+  /* Two ways in: from the WhatsApp link (?lead=...) or straight from the website */
+  var FROM_WA = /[?&]lead=/.test(location.search);
+  (function arrange(){
+    var q = function(id){ return document.querySelector('.scr[data-id="'+id+'"]'); };
+    if(FROM_WA){ q('find').remove(); return; }
+    q('otp').after(q('find')); q('find').after(q('check'));
+    document.getElementById('phH').innerHTML = 'Start your <em>7-day</em> free trial';
+    document.getElementById('phL').textContent = 'Enter your WhatsApp number. Your daily post ideas, approvals and customer enquiries will come here.';
+    var ph = document.getElementById('ph'); ph.value = ''; ph.placeholder = '98765 43210';
+    document.getElementById('phOk').hidden = true;
+    document.getElementById('phh').textContent = "We'll send a code on WhatsApp to confirm it's yours.";
+    document.getElementById('phFine').innerHTML = 'By continuing you agree to get messages from Vyabix on WhatsApp, and to our <a href="/terms/" target="_blank">Terms</a> and <a href="/privacy/" target="_blank">Privacy Policy</a>.';
+  })();
   var scr = [].slice.call(document.querySelectorAll('.scr')), ids = scr.map(function(s){ return s.dataset.id; });
   var STAGES = ['Your free check','Connect your pages','Your plan','Start your trial'];
   var TEAM = /[?&]team=1/.test(location.search);
@@ -663,6 +720,12 @@ h1 em{font-style:normal;color:var(--plum-l)}
   otp.forEach(function(inp,k){ inp.addEventListener('input', function(){ inp.value = inp.value.replace(/\D/g,'').slice(-1); if(inp.value && otp[k+1]) otp[k+1].focus(); otpFull(); });
     inp.addEventListener('keydown', function(e){ if(e.key==='Backspace' && !inp.value && otp[k-1]) otp[k-1].focus(); }); });
   var enter = {};
+  var phIn = document.getElementById('ph'), phNext = document.getElementById('phNext');
+  function phOk(){ var d = phIn.value.replace(/\D/g,''); phNext.disabled = !/^[6-9]\d{9}$/.test(d); document.getElementById('otpNum').textContent = '+91 '+(d.length===10 ? d.slice(0,5)+' '+d.slice(5) : phIn.value); }
+  phIn.addEventListener('input', phOk); phOk();
+  var q = document.getElementById('q'), found = document.getElementById('found'), findNext = document.getElementById('findNext');
+  if(q){ q.addEventListener('input', function(){ found.hidden = q.value.trim().length<2; });
+    found.addEventListener('change', function(){ findNext.disabled = false; }); }
   enter.otp = function(){ otp.forEach(function(i){ i.value=''; }); otpFull(); otp[0].focus();
     var t = 30, r = document.getElementById('resend'); clearInterval(timer);
     timer = setInterval(function(){ t--; r.textContent = t>0 ? 'Resend code in 0:'+String(t).padStart(2,'0') : 'Resend code'; if(t<=0) clearInterval(timer); },1000);
@@ -723,6 +786,7 @@ h1 em{font-style:normal;color:var(--plum-l)}
     var t = document.getElementById('team'), l = document.getElementById('teamList'); t.classList.add('on');
     scr.forEach(function(s,i){ var li = document.createElement('li'), b = document.createElement('button'); b.type='button';
       b.innerHTML = '<b>'+(i+1)+'. '+s.dataset.t+'</b><small></small>'; b.querySelector('small').textContent = s.dataset.n; b.onclick = function(){ show(i); t.classList.remove('open'); }; li.appendChild(b); l.appendChild(li); });
+    var sw = document.createElement('li'); sw.innerHTML = '<div style="padding:8px 10px;font-size:12px;color:#6b6475">Way in: <a href="?team=1">Website</a> · <a href="?team=1&lead=demo">WhatsApp link</a> (now: '+(FROM_WA?'WhatsApp link':'website')+')</div>'; l.insertBefore(sw, l.firstChild);
     document.getElementById('teamBtn').onclick = function(){ t.classList.toggle('open'); };
   }
 
