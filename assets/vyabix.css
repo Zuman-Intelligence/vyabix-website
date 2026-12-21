@@ -983,3 +983,7 @@ footer a:hover{color:#fff}
   .fb-text{padding:28px 24px 36px}
 }
 @media (prefers-reduced-motion:reduce){ .fb-note{transition:none;opacity:1;transform:none} }
+/* "Questions? WhatsApp us" links (sign-up buttons go to /register/) */
+.fb-text p.fb-q{font-size:15px;margin-top:-6px}
+.fb-q a,.faq p a.wa-link{color:var(--mango);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.faq p a.wa-link{margin-left:4px}
