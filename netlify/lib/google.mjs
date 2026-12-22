@@ -87,12 +87,31 @@ const settle = async (promise) => {
   try { return { ok: true, value: await promise }; } catch (e) { return { ok: false, error: `${e.status || ''} ${e.message}`.trim() }; }
 };
 
+/**
+ * Reviews come from the older v4 API when the Cloud project may use it. Google doesn't offer v4 to every project,
+ * so when it refuses, the newer Reviews API (alpha) is asked instead and its answer is put into the v4 shape.
+ */
+async function readReviews(token, v4, location) {
+  try {
+    return await get(`${v4}/reviews?pageSize=50&orderBy=updateTime%20desc`, token);
+  } catch (e) {
+    if (e.status !== 403 && e.status !== 404) throw e;
+  }
+  const base = `https://businessprofilereviews.googleapis.com/v1alpha/${location}`;
+  const [summary, list] = await Promise.all([get(`${base}/reviewSummary`, token), get(`${base}/reviews?pageSize=50`, token)]);
+  const names = ['', 'ONE', 'TWO', 'THREE', 'FOUR', 'FIVE'];
+  return {
+    averageRating: summary.averageRating, totalReviewCount: summary.reviewCount ?? list.totalSize ?? 0,
+    reviews: (list.reviews || []).map((r) => ({ ...r, starRating: names[r.starRating] })),
+  };
+}
+
 /** Everything the score needs. A part that Google refuses comes back as null, so it is left out and not scored as zero. */
 export async function readProfile(token, { account, location }) {
   const v4 = `https://mybusiness.googleapis.com/v4/${account}/${location}`;
   const [info, reviews, media, posts, performance] = await Promise.all([
     settle(get(`https://mybusinessbusinessinformation.googleapis.com/v1/${location}?readMask=${READ_MASK}`, token)),
-    settle(get(`${v4}/reviews?pageSize=50&orderBy=updateTime%20desc`, token)),
+    settle(readReviews(token, v4, location)),
     settle(get(`${v4}/media?pageSize=100`, token)),
     settle(get(`${v4}/localPosts?pageSize=100`, token)),
     settle(last30Days(token, location)),
