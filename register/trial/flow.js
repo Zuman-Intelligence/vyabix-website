@@ -102,11 +102,22 @@
       gauge('score', n);
       text('scH', n >= 70 ? 'Good' : n >= 40 ? 'Needs work' : 'Weak right now');
       text('scP', d === null ? 'Based on what customers see on Google today.' : d > 0 ? 'Shops near you are ' + d + ' points ahead.' : d < 0 ? 'You are ' + -d + ' points ahead of shops near you.' : 'You are level with shops near you.');
-      $('near').parentNode.hidden = d === null;
-      if(d !== null) fill('near', [meter(S.location.title, n, 100, true), meter('Nearby average', r.nearby_average, 100)]);
+      var g = r.ranks, top = g && g.places.filter(function(x){ return x <= 3; }).length, have = r.listing.filter(function(x){ return x[1]; }).length;
+      fill('tiles', [g && [top + ' of ' + g.places.length, 'nearby spots where you\'re in the top 3'], [r.fixes.length, 'things to fix'], [Math.round(have / r.listing.length * 100) + '%', 'of your profile is filled in']].filter(Boolean).map(function(t){ return el('div', {}, [el('b', { textContent:t[0] }), el('span', { textContent:t[1] })]); }));
+      fill('fixes', r.fixes.map(function(f){ return el('div', { className:'issue' }, [el('b', { textContent:f.what }), el('span', { textContent:f.why }), el('span', { className:'do' }, [el('em', { textContent:'Vyabix: ' }), f.fix])]); }));
+      hide('rankBox', !g); hide('rivalBox', !g);
+      if(g){
+        text('rankP', 'When people nearby search "' + g.search + '", you are in the top 3 from ' + top + ' of ' + g.places.length + ' spots.');
+        fill('ranks', g.places.map(function(x, i){ return el('span', { className:(x <= 3 ? 'r1' : x <= 10 ? 'r2' : 'r3') + (i === 4 ? ' me' : ''), textContent:x }); }));
+        $('ranks').setAttribute('aria-label', 'Your place at each spot: ' + g.places.join(', '));
+        fill('rivals', r.rivals.concat([Object.assign({ me:true }, r.own)]).map(function(x){ return el('div', { className:x.me ? 'me' : '' }, [el('span', { textContent:x.name }), el('small', { textContent:x.rating + ' stars, ' + x.reviews + ' reviews' }), el('b', { textContent:x.place.toFixed(1) })]); }));
+      }
+      text('listH', 'Your profile: ' + have + ' of ' + r.listing.length + ' filled in');
+      fill('listing', r.listing.map(function(x){ return el('li', { className:x[1] ? '' : 'miss' }, [el('span', { textContent:x[0] })]); }));
+      hide('wordBox', !r.words.length);
+      fill('words', r.words.map(function(t){ return el('div', { className:'term' }, [el('span', { textContent:t[0] }), el('span', { textContent:t[1] })]); }));
+      fill('strengths', facts(r.strengths, 'good', '✓'));
       fill('comps', r.components.map(function(c){ return meter(c.name, c.points, c.of); }));
-      fill('fixes', r.fixes.map(function(f){ return el('li', {}, [el('span', { textContent:f })]); }));
-      fill('gaps', facts(r.gaps, 'bad', '!')); fill('strengths', facts(r.strengths, 'good', '✓'));
     },
     manager: function(){ managerState('ask'); },
     posts: function(){ if(!$('items').firstChild) [0,1,2].forEach(function(){ addItem(); }); },

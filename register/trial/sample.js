@@ -12,8 +12,17 @@
     ['How you compare nearby', 'Compared with 5 bakeries near you'], ['Your website', 'Opens, but is slow on a phone']];
   var RESULT = { score:62, nearby_average:71,
     components:[{ name:'Profile details', points:20, of:27 }, { name:'Reviews', points:22, of:27 }, { name:'Posts and photos', points:4, of:16 }, { name:'Seen in local searches', points:9, of:19 }, { name:'Website', points:7, of:11 }],
-    fixes:['Post on Google every week, starting with one photo tomorrow.', 'Reply to the 38 reviews that are waiting.', 'Add your Sunday hours.'],
-    gaps:['No post on Google in the last 90 days', '38 reviews have no reply', 'Your newest photo is 5 months old'],
+    fixes:[
+      { what:'38 reviews have no reply', why:'You have replied to 82% of 212 reviews. Google says helpful replies can help you stand out.', fix:'drafts a reply to each one. You approve it before it goes out.' },
+      { what:'Only 1 new review a month', why:'You have 212 reviews. The shops ahead of you have 301 to 540, and Google counts how many you have and how good they are.', fix:'gives you a review link and a message to send your customers.' },
+      { what:'"Birthday cake" isn\'t in your services', why:'120 people found you with those words last month, but your profile doesn\'t list it.', fix:'adds the services you really offer, after you check the list.' },
+      { what:'Your newest photo is 5 months old', why:'Fresh photos show customers what you sell today.', fix:'asks you for one photo a day on WhatsApp and turns it into a post.' },
+      { what:'Sunday hours are missing', why:'Customers can\'t tell if you are open.', fix:'updates your hours once you confirm them.' }],
+    ranks:{ search:'cake shop near me', places:[9,5,12,4,1,6,11,3,14] },
+    rivals:[{ name:'Sample Bakery One', rating:4.8, reviews:540, place:2.4 }, { name:'Sample Cakes Two', rating:4.7, reviews:388, place:3.8 }, { name:'Sample Sweets Three', rating:4.7, reviews:301, place:5.1 }],
+    own:{ name:'Ravi Bakery', rating:4.6, reviews:212, place:7.2 },
+    listing:[['Name',1],['Main category',1],['More categories',1],['Services',0],['Description',1],['Address',1],['Phone',1],['Website',1],['Logo',1],['Photos',1],['Sunday hours',0],['Order link',0]],
+    words:[['cake shop near me','310 views'],['birthday cake rs puram','120 views'],['bakery coimbatore','95 views']],
     strengths:['4.6 stars from 212 reviews', 'Phone number and address are correct', 'Your category matches what you sell'] };
   var BASE = { score:62, day:new Date().toLocaleDateString('en-IN', { day:'numeric', month:'long' }),
     stats:[['Views on Google, last 30 days', 1840], ['Calls, last 30 days', 46], ['Direction requests, last 30 days', 118], ['Website visits, last 30 days', 29]],
@@ -33,7 +42,7 @@
       var bad = set.check === 'failed', done = checked > ITEMS.length;
       var items = ITEMS.map(function(x, i){ return { name:x[0], found:x[1], state: i >= checked ? 'waiting' : i === checked - 1 ? 'doing' : bad && i === 6 ? 'failed' : 'done' }; });
       // Without the nearby comparison the other parts are scored alone: 53 of 81 points.
-      var partial = Object.assign({}, RESULT, { score:65, nearby_average:null, components:RESULT.components.map(function(c, i){ return i === 3 ? Object.assign({}, c, { points:null }) : c; }) });
+      var partial = Object.assign({}, RESULT, { score:65, nearby_average:null, ranks:null, components:RESULT.components.map(function(c, i){ return i === 3 ? Object.assign({}, c, { points:null }) : c; }) });
       return { items:items, done:done, result:bad ? partial : RESULT }; },
     agree: function(){ return { status:'ok', next_step:'manager_access' }; },
     'manager-access': function(){ if(set.manager === 'refused') return { status:'refused' }; asked = 0; return { status:'pending' }; },
