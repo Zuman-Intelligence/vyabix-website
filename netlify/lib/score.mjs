@@ -19,7 +19,7 @@ export function scoreProfile({ info, reviews, media, posts, performance }, now =
     const checks = [
       [5, info.metadata?.hasVoiceOfMerchant, 'Your profile is verified', 'Your Google profile is not verified yet'],
       [3, info.categories?.primaryCategory, null, 'No main category is set'],
-      [2, info.categories?.additionalCategories?.length, null, 'Only one category is set. Adding more helps you show up for more searches'],
+      [2, info.categories?.additionalCategories?.length, null, null],
       [4, info.profile?.description, 'You have a business description', 'There is no business description'],
       [4, info.regularHours?.periods?.length, 'Your opening hours are filled in', 'Opening hours are missing'],
       [2, info.serviceItems?.length, null, 'No services are listed'],
@@ -29,7 +29,7 @@ export function scoreProfile({ info, reviews, media, posts, performance }, now =
     const total = checks.reduce((s, c) => s + c[0], 0);
     const earned = checks.reduce((s, c) => s + (c[1] ? c[0] : 0), 0);
     parts.profile = { weight: 25, points: (25 * earned) / total };
-    checks.forEach(([w, ok, good, gap]) => { if (ok && good) facts.good.push([w, good]); if (!ok) facts.gaps.push([w, gap]); });
+    checks.forEach(([w, ok, good, gap]) => { if (ok && good) facts.good.push([w, good]); if (!ok && gap) facts.gaps.push([w, gap]); });
   }
 
   if (reviews) {

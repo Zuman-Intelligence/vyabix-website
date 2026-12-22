@@ -45,6 +45,9 @@ function reply(url, body) {
   if (u.host === 'mybusinessaccountmanagement.googleapis.com') return [200, { accounts: [{ name: 'accounts/1' }, { name: 'accounts/2' }] }];
   if (u.host === 'mybusinessbusinessinformation.googleapis.com') return [200, p.endsWith('/locations') ? { locations: world.locations } : bakery];
   if (u.host === 'businessprofileperformance.googleapis.com') {
+    if (p.endsWith('/searchkeywords/impressions/monthly')) {
+      return [200, { searchKeywordsCounts: [{ searchKeyword: 'eggless cake', insightsValue: { threshold: '15' } }, { searchKeyword: 'bakery near me', insightsValue: { value: '310' } }, { searchKeyword: 'birthday cakes rs puram', insightsValue: { value: '120' } }] }];
+    }
     return [200, { multiDailyMetricTimeSeries: [{ dailyMetricTimeSeries: u.searchParams.getAll('dailyMetrics').map((m) => ({ dailyMetric: m, timeSeries: { datedValues: [{ value: '10' }, {}, { value: '5' }] } })) }] }];
   }
   if (u.host === 'mybusiness.googleapis.com' && world.v4Off) return [403, { error: { status: 'PERMISSION_DENIED', message: 'v4 is not enabled' } }];

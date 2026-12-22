@@ -66,6 +66,10 @@ h1 em{font-style:normal;color:var(--plum-l)}
 :focus-visible{outline:2px solid var(--mango);outline-offset:2px}
 
 /* score */
+.rh{font-size:17px;margin:4px 0 12px}
+.issues{display:grid;gap:10px}.issue{padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--line);display:grid;gap:6px;font-size:14.5px;line-height:1.45;color:var(--muted)}.issue b{color:var(--fg);font-size:15.5px}.issue .do{color:var(--fg);border-top:1px solid var(--line);padding-top:8px;margin-top:2px}.issue .do em{font-style:normal;font-weight:600;color:var(--mango)}
+.ck{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;font-size:14px;color:var(--muted)}.ck li{display:flex;gap:8px}.ck li::before{content:"✓";color:var(--ok);font-weight:700}.ck li.miss{color:var(--fg)}.ck li.miss::before{content:"×";color:var(--bad)}
+.term{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:14.5px}.term span:last-child{color:var(--muted)}
 .score{display:grid;grid-template-columns:120px 1fr;gap:16px;align-items:center}
 .gauge{position:relative;width:120px;height:120px}
 .gauge svg{width:120px;height:120px;transform:rotate(-90deg)}
@@ -379,7 +383,10 @@ a.link{display:block;text-align:center}
       <div><h3>Presence Health Score</h3><p id="scoreText"></p></div>
     </div>
     <div class="stats" id="stats"></div>
-    <div class="facts" id="facts"></div>
+    <div><h2 class="rh">What to fix, most important first</h2><div class="issues" id="fixes"></div></div>
+    <div><h2 class="rh" id="listH"></h2><ul class="ck" id="listing"></ul></div>
+    <div><h2 class="rh">Words customers searched to find you</h2><div id="words"></div><p class="src">Last month, from your own Google profile.</p></div>
+    <div><h2 class="rh">What's going well</h2><div class="facts" id="facts"></div></div>
     <p class="src">From your Google Business Profile on <span id="scoreDay"></span>. Your place in Google search results isn't part of this score yet.</p>
     <div class="sp"></div>
     <div class="foot"><button class="btn btn-p" type="button" id="toDone">Finish</button></div>

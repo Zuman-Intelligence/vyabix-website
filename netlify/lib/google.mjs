@@ -1,6 +1,6 @@
 // Google sign-in and the Business Profile APIs.
 const SCOPES = ['openid', 'email', 'profile', 'https://www.googleapis.com/auth/business.manage'];
-const READ_MASK = 'name,title,categories,phoneNumbers,storefrontAddress,websiteUri,regularHours,specialHours,profile,serviceItems,metadata';
+const READ_MASK = 'name,title,categories,phoneNumbers,storefrontAddress,serviceArea,websiteUri,regularHours,specialHours,profile,serviceItems,metadata';
 
 export const googleReady = () => Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 /** While Google's consent screen is in Testing, access ends after 7 days and only listed Gmail IDs can sign in. */
@@ -109,14 +109,15 @@ async function readReviews(token, v4, location) {
 /** Everything the score needs. A part that Google refuses comes back as null, so it is left out and not scored as zero. */
 export async function readProfile(token, { account, location }) {
   const v4 = `https://mybusiness.googleapis.com/v4/${account}/${location}`;
-  const [info, reviews, media, posts, performance] = await Promise.all([
+  const [info, reviews, media, posts, performance, searches] = await Promise.all([
     settle(get(`https://mybusinessbusinessinformation.googleapis.com/v1/${location}?readMask=${READ_MASK}`, token)),
     settle(readReviews(token, v4, location)),
     settle(get(`${v4}/media?pageSize=100`, token)),
     settle(get(`${v4}/localPosts?pageSize=100`, token)),
     settle(last30Days(token, location)),
+    settle(lastMonthSearches(token, location)),
   ]);
-  const parts = { info, reviews, media, posts, performance };
+  const parts = { info, reviews, media, posts, performance, searches };
   return {
     ...Object.fromEntries(Object.entries(parts).map(([k, r]) => [k, r.ok ? r.value : null])),
     problems: Object.entries(parts).filter(([, r]) => !r.ok).map(([k, r]) => `${k}: ${r.error}`),
@@ -145,4 +146,18 @@ async function last30Days(token, location) {
     }
   }
   return Object.fromEntries(Object.entries(METRICS).map(([k, names]) => [k, names.reduce((sum, n) => sum + (totals[n] || 0), 0)]));
+}
+
+/** The words people searched before they found the shop, last calendar month. Google hides small numbers and gives only an upper limit. */
+async function lastMonthSearches(token, location) {
+  const now = new Date(Date.now() + 5.5 * 36e5);
+  const month = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
+  const q = new URLSearchParams({ pageSize: '100' });
+  for (const end of ['start_month', 'end_month']) {
+    q.set(`monthlyRange.${end}.year`, month.getUTCFullYear());
+    q.set(`monthlyRange.${end}.month`, month.getUTCMonth() + 1);
+  }
+  const list = await pages(`https://businessprofileperformance.googleapis.com/v1/${location}/searchkeywords/impressions/monthly?${q}`, token, 'searchKeywordsCounts', 3);
+  return list.map((k) => ({ word: k.searchKeyword, exact: k.insightsValue?.value !== undefined, people: Number(k.insightsValue?.value ?? k.insightsValue?.threshold ?? 0) }))
+    .filter((k) => k.word && k.people).sort((a, b) => b.exact - a.exact || b.people - a.people);
 }

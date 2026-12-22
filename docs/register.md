@@ -32,7 +32,7 @@ Redeploy after changing a setting.
 
 Stored in Netlify Blobs: `register-live` for the live site, `register-test` for staging and previews. Google and Meta tokens are encrypted (AES-256-GCM) and kept apart from the registration. Each consent is saved with its exact wording, version and time. If the wording in `netlify/lib/registration.mjs` changes, change its version too.
 
-The score follows spec v2.4 §6.1 for the parts that are measured (profile, reviews, activity, website link). Local visibility and social are not measured yet. How points are shared out inside each part is in `netlify/lib/score.mjs`.
+The score follows spec v2.4 §6.1 for the parts that are measured (profile, reviews, activity, website link). Local visibility and social are not measured yet. How points are shared out inside each part is in `netlify/lib/score.mjs`. The report under the score (fixes, checklist, search words) is in `netlify/lib/report.mjs`. It uses only the owner's own Google sign-in.
 
 Google allows its content to be stored for 30 days at most. The list of businesses is deleted once one is picked. `netlify/functions/register-tidy.mjs` runs daily on the live site and removes listing details and score details older than 30 days, so only the IDs and the score itself stay. Staging has no daily run. Anything new that is stored from Google needs a rule in `dropOldGoogle`.
 
