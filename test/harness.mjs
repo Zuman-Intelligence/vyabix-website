@@ -30,7 +30,7 @@ const bakery = {
 export const world = {};
 export function resetWorld() {
   Object.assign(world, {
-    email: 'shop@gmail.com', scope: 'openid https://www.googleapis.com/auth/business.manage', refreshFails: false, reviewsFail: false,
+    email: 'shop@gmail.com', scope: 'openid https://www.googleapis.com/auth/business.manage', refreshFails: false, reviewsFail: false, v4Off: false,
     locations: [bakery, { ...bakery, name: 'locations/12', title: 'Test Bakery Express', metadata: {} }], calls: [],
   });
 }
@@ -46,6 +46,11 @@ function reply(url, body) {
   if (u.host === 'mybusinessbusinessinformation.googleapis.com') return [200, p.endsWith('/locations') ? { locations: world.locations } : bakery];
   if (u.host === 'businessprofileperformance.googleapis.com') {
     return [200, { multiDailyMetricTimeSeries: [{ dailyMetricTimeSeries: u.searchParams.getAll('dailyMetrics').map((m) => ({ dailyMetric: m, timeSeries: { datedValues: [{ value: '10' }, {}, { value: '5' }] } })) }] }];
+  }
+  if (u.host === 'mybusiness.googleapis.com' && world.v4Off) return [403, { error: { status: 'PERMISSION_DENIED', message: 'v4 is not enabled' } }];
+  if (u.host === 'businessprofilereviews.googleapis.com' && !world.reviewsFail) {
+    if (p.endsWith('/reviewSummary')) return [200, { averageRating: 4.6, reviewCount: 212 }];
+    return [200, { reviews: [{ starRating: 5, createTime: ago(3), reviewReply: {} }, { starRating: 2, createTime: ago(9) }], totalSize: 212 }];
   }
   if (p.endsWith('/reviews')) {
     if (world.reviewsFail) return [403, { error: { status: 'PERMISSION_DENIED', message: 'API not enabled' } }];

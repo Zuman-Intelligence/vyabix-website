@@ -4,6 +4,7 @@ import { resetWorld, startBlobs, world } from './harness.mjs';
 
 const { default: register } = await import('../netlify/functions/register.mjs');
 const { default: team } = await import('../netlify/functions/register-team.mjs');
+const { readProfile } = await import('../netlify/lib/google.mjs');
 const { scoreProfile } = await import('../netlify/lib/score.mjs');
 const { db } = await import('../netlify/lib/store.mjs');
 
@@ -176,4 +177,20 @@ test('score: what Google refuses is left out, never counted as zero', () => {
   assert.equal(scoreProfile({ info, reviews, media, posts: null }).score, 100);
   assert.equal(scoreProfile({ info, reviews: null, media, posts }).score, null);
   assert.equal(scoreProfile({ info: {}, reviews: {}, media: {}, posts: {} }).score, 0);
+});
+
+test('without the v4 API, reviews come from the newer Reviews API in the same shape', async () => {
+  resetWorld();
+  const which = { account: 'accounts/1', location: 'locations/11' };
+  const before = await readProfile('at', which);
+  world.v4Off = true;
+  const after = await readProfile('at', which);
+  assert.equal(after.reviews.totalReviewCount, before.reviews.totalReviewCount);
+  assert.equal(after.reviews.averageRating, before.reviews.averageRating);
+  assert.deepEqual(after.reviews.reviews.map((r) => r.starRating), ['FIVE', 'TWO']);
+  assert.equal(after.media, null);
+  assert.equal(typeof scoreProfile(after).score, 'number');
+  world.reviewsFail = true;
+  assert.equal((await readProfile('at', which)).reviews, null);
+  resetWorld();
 });

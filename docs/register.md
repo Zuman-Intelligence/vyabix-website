@@ -24,7 +24,7 @@ Redeploy after changing a setting.
 
 ## Google Cloud
 
-- Turn on: My Business Account Management API, My Business Business Information API, Business Profile Performance API, Google My Business API.
+- Turn on: My Business Account Management API, My Business Business Information API, Business Profile Performance API, and Google My Business API (v4). Google shows v4 only to some projects. Without it, turn on Business Profile Reviews API (alpha), which the page uses for reviews instead; photos and posts are then left out of the score.
 - Redirect addresses on the OAuth client: `https://vyabix.ai/api/register/google-callback` and `https://staging--vyabix.netlify.app/api/register/google-callback`.
 - While in Testing: add each Gmail under Audience, Test users, then on `/register/team/`.
 
