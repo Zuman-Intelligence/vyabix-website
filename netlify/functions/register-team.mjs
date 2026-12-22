@@ -1,0 +1,84 @@
+// The team's private list of registrations, at /register/team/.
+import { runCheck } from '../lib/check.mjs';
+import { googleTesting } from '../lib/google.mjs';
+import { InputError, STEPS, email, googleStatus } from '../lib/registration.mjs';
+import { cookie, readCookie, safeEqual, sign, verify } from '../lib/security.mjs';
+import { db } from '../lib/store.mjs';
+
+const SESSION = 'vyabix_team';
+const LINK_DAYS = 30;
+
+export const config = {
+  path: '/api/register-team/:action',
+  rateLimit: { windowLimit: 60, windowSize: 60, aggregateBy: ['ip', 'domain'] },
+};
+
+const json = (body, status = 200, headers = {}) => new Response(JSON.stringify(body), {
+  status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...headers },
+});
+
+function row(r, testers, origin) {
+  const first = r.snapshots?.[0], last = r.snapshots?.at(-1);
+  return {
+    id: r.id, createdAt: r.createdAt, completedAt: r.completedAt || '',
+    ownerName: r.ownerName, phone: r.phone, businessName: r.businessName, area: r.area, gmail: r.gmail,
+    step: STEPS.find((s) => !(r.done || []).includes(s)) || 'finished',
+    google: googleStatus(r, testers), googleEmail: r.google?.email || '', googleBusiness: r.google?.title || '',
+    googleVerified: r.google?.location ? Boolean(r.google.verified) : null, googleExpires: r.google?.expiresAt || '',
+    instagram: r.meta?.page?.instagram?.username || r.social?.instagram || '', facebook: r.meta?.page?.name || r.social?.facebook || '',
+    metaConnected: Boolean(r.meta?.page), language: r.details?.language || '', website: r.details?.website || '',
+    items: (r.details?.items || []).map((i) => (i.price ? `${i.name} ₹${i.price}` : i.name)).join(', '),
+    approver: r.team?.approver || '', ideaTime: r.team?.ideaTime || '', hasLogo: Boolean(r.logoAt),
+    firstScore: first?.score ?? null, firstDay: first?.day || '', score: last?.score ?? null, scoreDay: last?.day || '',
+    problems: last?.problems || [], stats: last?.stats || null,
+    link: `${origin}/api/register/open?t=${sign('link', { id: r.id }, LINK_DAYS * 86400)}`,
+  };
+}
+
+const actions = {
+  async 'GET list'({ store, url }) {
+    const [regs, testers, waitlist] = await Promise.all([store.registrations(), store.testers(), store.waitlist()]);
+    regs.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    waitlist.sort((a, b) => b.at.localeCompare(a.at));
+    return json({ testing: googleTesting(), testers, waitlist, registrations: regs.map((r) => row(r, testers, url.origin)) });
+  },
+  async 'GET logo'({ store, url }) {
+    const hit = await store.getLogo(url.searchParams.get('id'));
+    if (!hit) return json({ error: 'No logo' }, 404);
+    return new Response(hit.data, { headers: { 'content-type': hit.metadata.type, 'cache-control': 'private, no-store', 'x-content-type-options': 'nosniff' } });
+  },
+  async 'POST testers'({ store, body }) {
+    const list = [...new Set(String(body.list || '').split(/[\s,;]+/).filter(Boolean).map(email))];
+    if (list.length > 100) throw new InputError('Google allows 100 test users at most.');
+    await store.setTesters(list);
+    return json({ testers: list });
+  },
+  async 'POST check'({ store, body }) {
+    const reg = await store.get(String(body.id));
+    if (!reg) return json({ error: 'Not found' }, 404);
+    const { reg: saved, problem } = await runCheck(store, reg);
+    return json({ score: saved.snapshots?.at(-1)?.score ?? null, problem: problem || '' });
+  },
+};
+
+export default async function handler(req, context) {
+  const url = new URL(req.url);
+  const action = url.pathname.split('/').filter(Boolean).pop();
+  try {
+    if (req.method === 'POST' && req.headers.get('origin') !== url.origin) return json({ error: 'Not allowed' }, 403);
+    const body = req.method === 'POST' ? await req.json().catch(() => ({})) : null;
+    if (req.method === 'POST' && action === 'login') {
+      const key = process.env.TEAM_KEY || '';
+      if (key.length < 12) return json({ error: 'TEAM_KEY is not set in Netlify, or is shorter than 12 characters.' }, 503);
+      if (!safeEqual(key, body.key || '')) return json({ error: 'That key is not right.' }, 401);
+      return json({ ok: true }, 200, { 'set-cookie': cookie(SESSION, sign('team', {}, 43200), 43200, '/api/register-team') });
+    }
+    if (!verify('team', readCookie(req, SESSION))) return json({ error: 'Please sign in.' }, 401);
+    const run = Object.hasOwn(actions, `${req.method} ${action}`) && actions[`${req.method} ${action}`];
+    return run ? await run({ store: db(context), url, body }) : json({ error: 'Not found' }, 404);
+  } catch (e) {
+    if (e instanceof InputError) return json({ error: e.message }, 400);
+    console.error('register-team', action, e);
+    return json({ error: 'Something went wrong. Please try again.' }, 500);
+  }
+}
