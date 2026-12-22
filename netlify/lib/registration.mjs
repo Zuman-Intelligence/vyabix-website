@@ -152,7 +152,7 @@ export function ownerView(r, testers) {
     details: r.details || null, team: r.team || null, social: r.social || null, hasLogo: Boolean(r.logoAt),
     google: { status, email: r.google?.email || '', business: r.google?.location ? r.google : null, businesses: status === 'choose' ? r.google.businesses : [] },
     meta: { page: r.meta?.page || null, pages: r.meta?.page ? [] : r.meta?.pages || [] },
-    score: last?.stats ? { score: last.score, good: last.good, gaps: last.gaps, stats: last.stats, at: last.at } : null,
+    score: last?.stats ? { score: last.score, good: last.good, gaps: last.gaps, stats: last.stats, report: last.report || null, at: last.at } : null,
     next: nextStep(r, status),
   };
 }

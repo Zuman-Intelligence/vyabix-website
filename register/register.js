@@ -126,7 +126,13 @@
       var t = r.stats, stats = [['views','Google profile views, last 30 days'],['calls','Calls from Google, last 30 days'],['directions','Direction requests, last 30 days'],['reviews','Google reviews']];
       $('stats').replaceChildren.apply($('stats'), stats.filter(function(x){ return t[x[0]] !== null; }).map(function(x){ return el('div', { className:'stat' }, [el('b', { textContent:t[x[0]].toLocaleString('en-IN') }), el('span', { textContent:x[1] })]); }));
       var fact = function(cls, mark){ return function(f){ return el('div', { className:'fact' }, [el('span', { className:'ic ' + cls, textContent:mark }), el('span', { textContent:f })]); }; };
-      $('facts').replaceChildren.apply($('facts'), r.gaps.map(fact('bad','!')).concat(r.good.map(fact('good','✓'))));
+      var rep = r.report || { fixes:[], listing:[], words:[] }, have = rep.listing.filter(function(x){ return x[1]; }).length;
+      var put = function(id, kids){ $(id).replaceChildren.apply($(id), kids); $(id).parentNode.hidden = !kids.length; };
+      put('fixes', rep.fixes.map(function(f){ return el('div', { className:'issue' }, [el('b', { textContent:f.what }), el('span', { textContent:f.why }), el('span', { className:'do' }, [el('em', { textContent:'Vyabix ' }), f.fix])]); }));
+      $('listH').textContent = 'Your profile: ' + have + ' of ' + rep.listing.length + ' filled in';
+      put('listing', rep.listing.map(function(x){ var li = el('li', { className:x[1] ? '' : 'miss' }, [el('span', { textContent:x[0] })]); li.setAttribute('aria-label', x[0] + (x[1] ? ': filled in' : ': missing')); return li; }));
+      put('words', rep.words.map(function(t){ return el('div', { className:'term' }, [el('span', { textContent:t[0] }), el('span', { textContent:t[1] })]); }));
+      put('facts', (rep.fixes.length ? [] : r.gaps.map(fact('bad','!'))).concat(r.good.map(fact('good','✓'))));
     },
     done: function(){
       var ok = reg.google.status === 'connected', can = S.googleReady && reg.google.status !== 'waiting';

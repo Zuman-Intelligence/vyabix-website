@@ -6,6 +6,7 @@ const { default: register } = await import('../netlify/functions/register.mjs');
 const { default: team } = await import('../netlify/functions/register-team.mjs');
 const { readProfile } = await import('../netlify/lib/google.mjs');
 const { scoreProfile } = await import('../netlify/lib/score.mjs');
+const { buildReport, missingWords } = await import('../netlify/lib/report.mjs');
 const { tidy } = await import('../netlify/functions/register-tidy.mjs');
 const { db } = await import('../netlify/lib/store.mjs');
 
@@ -211,4 +212,33 @@ test('Google content is removed after 30 days, but the IDs and the score stay', 
   assert.deepEqual(kept.google, { email: 'a@gmail.com', connectedAt: at, account: 'accounts/1', location: 'locations/11', placeId: 'p' });
   assert.deepEqual(kept.snapshots, [{ day: '2026-01-01', at, score: 70 }]);
   assert.equal((await store.get(undecided.id)).google, undefined);
+});
+
+test('report: plain fixes, most important first, from the owner\'s own profile', async () => {
+  const profile = await readProfile('at', { account: 'accounts/1', location: 'locations/11' });
+  const asked = new URL(world.calls.find((c) => c.includes('searchkeywords')));
+  const last = new Date(Date.now() + 5.5 * 36e5); last.setUTCDate(1); last.setUTCMonth(last.getUTCMonth() - 1);
+  assert.equal(asked.searchParams.get('monthlyRange.start_month.month'), String(last.getUTCMonth() + 1));
+  assert.equal(asked.searchParams.get('monthlyRange.end_month.year'), String(last.getUTCFullYear()));
+  const r = buildReport(profile);
+  assert.equal(r.fixes[0].what, '1 review has no reply');
+  assert.match(r.fixes[0].why, /One of them has 3 stars or fewer/);
+  assert.ok(r.fixes.some((f) => f.what === 'Your profile doesn\'t mention "birthday cakes"' && f.why.startsWith('120 people')));
+  assert.ok(!r.fixes.some((f) => /bakery near me|eggless/.test(f.what)), 'a word already on the profile, or a hidden number, is not a fix');
+  assert.ok(r.fixes.length <= 6);
+  assert.deepEqual(r.words, [['bakery near me', '310 people'], ['birthday cakes rs puram', '120 people'], ['eggless cake', 'Fewer than 15 people']]);
+  assert.deepEqual(r.listing.find((l) => l[0] === 'Description'), ['Description', false]);
+});
+
+test('report: parts Google refused are left out, and nothing is made up', () => {
+  assert.deepEqual(buildReport({ info: null, reviews: null, media: null, posts: null, searches: null }), { fixes: [], listing: [], words: [] });
+  const r = buildReport({ info: { title: 'A', regularHours: { periods: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'].map((openDay) => ({ openDay })) } }, reviews: null, media: null, posts: null, searches: null });
+  assert.ok(!r.fixes.some((f) => /review|photo|post/.test(f.what)));
+  assert.ok(!r.listing.some((l) => /photo|Logo/.test(l[0])));
+});
+
+test('report: services by type name and Tamil words count as mentioned', () => {
+  const info = { title: 'ரவி பேக்கரி', categories: { primaryCategory: { displayName: 'Bakery', serviceTypes: [{ serviceTypeId: 'job_type_id:cake', displayName: 'Birthday cakes' }] } }, serviceItems: [{ structuredServiceItem: { serviceTypeId: 'job_type_id:cake' } }, { freeFormServiceItem: { label: { displayName: 'Puffs' } } }] };
+  const s = (word) => ({ word, exact: true, people: 20 });
+  assert.deepEqual(missingWords(info, [s('birthday cake'), s('puff shop near me'), s('பேக்கரி'), s('pizza'), s('near me')]).map((x) => x.word), ['pizza']);
 });
