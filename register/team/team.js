@@ -40,7 +40,7 @@
   }
   function load(){ return api('list').then(function(d){ data = d; $('login').hidden = true; $('app').hidden = false; render(); }, function(e){ if(e.status === 401){ $('login').hidden = false; $('app').hidden = true; } else msg(e.message); }); }
 
-  $('login').addEventListener('submit', function(e){ e.preventDefault(); msg(''); api('login', { key:$('key').value }).then(function(){ $('key').value = ''; return load(); }).catch(function(x){ msg(x.message); }); });
+  $('login').addEventListener('submit', function(e){ e.preventDefault(); msg(''); api('login', { key:$('key').value }).then(function(){ $('key').value = ''; return load(); }).then(function(){ msg(''); }).catch(function(x){ msg(x.message); }); });
   $('reload').addEventListener('click', function(){ msg(''); load(); });
   $('testers').addEventListener('submit', function(e){ e.preventDefault(); api('testers', { list:$('tl').value }).then(load).then(function(){ msg('Gmail list saved.', true); }).catch(function(x){ msg(x.message); }); });
   $('csv').addEventListener('click', function(){

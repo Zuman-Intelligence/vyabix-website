@@ -26,12 +26,20 @@ export function missingWords(info, searches) {
   });
 }
 
+/** Splits searches into the shop's own name and everything else, so the two can be compared search by search. */
+const isName = (info, s) => { const name = words(info?.title); return words(s.word).every((w) => name.includes(w)); };
+
 export function buildReport({ info, reviews, media, posts, searches }, now = Date.now()) {
   const fixes = [];
   const add = (weight, what, why, fix) => fixes.push({ weight, what, why, fix });
   const photos = media?.mediaItems?.filter((m) => m.mediaFormat !== 'VIDEO') || [];
   const photoCount = media ? Math.max(media.totalMediaItemCount || 0, photos.length) : null;
   let listing = [];
+  const found = searches || [];
+  // Rare searches have no exact number and can add up, so this only compares the biggest search of each kind.
+  const byName = found.find((s) => s.exact && isName(info, s)), others = found.filter((s) => !isName(info, s)), byOther = others.find((s) => s.exact) || others[0];
+  const nameOnly = Boolean(info && byName && byName.people >= 10 && (!byOther || !byOther.exact || byOther.people * 2 <= byName.people));
+  const tiles = [];
 
   if (info) {
     const open = new Set((info.regularHours?.periods || []).map((p) => p.openDay));
@@ -44,6 +52,12 @@ export function buildReport({ info, reviews, media, posts, searches }, now = Dat
         ['Cover photo', photos.some((m) => m.locationAssociation?.category === 'COVER')]] : []),
     ].map(([name, ok]) => [name, Boolean(ok)]);
 
+    if (nameOnly) {
+      const sells = [info.categories?.primaryCategory, ...(info.categories?.additionalCategories || [])].map((c) => c?.displayName).filter(Boolean).slice(0, 3);
+      const rest = !byOther ? 'Google saw no other search.' : byOther.exact ? `The biggest other search, "${byOther.word}", brought ${plural(byOther.people, 'person', 'people')}.` : `No other search brought ${byOther.people} people or more.`;
+      add(10, 'No single service brings you many people yet', `Last month ${plural(byName.people, 'person', 'people')} searched "${byName.word}". ${rest}`,
+        `plans your posts and services around what you sell${sells.length ? `: ${sells.join(', ')}` : ''}.`);
+    }
     if (!info.metadata?.hasVoiceOfMerchant) add(10, 'Your profile isn\'t verified', 'Google shows verified shops more often, and nobody can post for you until this is done.', 'guides you through Google\'s check.');
     if (!open.size) add(8, 'Your opening hours are missing', 'Customers can\'t tell if you are open before they come.', 'adds your hours once you confirm them.');
     else if (open.size < 7 && !open.has(undefined)) {
@@ -60,6 +74,10 @@ export function buildReport({ info, reviews, media, posts, searches }, now = Dat
     const list = reviews.reviews || [], count = reviews.totalReviewCount || 0;
     const waiting = list.filter((r) => !r.reviewReply), low = waiting.filter((r) => LOW.includes(r.starRating)).length;
     const fresh = list.filter((r) => daysAgo(r.createTime, now) <= 90).length;
+    if (count) {
+      tiles.push([String(waiting.length), `of your latest ${plural(list.length, 'review')} without a reply`, waiting.length ? 'bad' : 'ok']);
+      tiles.push([String(fresh), `new ${fresh === 1 ? 'review' : 'reviews'} in the last 3 months`, fresh >= 6 ? 'ok' : fresh ? 'warn' : 'bad']);
+    }
     if (waiting.length) {
       add(low ? 9 : 7, `${plural(waiting.length, 'review')} ${waiting.length === 1 ? 'has' : 'have'} no reply`,
         `That is out of your latest ${list.length}.${low ? ` ${low === 1 ? 'One of them has' : `${low} of them have`} 3 stars or fewer, and new customers notice those.` : ' Google says helpful replies can help you stand out.'}`,
@@ -78,17 +96,24 @@ export function buildReport({ info, reviews, media, posts, searches }, now = Dat
     else if (newest > 90) add(5, `Your newest photo is ${Math.floor(newest / 30)} months old`, 'Fresh photos show customers what you sell today.', 'asks you for one photo a day on WhatsApp.');
   }
 
-  const found = searches || [];
-  const people = (s) => (s.exact ? plural(s.people, 'person', 'people') : `Fewer than ${s.people} people`);
+  const people = (s) => (s.exact ? plural(s.people, 'person', 'people') : `Under ${s.people}`);
   if (info) {
     for (const s of missingWords(info, found).filter((x) => x.exact).slice(0, 2)) {
       add(6, `Your profile doesn't mention "${s.offer}"`, `${people(s)} searched "${s.word}" last month and saw your shop.`, 'adds it to your services, only if you really offer it.');
     }
   }
 
+  fixes.sort((a, b) => b.weight - a.weight);
+  const have = listing.filter((l) => l[1]).length;
+  if (listing.length) tiles.push([`${have} of ${listing.length}`, 'profile details filled in', have === listing.length ? 'ok' : have / listing.length >= 0.7 ? 'warn' : 'bad']);
+  const real = fixes.filter((f) => f.weight > 1).length;
   return {
-    fixes: fixes.sort((a, b) => b.weight - a.weight).slice(0, MAX_FIXES).map(({ weight, ...f }) => f),
+    headline: nameOnly ? 'Your name brings people in. No single service does yet.' : real ? `${fixes[0].what}.` : listing.length ? 'Your profile is in good shape.' : '',
+    tiles,
+    fixes: fixes.slice(0, MAX_FIXES).map(({ weight, ...f }) => ({ ...f, level: weight >= 7 ? 'high' : weight >= 4 ? 'mid' : 'low' })),
     listing,
-    words: found.slice(0, 5).map((s) => [s.word, people(s)]),
+    // The word, how many people, a number for the bar, and whether it is the shop's own name.
+    words: found.slice(0, 6).map((s) => [s.word, people(s), s.people, isName(info, s)]),
+    moreWords: Math.max(0, found.length - 6),
   };
 }
