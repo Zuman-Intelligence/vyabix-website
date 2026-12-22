@@ -20,6 +20,7 @@
   };
   var invite = params.get('invite') || '';
   var S = null, reg = null, cur = 'loading';
+  var place; // undefined: search not touched, '': earlier pick dropped, otherwise the picked place ID
 
   all('.wa').forEach(function(a){ a.href = 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(a.dataset.msg); });
 
@@ -72,7 +73,7 @@
   function after(id){ return function(){ show(id); }; }
 
   var enter = {
-    basics: function(){ if(reg) all('#basicsForm input').forEach(function(i){ i.value = reg[i.name] || ''; }); },
+    basics: function(){ if(reg) all('#basicsForm input').forEach(function(i){ i.value = reg[i.name] || ''; }); place = undefined; $('findBox').hidden = !S.placesReady; foundState(reg && reg.found); },
     google: function(){
       var g = reg.google, b = g.business, note = '', st = g.status;
       var ok = st === 'connected', unavailable = !S.googleReady;
@@ -85,6 +86,7 @@
       else if(st === 'waiting') note = 'We\'re getting Google access ready for ' + reg.gmail + '. Please finish the other steps. We\'ll message you on WhatsApp when you can connect.';
       else if(st === 'expired') note = 'Google asks you to allow access again every 7 days during our trial. It takes one minute.';
       else if(ok && !b.verified) note = 'Google hasn\'t verified this business yet, so posts may not show. We\'ll help you with that on WhatsApp.';
+      else if(st === 'choose' && reg.found) note = 'The business you found on Google isn\'t on this Gmail\'s list. Pick the right one below, or try another Gmail.';
       else if(st === 'ready') note = 'On Google\'s page, choose ' + reg.gmail + '. If Google says it hasn\'t verified the app, tap Continue. Then tick every box and tap Continue again.';
       if(!ok && !unavailable && st !== 'waiting' && /FBAN|FBAV|Instagram|; wv\)/.test(navigator.userAgent)) note = 'Google sign-in doesn\'t work inside this app. Open the menu at the top and choose "Open in browser", then continue.';
       $('gNote').hidden = !note; $('gNote').textContent = note;
@@ -141,7 +143,23 @@
   onSubmit('waitForm', function(){ return api('waitlist', { name:$('wn').value, phone:$('wp').value, business:$('wb').value }).then(after('waitdone')); });
   onSubmit('basicsForm', function(){
     var d = {}; all('#basicsForm input').forEach(function(i){ d[i.name] = i.value; });
+    if(place !== undefined) d.placeId = place;
     return (reg ? api('save', { step:'basics', data:d }) : api('start', Object.assign({ invite:invite }, d))).then(function(){ show(reg.next); }); });
+  function foundState(on, name){
+    $('findList').hidden = true; $('findList').replaceChildren();
+    $('findBtn').textContent = on ? 'Search again' : 'Find my business on Google';
+    $('findHint').textContent = on ? '✓ ' + (name ? 'Found: ' + name : 'Your business is found on Google') : 'Optional. It helps us connect the right listing.';
+    $('findHint').style.color = on ? 'var(--ok)' : ''; }
+  ['bn','ba'].forEach(function(id){ $(id).addEventListener('input', function(){ if(place || (reg && reg.found)) place = ''; foundState(false); }); });
+  $('findBtn').addEventListener('click', function(){ run(this, function(){
+    var name = $('bn').value, area = $('ba').value;
+    return api('find', { invite:invite, name:name, area:area }).then(function(d){
+      if(name !== $('bn').value || area !== $('ba').value) return;
+      var box = el('div', { className:'biz' });
+      choices(box, d.places, function(c){ place = c.id; foundState(true, c.title); $('findBtn').focus(); return Promise.resolve(); });
+      var maps = el('span', { className:'gm', textContent:'Google Maps', translate:false });
+      $('findList').replaceChildren(el('p', { textContent: d.places.length ? 'Which one is yours?' : 'We couldn\'t find it. Check the name and area, or just carry on.' }), box, maps);
+      $('findList').hidden = false; }); }); });
   onSubmit('agreeForm', function(){ return api('save', { step:'agree', data:{ accepted: all('#cons input:checked').map(function(c){ return c.value; }) } }).then(after('google')); });
   function googleLater(){ return api('save', { step:'google', data:{} }).then(after('social')); }
   $('gNext').addEventListener('click', function(){ run(this, googleLater); });

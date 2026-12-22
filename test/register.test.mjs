@@ -212,3 +212,37 @@ test('Google content is removed after 30 days, but the IDs and the score stay', 
   assert.deepEqual(kept.snapshots, [{ day: '2026-01-01', at, score: 70 }]);
   assert.equal((await store.get(undecided.id)).google, undefined);
 });
+
+test('find my business: invited people only, the key stays on the server, and only the place ID is kept', async () => {
+  const b = browser();
+  assert.equal((await b.reg('find', { name: 'Test Bakery' })).status, 400);
+  assert.equal((await b.reg('find', { invite: 'friends', name: 'T' })).status, 400);
+  const found = await b.reg('find', { invite: 'friends', name: 'Test Bakery', area: 'Coimbatore' });
+  assert.deepEqual(found.body.places.map((p) => p.title), ['Test Bakery', 'Test Bakery and Sweets']);
+  assert.ok(!JSON.stringify(found.body).includes('places-secret'));
+  assert.ok(!world.calls.some((c) => c.includes('places-secret')));
+  assert.deepEqual((await b.reg('find', { invite: 'friends', name: 'Nobody Here' })).body.places, []);
+  world.placesFail = true;
+  assert.match((await b.reg('find', { invite: 'friends', name: 'Test Bakery' })).body.error, /carry on/);
+});
+
+test('the business found on Google is picked by itself after sign-in, and a different one is not', async () => {
+  const t = await teamUser(); await t.team('testers', { list: 'shop@gmail.com' });
+  const b = browser();
+  assert.equal((await b.reg('start', { ...who(), placeId: 'bad id!' })).status, 400);
+  await b.reg('start', { ...who(), placeId: 'ChIJ-test-bakery' });
+  await googleBack(b);
+  const r = (await b.reg('state')).body.registration;
+  assert.equal(r.found, true);
+  assert.equal(r.google.status, 'connected');
+  assert.equal(r.google.business.location, 'locations/11');
+
+  const c = browser(); world.locations = world.locations.slice(0, 1);
+  await c.reg('start', { ...who(), placeId: 'ChIJ-other-bakery' });
+  await googleBack(c);
+  assert.equal((await c.reg('state')).body.registration.google.status, 'choose', 'the only listing is another business, so the owner decides');
+  await c.reg('save', { step: 'basics', data: who() });
+  assert.equal((await c.reg('state')).body.registration.found, true, 'saving without touching the search keeps the pick');
+  await c.reg('save', { step: 'basics', data: { ...who(), placeId: '' } });
+  assert.equal((await c.reg('state')).body.registration.found, false);
+});

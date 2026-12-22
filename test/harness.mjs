@@ -7,7 +7,7 @@ import { BlobsServer } from '@netlify/blobs/server';
 
 Object.assign(process.env, {
   REGISTER_SECRET: 'local-secret-for-tests-only-000', TEAM_KEY: 'local-team-key', INVITE_CODES: 'friends',
-  GOOGLE_CLIENT_ID: 'gid', GOOGLE_CLIENT_SECRET: 'gsecret', GOOGLE_TESTING: '1',
+  GOOGLE_CLIENT_ID: 'gid', GOOGLE_CLIENT_SECRET: 'gsecret', GOOGLE_TESTING: '1', GOOGLE_PLACES_KEY: 'places-secret',
 });
 
 export async function startBlobs() {
@@ -23,14 +23,14 @@ const idToken = (email) => `x.${Buffer.from(JSON.stringify({ email, sub: '42' })
 const bakery = {
   name: 'locations/11', title: 'Test Bakery', websiteUri: 'https://bakery.example/', storefrontAddress: { sublocality: 'RS Puram', locality: 'Coimbatore' },
   categories: { primaryCategory: { displayName: 'Bakery' } }, phoneNumbers: { primaryPhone: '098430 12345' },
-  regularHours: { periods: [{}] }, metadata: { hasVoiceOfMerchant: true },
+  regularHours: { periods: [{}] }, metadata: { hasVoiceOfMerchant: true, placeId: 'ChIJ-test-bakery' },
 };
 
 /** Change these in a test to act out different answers. */
 export const world = {};
 export function resetWorld() {
   Object.assign(world, {
-    email: 'shop@gmail.com', scope: 'openid https://www.googleapis.com/auth/business.manage', refreshFails: false, reviewsFail: false, v4Off: false,
+    email: 'shop@gmail.com', scope: 'openid https://www.googleapis.com/auth/business.manage', refreshFails: false, reviewsFail: false, v4Off: false, placesFail: false,
     locations: [bakery, { ...bakery, name: 'locations/12', title: 'Test Bakery Express', metadata: {} }], calls: [],
   });
 }
@@ -46,6 +46,12 @@ function reply(url, body) {
   if (u.host === 'mybusinessbusinessinformation.googleapis.com') return [200, p.endsWith('/locations') ? { locations: world.locations } : bakery];
   if (u.host === 'businessprofileperformance.googleapis.com') {
     return [200, { multiDailyMetricTimeSeries: [{ dailyMetricTimeSeries: u.searchParams.getAll('dailyMetrics').map((m) => ({ dailyMetric: m, timeSeries: { datedValues: [{ value: '10' }, {}, { value: '5' }] } })) }] }];
+  }
+  if (u.host === 'places.googleapis.com') {
+    if (world.placesFail) return [403, { error: { status: 'PERMISSION_DENIED', message: 'Billing is off' } }];
+    const { input } = JSON.parse(body);
+    const place = (placeId, name, where) => ({ placePrediction: { placeId, structuredFormat: { mainText: { text: name }, secondaryText: { text: where } } } });
+    return [200, /bakery/i.test(input) ? { suggestions: [place('ChIJ-test-bakery', 'Test Bakery', 'DB Road, RS Puram, Coimbatore, Tamil Nadu'), place('ChIJ-other-bakery', 'Test Bakery and Sweets', 'Gandhipuram, Coimbatore, Tamil Nadu')] } : {}];
   }
   if (u.host === 'mybusiness.googleapis.com' && world.v4Off) return [403, { error: { status: 'PERMISSION_DENIED', message: 'v4 is not enabled' } }];
   if (u.host === 'businessprofilereviews.googleapis.com' && !world.reviewsFail) {

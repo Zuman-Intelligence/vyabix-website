@@ -2,7 +2,8 @@
 import { exchangeCode, googleReady, listBusinesses, signInUrl } from '../lib/google.mjs';
 import { exchangeMetaCode, metaReady, metaSignInUrl } from '../lib/meta.mjs';
 import { runCheck } from '../lib/check.mjs';
-import { CONSENTS, InputError, basics, connectExpiry, finishStep, googleStatus, ownerView, phone, saves } from '../lib/registration.mjs';
+import { findPlaces, placesReady } from '../lib/places.mjs';
+import { CONSENTS, InputError, basics, clearPick, connectExpiry, finishStep, googleStatus, ownerView, phone, saves } from '../lib/registration.mjs';
 import { cookie, newId, readCookie, safeEqual, sign, verify } from '../lib/security.mjs';
 import { db } from '../lib/store.mjs';
 
@@ -30,7 +31,7 @@ const gets = {
     return json({
       invited: Boolean(reg) || invited(url.searchParams.get('invite')),
       consents: CONSENTS.items,
-      googleReady: googleReady(), metaReady: metaReady(),
+      googleReady: googleReady(), metaReady: metaReady(), placesReady: placesReady(),
       registration: reg ? ownerView(reg, await store.testers()) : null,
     });
   },
@@ -62,9 +63,7 @@ const gets = {
       const businesses = await listBusinesses(got.accessToken);
       await store.putToken(reg.id, 'google', { refreshToken: got.refreshToken });
       await store.update(reg.id, (r) => {
-        // Signing in again after the 7 days keeps the business that was picked before.
-        const before = businesses.find((b) => b.location === r.google?.location);
-        const pick = before || (businesses.length === 1 ? businesses[0] : null);
+        const pick = clearPick(r, businesses);
         r.google = { email: got.email, sub: got.sub, connectedAt: new Date().toISOString(), expiresAt: connectExpiry(), ...(pick || { businesses }) };
         if (pick) finishStep(r, 'google');
       });
@@ -105,6 +104,21 @@ const posts = {
     if (!invited(body.invite)) throw new InputError('This link needs a valid invite. Please ask us for a new one.');
     const reg = await store.create({ ...basics(body), invite: String(body.invite), done: [] });
     return json({ registration: ownerView(reg, await store.testers()) }, 200, { 'set-cookie': session(reg.id) });
+  },
+
+  // Each search costs money after Google's free quota, so only invited or registered people can use it.
+  async find({ body, reg }) {
+    if (!reg && !invited(body.invite)) throw new InputError('This link needs a valid invite. Please ask us for a new one.');
+    const name = String(body.name || '').trim().slice(0, 120), area = String(body.area || '').trim().slice(0, 120);
+    if (name.length < 3) throw new InputError('Please type your business name first.');
+    const sorry = 'The search isn\'t working right now. Please carry on without it.';
+    if (!placesReady()) return json({ error: sorry }, 503);
+    try {
+      return json({ places: await findPlaces([name, area].filter(Boolean).join(', ')) });
+    } catch (e) {
+      console.error('find', e.message);
+      return json({ error: sorry }, 503);
+    }
   },
 
   async waitlist({ body, store }) {
@@ -164,7 +178,7 @@ export default async function handler(req, context) {
     if (req.method === 'GET') return await gets[action]({ url, store, reg });
 
     if (req.headers.get('origin') !== url.origin) return json({ error: 'Not allowed' }, 403);
-    if (!reg && action !== 'start' && action !== 'waitlist') return json({ error: 'Please open your registration link again.', code: 'session' }, 401);
+    if (!reg && !['start', 'waitlist', 'find'].includes(action)) return json({ error: 'Please open your registration link again.', code: 'session' }, 401);
     const body = await req.json().catch(() => ({}));
     return await posts[action]({ body, store, reg });
   } catch (e) {

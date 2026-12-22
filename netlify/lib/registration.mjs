@@ -53,12 +53,30 @@ const website = (v) => {
   throw new InputError('That website address does not look right.');
 };
 
+const placeId = (v) => {
+  const s = String(v ?? '');
+  if (s && !/^[\w-]{10,300}$/.test(s)) throw new InputError('Please pick your business from the list again.');
+  return s;
+};
+
+/** Which of the signed-in account's businesses to use without asking, if that is clear. */
+export function clearPick(r, businesses) {
+  // Signing in again after the 7 days keeps the business that was picked before.
+  const before = businesses.find((b) => b.location === r.google?.location);
+  const found = r.placeId && businesses.find((b) => b.placeId === r.placeId);
+  if (before || found) return before || found;
+  const only = businesses.length === 1 ? businesses[0] : null;
+  return only && r.placeId && only.placeId ? null : only;
+}
+
 export const basics = (d) => ({
   ownerName: text(d.ownerName, 80, 'your name'),
   phone: phone(d.phone),
   businessName: text(d.businessName, 120, 'your business name'),
   area: text(d.area, 120, 'your area and city'),
   gmail: email(d.gmail),
+  // Left out when the owner didn't touch the search; empty when an earlier pick no longer fits.
+  ...(d.placeId === undefined ? {} : { placeId: placeId(d.placeId) }),
 });
 
 /** Checks one step's answers and returns the change to make to the registration. */
@@ -148,7 +166,7 @@ export function ownerView(r, testers) {
   const status = googleStatus(r, testers);
   const last = r.snapshots?.at(-1);
   return {
-    ownerName: r.ownerName, phone: r.phone, businessName: r.businessName, area: r.area, gmail: r.gmail,
+    ownerName: r.ownerName, phone: r.phone, businessName: r.businessName, area: r.area, gmail: r.gmail, found: Boolean(r.placeId),
     details: r.details || null, team: r.team || null, social: r.social || null, hasLogo: Boolean(r.logoAt),
     google: { status, email: r.google?.email || '', business: r.google?.location ? r.google : null, businesses: status === 'choose' ? r.google.businesses : [] },
     meta: { page: r.meta?.page || null, pages: r.meta?.page ? [] : r.meta?.pages || [] },

@@ -205,6 +205,9 @@ h1 em{font-style:normal;color:var(--plum-l)}
 a.link{display:block;text-align:center}
 .trust svg,.si svg{fill:currentColor}
 .sheet{visibility:hidden}.sheet.open{visibility:visible}
+.find{display:grid;gap:8px;padding:12px;border-radius:16px;background:rgba(255,255,255,.04)}
+.find p{margin:0;font-size:14px;color:var(--muted)}
+.gm{font:400 12px/1.4 Roboto,sans-serif;color:#fff;padding:2px 2px 0}
 .btn[aria-busy=true]{opacity:.6;pointer-events:none}
 </style>
 </head>
@@ -269,6 +272,11 @@ a.link{display:block;text-align:center}
       <div class="field"><label for="bp">WhatsApp number</label><div class="inp"><span class="pre">+91</span><input id="bp" name="phone" inputmode="numeric" autocomplete="tel-national" placeholder="98765 43210" aria-describedby="bph"></div><span class="hint" id="bph">Your daily ideas and approvals come here.</span></div>
       <div class="field"><label for="bn">Business name</label><div class="inp"><input id="bn" name="businessName" autocomplete="organization"></div></div>
       <div class="field"><label for="ba">Area and city</label><div class="inp"><input id="ba" name="area" placeholder="RS Puram, Coimbatore"></div></div>
+      <div class="field" id="findBox" hidden>
+        <button class="btn btn-s" type="button" id="findBtn">Find my business on Google</button>
+        <span class="hint" id="findHint">Optional. It helps us connect the right listing.</span>
+        <div class="find" id="findList" aria-live="polite" hidden></div>
+      </div>
       <div class="field"><label for="bg">Gmail that manages your Google listing</label><div class="inp"><input id="bg" name="gmail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" placeholder="yourshop@gmail.com" aria-describedby="bgh"></div><span class="hint" id="bgh">The Gmail you use to edit your business on Google Maps. We never ask for its password.</span></div>
       <div class="sp"></div>
       <div class="foot"><button class="btn btn-p">Continue</button></div>

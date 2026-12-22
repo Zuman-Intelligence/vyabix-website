@@ -18,6 +18,7 @@ Mark all of them as secret. Never put them in this repository: it is public.
 | `INVITE_CODES` | Invite codes, separated by commas. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | From the Google Cloud OAuth client (type: Web application). |
 | `GOOGLE_TESTING` | Leave unset while the Google app is in Testing. Set to `0` after publishing it: this turns off the Gmail list and the 7-day expiry. |
+| `GOOGLE_PLACES_KEY` | Optional. API key for "Find my business". Without it the search is hidden. In Google Cloud, limit the key to Places API (New) and set a daily quota. |
 | `META_APP_ID`, `META_APP_SECRET` | Optional. Without them the page asks for the Instagram and Facebook names only. |
 
 Redeploy after changing a setting.
@@ -36,9 +37,11 @@ The score follows spec v2.4 §6.1 for the parts that are measured (profile, revi
 
 Google allows its content to be stored for 30 days at most. The list of businesses is deleted once one is picked. `netlify/functions/register-tidy.mjs` runs daily on the live site and removes listing details and score details older than 30 days, so only the IDs and the score itself stay. Staging has no daily run. Anything new that is stored from Google needs a rule in `dropOldGoogle`.
 
+"Find my business" (`netlify/lib/places.mjs`) runs on the server, so the key never reaches the browser. Google lets us keep only the place ID, so the names and addresses it returns are shown and not saved. After Google sign-in, the listing with that place ID is picked automatically. Google also asks that our Terms and Privacy Policy refer to its own.
+
 ## Not built yet
 
-WhatsApp code to confirm the number, plan and AutoPay, search for a business before signing in, automatic daily scores.
+WhatsApp code to confirm the number, plan and AutoPay, automatic daily scores.
 
 ## Run it
 
