@@ -8,7 +8,7 @@
   var $ = function(id){ return document.getElementById(id); };
   var all = function(q, root){ return [].slice.call((root || document).querySelectorAll(q)); };
   var api = function(action, body){ return V.api(action, body || {}); };
-  var STAGES = ['Log in','Your Google listing','Your approval','Set up'];
+  var STAGES = ['Your details','Your Google listing','Your approval','Set up'];
   var ORDER = ['number','code','google','business','checking','score','agree','manager','posts','daily','start'];
   // Where Back leads. Screens that finished something (code, sign-in, agreement) can't be undone by going back.
   var BACK = { code:'number', business:'google', score:'business', agree:'score', daily:'posts' };
@@ -71,10 +71,10 @@
 
   var enter = {
     number: function(){
-      text('numH', S.back ? 'Welcome back' : 'Hi ' + S.owner_first_name + ', welcome to Vyabix');
-      text('numP', S.back ? 'Log in and carry on where you stopped.' : 'We help your shop get more customers from Google. First, log in with your WhatsApp number.');
-      text('waH', S.invited_number ? 'Use the number we messaged: ' + S.invited_number : 'Use the number you registered with.');
-      hide('plan', !!S.back);
+      text('numH', S.back ? 'Welcome back' : 'Welcome to Vyabix');
+      text('numP', S.back ? 'Log in with your WhatsApp number and carry on where you stopped.' : 'We help your shop get more customers from Google. First, tell us who you are.');
+      text('numSwap', S.back ? 'New here? Register' : 'Already registered? Log in');
+      hide('nameField', S.back); hide('plan', S.back);
     },
     code: function(){ text('codeTo', pretty(S.number)); $('otp').value = ''; countdown(S.resend_after_s); },
     business: function(){
@@ -119,25 +119,22 @@
       fill('terms', b.terms.map(function(t){ return el('div', { className:'term' }, [el('span', { textContent:t[0] }), el('span', { textContent:t[1] })]); }));
     },
     done: function(){
-      text('doneH', (S.managed ? 'You\'re all set, ' : 'Almost done, ') + S.owner_first_name); text('doneP', S.managed ? S.location.title + ' is registered with Vyabix.' : 'Your details are saved.');
+      text('doneH', (S.managed ? 'You\'re all set, ' : 'Almost done, ') + S.owner_name.split(' ')[0]); text('doneP', S.managed ? S.location.title + ' is registered with Vyabix.' : 'Your details are saved.');
       text('doneT', 'Tomorrow, ' + picked('time')); hide('doneMg', S.managed); hide('doneMgBtn', S.managed);
       $('doneWa').className = 'btn wa ' + (S.managed ? 'btn-p' : 'btn-s');
     }
   };
 
-  /* ---------- step 2 and 3: link, number, code ---------- */
-  V.open = function(token){
-    show('opening', false); S = V.state = { number:'' };
-    return api('open', { token:token }).then(function(d){
-      if(d.status !== 'ok') return show(d.status === 'expired' ? 'expired' : 'invalid', false);
-      Object.assign(S, d); S.back = !token; show('number', false);
-    }).catch(function(e){ alertBox(e.message); });
-  };
-  function sendCode(){ return api('send-code', { whatsapp_number:S.number }).then(function(d){ S.attempt_id = d.attempt_id; S.resend_after_s = d.resend_after_s; }); }
+  /* ---------- step 2 and 3: name, number, code ---------- */
+  // Everyone gets the same link, so nothing is known about the owner until they type it here.
+  V.open = function(back){ S = V.state = { number:'', back:!!back }; show('number', false); };
+  onClick('numSwap', function(){ S.back = !S.back; show('number', false); });
+  function sendCode(){ return api('send-code', { owner_name:S.back ? '' : S.owner_name, whatsapp_number:S.number }).then(function(d){ S.attempt_id = d.attempt_id; S.resend_after_s = d.resend_after_s; }); }
   onSubmit('numberForm', function(){
-    var n = digits($('wa').value);
+    var n = digits($('wa').value), name = $('nm').value.trim().replace(/\s+/g, ' ');
+    if(!S.back && !name) return Promise.reject(new Error('Please enter your name.'));
     if(!/^[6-9]\d{9}$/.test(n)) return Promise.reject(new Error('Please enter a 10-digit mobile number.'));
-    S.number = n; S.resends = 0;
+    S.number = n; S.resends = 0; S.owner_name = name;
     return sendCode().then(function(){ show('code'); }); });
   function countdown(s){
     var b = $('resend'), left = 2 - S.resends;
@@ -151,7 +148,7 @@
     var c = $('otp').value;
     if(c.length !== 6) return Promise.reject(new Error('Please enter all 6 digits.'));
     return api('verify-code', { attempt_id:S.attempt_id, code:c }).then(function(d){
-      if(d.status === 'ok') return next(d);
+      if(d.status === 'ok'){ S.owner_name = d.owner_name || S.owner_name; return next(d); }
       $('otp').value = '';
       throw new Error(d.status === 'wrong_code' && d.tries_left ? 'That code isn\'t right. You have ' + d.tries_left + (d.tries_left === 1 ? ' try' : ' tries') + ' left.' : 'This code no longer works. Please send a new one.'); }); });
 

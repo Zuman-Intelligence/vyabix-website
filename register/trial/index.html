@@ -257,35 +257,20 @@ a.link{display:block;text-align:center}
   <main>
   <div class="alert" id="alert" role="alert" hidden></div>
 
-  <!-- Step 2: link opened -->
-  <section class="scr on" data-id="opening"><p class="lead" style="margin:40px 0;text-align:center">Opening your invite…</p></section>
-  <section class="scr" data-id="expired">
-    <h1>This link has expired</h1>
-    <p class="lead">A new one is on its way to your WhatsApp. Open that message and tap the button again.</p>
-    <div class="note"><b>Didn't get it in 5 minutes?</b> Message us and we'll send it again.</div>
-    <div class="sp"></div>
-    <div class="foot"><a class="btn btn-p wa" href="#" data-msg="Hi Vyabix, my registration link expired and I need a new one." target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg>Message us on WhatsApp</a></div>
-  </section>
-  <section class="scr" data-id="invalid">
-    <h1>We don't recognise this link</h1>
-    <p class="lead">Open the newest message from Vyabix on WhatsApp and tap the button there. If you copied the link, part of it may be missing.</p>
-    <div class="sp"></div>
-    <div class="foot"><a class="btn btn-p wa" href="#" data-msg="Hi Vyabix, my registration link isn't working." target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg>Message us on WhatsApp</a></div>
-  </section>
-
-  <!-- Step 3a: WhatsApp number -->
-  <section class="scr" data-id="number" data-stage="0">
+  <!-- Steps 2 and 3a: the one shared link, then name and WhatsApp number -->
+  <section class="scr on" data-id="number" data-stage="0">
     <h1 id="numH"></h1>
     <p class="lead" id="numP"></p>
     <form id="numberForm" class="form" novalidate>
-      <div class="field"><label for="wa">Your WhatsApp number</label><div class="inp"><span class="pre">+91</span><input id="wa" inputmode="numeric" autocomplete="tel-national" placeholder="98765 43210" aria-describedby="waH"></div><span class="hint" id="waH"></span></div>
+      <div class="field" id="nameField"><label for="nm">Your name</label><div class="inp"><input id="nm" autocomplete="name" placeholder="Name"></div></div>
+      <div class="field"><label for="wa">Your WhatsApp number</label><div class="inp"><span class="pre">+91</span><input id="wa" inputmode="numeric" autocomplete="tel-national" placeholder="98765 43210" aria-describedby="waH"></div><span class="hint" id="waH">We'll send a code to this number on WhatsApp.</span></div>
       <ul class="tl" id="plan">
-        <li><b>Log in with a WhatsApp code</b><span>No password to remember.</span></li>
+        <li><b>Confirm your number with a WhatsApp code</b><span>No password to remember.</span></li>
         <li><b>Check your Google listing</b><span>See your score and what to fix first.</span></li>
         <li><b>Say yes, and set up your posts</b><span>Nothing goes out without your approval.</span></li>
       </ul>
       <div class="sp"></div>
-      <div class="foot"><button class="btn btn-p">Send code</button><p class="fine">Free for our first businesses. Takes about 5 minutes.</p></div>
+      <div class="foot"><button class="btn btn-p">Send code</button><button class="link" type="button" id="numSwap"></button><p class="fine">Free for our first businesses. Takes about 5 minutes.</p></div>
     </form>
   </section>
 
@@ -298,7 +283,7 @@ a.link{display:block;text-align:center}
         <span class="hint">Tap "Copy code" in the message, then paste it here.</span></div>
       <div class="row" style="justify-content:space-between"><button class="link" type="button" id="resend"></button><button class="link" type="button" id="wrongNum">Change number</button></div>
       <div class="sp"></div>
-      <div class="foot"><button class="btn btn-p">Log in</button></div>
+      <div class="foot"><button class="btn btn-p">Continue</button></div>
     </form>
   </section>
 
