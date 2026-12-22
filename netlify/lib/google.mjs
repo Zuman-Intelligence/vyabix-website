@@ -74,7 +74,7 @@ export async function listBusinesses(token) {
   return [...new Map(lists.flat().map((b) => [b.location, b])).values()];
 }
 
-function summary(account, l) {
+export function summary(account, l) {
   return {
     account, location: l.name, title: l.title || 'Unnamed business', area: area(l.storefrontAddress),
     category: l.categories?.primaryCategory?.displayName || '', phone: l.phoneNumbers?.primaryPhone || '',
