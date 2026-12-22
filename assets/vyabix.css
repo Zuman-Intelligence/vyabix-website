@@ -988,7 +988,7 @@ footer a:hover{color:#fff}
 .fb-q a,.faq p a.wa-link{color:var(--mango);font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .faq p a.wa-link{margin-left:4px}
 /* Hand-drawn note pointing at Google Business Profile in the platforms list */
-.lead-note{display:flex;align-items:flex-start;gap:4px;margin:10px 0 -10px 120px;color:var(--mango);font-family:'Caveat',cursive;font-weight:600;font-size:32px;line-height:1;pointer-events:none}
+.lead-note{display:flex;align-items:flex-start;gap:6px;margin:10px 0 -10px 120px;color:var(--mango);font-family:'Great Vibes',cursive;font-weight:400;font-size:42px;line-height:1;pointer-events:none}
 .lead-note span{transform:rotate(-4deg);margin-top:-2px;white-space:nowrap}
 .ln-arrow{width:92px;height:60px;flex:none}
-@media (max-width:480px){.lead-note{margin-left:70px;font-size:28px}.ln-arrow{width:80px;height:52px}}
+@media (max-width:480px){.lead-note{margin-left:56px;font-size:32px}.ln-arrow{width:80px;height:52px}}
