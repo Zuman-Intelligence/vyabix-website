@@ -6,6 +6,8 @@ import { startBlobs } from './harness.mjs';
 
 const { default: register } = await import('../netlify/functions/register.mjs');
 const { default: team } = await import('../netlify/functions/register-team.mjs');
+const { default: agents } = await import('../netlify/functions/agents.mjs');
+const { default: approve } = await import('../netlify/functions/approve.mjs');
 await startBlobs();
 const root = new URL('..', import.meta.url).pathname;
 const port = Number(process.env.PORT || 8899);
@@ -13,7 +15,8 @@ const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 
 createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${port}`);
-  const fn = url.pathname.startsWith('/api/register/') ? register : url.pathname.startsWith('/api/register-team/') ? team : null;
+  const fn = url.pathname.startsWith('/api/register/') ? register : url.pathname.startsWith('/api/register-team/') ? team
+    : url.pathname === '/api/agents/mcp' ? agents : url.pathname === '/api/approve' ? approve : null;
   if (fn) {
     const chunks = []; for await (const c of req) chunks.push(c);
     const out = await fn(new Request(url, { method: req.method, headers: req.headers, body: req.method === 'POST' ? Buffer.concat(chunks) : undefined }), { deploy: { context: 'dev' } });

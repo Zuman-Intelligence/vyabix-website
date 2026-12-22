@@ -23,6 +23,9 @@
         small(r.instagram ? 'Instagram: ' + r.instagram : ''), small(r.facebook ? 'Facebook: ' + r.facebook : ''), small(r.metaConnected ? 'Page connected' : '')]),
       el('div', {}, [r.score !== null ? el('span', { className:'score', textContent:r.score }) : null, small(r.score !== null ? 'Score on ' + day(r.scoreDay) : 'No score yet'), small(first), small(r.step === 'finished' ? 'Registration finished' : 'Stopped at: ' + STEP[r.step])]),
       r.items || r.language ? el('small', { style:'grid-column:1/-1', textContent:[r.language, 'idea at ' + r.ideaTime, r.items, r.website, r.approver ? 'also approves: ' + r.approver : ''].filter(Boolean).join(' · ') }) : null,
+      r.changes.length ? el('div', { style:'grid-column:1/-1' }, r.changes.map(function(c){ return el('p', {}, [
+        el('span', { className:'tag warn', textContent:'Waiting for the owner' }), ' ' + c.label + ': ' + c.text + ' ',
+        el('button', { type:'button', textContent:'Copy approval link', onclick:function(){ navigator.clipboard.writeText(c.link).then(function(){ msg('Approval link copied. Send it only to ' + r.ownerName + ': whoever opens it can approve the change.', true); }, function(){ msg('Could not copy. Link: ' + c.link); }); } })]); })) : null,
       el('div', { className:'act' }, [
         el('a', { className:'b', target:'_blank', rel:'noopener', href:'https://wa.me/91' + r.phone, textContent:'Open WhatsApp chat' }),
         el('button', { type:'button', textContent:'Copy personal link', onclick:function(){ navigator.clipboard.writeText(link).then(function(){ msg('Link for ' + r.businessName + ' copied. Send it only to them: it opens their registration for 30 days.', true); }, function(){ msg('Could not copy. Link: ' + link); }); } }),

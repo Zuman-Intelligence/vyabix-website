@@ -8,6 +8,7 @@ import { BlobsServer } from '@netlify/blobs/server';
 Object.assign(process.env, {
   REGISTER_SECRET: 'local-secret-for-tests-only-000', TEAM_KEY: 'local-team-key', INVITE_CODES: 'friends',
   GOOGLE_CLIENT_ID: 'gid', GOOGLE_CLIENT_SECRET: 'gsecret', GOOGLE_TESTING: '1',
+  AGENTS_KEY: 'local-agents-key-000000000',
 });
 
 export async function startBlobs() {
@@ -22,7 +23,7 @@ const ago = (days) => new Date(Date.now() - days * 864e5).toISOString();
 const idToken = (email) => `x.${Buffer.from(JSON.stringify({ email, sub: '42' })).toString('base64url')}.x`;
 const bakery = {
   name: 'locations/11', title: 'Test Bakery', websiteUri: 'https://bakery.example/', storefrontAddress: { sublocality: 'RS Puram', locality: 'Coimbatore' },
-  categories: { primaryCategory: { displayName: 'Bakery' } }, phoneNumbers: { primaryPhone: '098430 12345' },
+  categories: { primaryCategory: { name: 'categories/gcid:bakery', displayName: 'Bakery' }, additionalCategories: [{ name: 'categories/gcid:cafe', displayName: 'Cafe' }] }, phoneNumbers: { primaryPhone: '098430 12345', additionalPhones: ['0422 555555'] },
   regularHours: { periods: [{}] }, metadata: { hasVoiceOfMerchant: true },
 };
 
@@ -31,18 +32,24 @@ export const world = {};
 export function resetWorld() {
   Object.assign(world, {
     email: 'shop@gmail.com', scope: 'openid https://www.googleapis.com/auth/business.manage', refreshFails: false, reviewsFail: false, v4Off: false,
-    locations: [bakery, { ...bakery, name: 'locations/12', title: 'Test Bakery Express', metadata: {} }], calls: [],
+    locations: [bakery, { ...bakery, name: 'locations/12', title: 'Test Bakery Express', metadata: {} }], calls: [], patches: [], patchFails: false,
   });
 }
 resetWorld();
 
-function reply(url, body) {
+function reply(url, body, method) {
   const u = new URL(url), p = u.pathname;
   if (u.host === 'oauth2.googleapis.com') {
     if (body.get('grant_type') === 'refresh_token' && world.refreshFails) return [400, { error: 'invalid_grant' }];
     return [200, { access_token: 'at', refresh_token: 'super-secret-refresh', scope: world.scope, id_token: idToken(world.email) }];
   }
   if (u.host === 'mybusinessaccountmanagement.googleapis.com') return [200, { accounts: [{ name: 'accounts/1' }, { name: 'accounts/2' }] }];
+  if (method === 'PATCH') {
+    if (world.patchFails) return [400, { error: { status: 'INVALID_ARGUMENT', message: 'Not accepted' } }];
+    world.patches.push({ path: p, mask: u.searchParams.get('updateMask'), body: JSON.parse(body) });
+    return [200, {}];
+  }
+  if (p === '/v1/categories') return [200, { categories: [{ name: 'categories/gcid:cake_shop', displayName: 'Cake shop' }] }];
   if (u.host === 'mybusinessbusinessinformation.googleapis.com') return [200, p.endsWith('/locations') ? { locations: world.locations } : bakery];
   if (u.host === 'businessprofileperformance.googleapis.com') {
     return [200, { multiDailyMetricTimeSeries: [{ dailyMetricTimeSeries: u.searchParams.getAll('dailyMetrics').map((m) => ({ dailyMetric: m, timeSeries: { datedValues: [{ value: '10' }, {}, { value: '5' }] } })) }] }];
@@ -68,6 +75,6 @@ globalThis.fetch = async (input, options = {}) => {
   const url = String(input.url || input);
   if (/^https?:\/\/localhost/.test(url)) return realFetch(input, options);
   world.calls.push(url);
-  const [status, body] = reply(url, options.body);
+  const [status, body] = reply(url, options.body, options.method);
   return Response.json(body, { status });
 };

@@ -1,5 +1,6 @@
 // The team's private list of registrations, at /register/team/.
 import { runCheck } from '../lib/check.mjs';
+import { approvalLink, waitingChanges } from '../lib/changes.mjs';
 import { googleTesting } from '../lib/google.mjs';
 import { InputError, STEPS, email, googleStatus } from '../lib/registration.mjs';
 import { cookie, readCookie, safeEqual, sign, verify } from '../lib/security.mjs';
@@ -31,6 +32,7 @@ function row(r, testers, origin) {
     approver: r.team?.approver || '', ideaTime: r.team?.ideaTime || '', hasLogo: Boolean(r.logoAt),
     firstScore: first?.score ?? null, firstDay: first?.day || '', score: last?.score ?? null, scoreDay: last?.day || '',
     problems: last?.problems || [], stats: last?.stats || null,
+    changes: waitingChanges(r).map((c) => ({ label: c.label, text: c.text, reason: c.reason, at: c.at, link: approvalLink(origin, r.id, c.id) })),
     link: `${origin}/api/register/open?t=${sign('link', { id: r.id }, LINK_DAYS * 86400)}`,
   };
 }

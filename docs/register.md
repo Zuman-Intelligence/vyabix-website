@@ -19,6 +19,7 @@ Mark all of them as secret. Never put them in this repository: it is public.
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | From the Google Cloud OAuth client (type: Web application). |
 | `GOOGLE_TESTING` | Leave unset while the Google app is in Testing. Set to `0` after publishing it: this turns off the Gmail list and the 7-day expiry. |
 | `META_APP_ID`, `META_APP_SECRET` | Optional. Without them the page asks for the Instagram and Facebook names only. |
+| `AGENTS_KEY` | Optional. Lets the AI agents in, see [agents.md](agents.md). Without it that door is shut. |
 
 Redeploy after changing a setting.
 

@@ -128,21 +128,46 @@ const METRICS = {
   calls: ['CALL_CLICKS'], directions: ['BUSINESS_DIRECTION_REQUESTS'], websiteClicks: ['WEBSITE_CLICKS'],
 };
 
-async function last30Days(token, location) {
+/** Daily numbers for the last `days` days, straight from Google: { METRIC: [{ day, value }] }. */
+export async function readMetrics(token, location, days) {
   const q = new URLSearchParams();
   Object.values(METRICS).flat().forEach((m) => q.append('dailyMetrics', m));
   const day = (back) => new Date(Date.now() - back * 864e5);
-  for (const [name, d] of [['start_date', day(30)], ['end_date', day(1)]]) {
+  for (const [name, d] of [['start_date', day(days)], ['end_date', day(1)]]) {
     q.set(`dailyRange.${name}.year`, d.getUTCFullYear());
     q.set(`dailyRange.${name}.month`, d.getUTCMonth() + 1);
     q.set(`dailyRange.${name}.day`, d.getUTCDate());
   }
   const body = await get(`https://businessprofileperformance.googleapis.com/v1/${location}:fetchMultiDailyMetricsTimeSeries?${q}`, token);
-  const totals = {};
+  const pad = (n) => String(n || 0).padStart(2, '0');
+  const out = {};
   for (const group of body.multiDailyMetricTimeSeries || []) {
     for (const s of group.dailyMetricTimeSeries || []) {
-      totals[s.dailyMetric] = (s.timeSeries?.datedValues || []).reduce((sum, v) => sum + Number(v.value || 0), 0);
+      out[s.dailyMetric] = (s.timeSeries?.datedValues || [])
+        .map((v) => ({ day: v.date ? `${v.date.year}-${pad(v.date.month)}-${pad(v.date.day)}` : '', value: Number(v.value || 0) }));
     }
   }
-  return Object.fromEntries(Object.entries(METRICS).map(([k, names]) => [k, names.reduce((sum, n) => sum + (totals[n] || 0), 0)]));
+  return out;
+}
+
+async function last30Days(token, location) {
+  const daily = await readMetrics(token, location, 30);
+  const total = (n) => (daily[n] || []).reduce((sum, v) => sum + v.value, 0);
+  return Object.fromEntries(Object.entries(METRICS).map(([k, names]) => [k, names.reduce((sum, n) => sum + total(n), 0)]));
+}
+
+const INFO = 'https://mybusinessbusinessinformation.googleapis.com/v1';
+
+export const readInfo = (token, location) => get(`${INFO}/${location}?readMask=${READ_MASK}`, token);
+
+export const updateInfo = (token, location, updateMask, body) => call(`${INFO}/${location}?updateMask=${updateMask}`, {
+  method: 'PATCH',
+  headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+  body: JSON.stringify(body),
+});
+
+/** Google's own category names for India, such as { id: 'categories/gcid:bakery', name: 'Bakery' }. */
+export async function searchCategories(token, words) {
+  const q = new URLSearchParams({ regionCode: 'IN', languageCode: 'en', view: 'BASIC', pageSize: '20', filter: `displayName=${words}` });
+  return ((await get(`${INFO}/categories?${q}`, token)).categories || []).map((c) => ({ id: c.name, name: c.displayName }));
 }
