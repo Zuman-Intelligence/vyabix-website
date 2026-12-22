@@ -7,7 +7,7 @@
   var second = { id:'locations/2', title:'Ravi Bakery Express', address:'Gandhipuram, Coimbatore', verified:true };
   var LISTS = { one:[shop], several:[shop, second], none:[], unverified:[Object.assign({}, shop, { verified:false })], taken:[Object.assign({}, shop, { taken:true })] };
   var ITEMS = [
-    ['Business details and hours', 'Sunday hours are missing'], ['Reviews', '4.6 stars from 212 reviews, 38 without a reply'], ['Photos', '14 photos, newest is 5 months old'],
+    ['Business details and hours', 'Services are missing'], ['Reviews', '4.6 stars from 212 reviews, 38 without a reply'], ['Photos', '14 photos, newest is 5 months old'],
     ['Posts and offers', 'No post in the last 90 days'], ['Calls, directions and views', '46 calls in the last 30 days'], ['What people search for', '"cake shop near me" brings the most views'],
     ['How you compare nearby', 'Compared with 5 bakeries near you'], ['Your website', 'Opens, but is slow on a phone']];
   var RESULT = { score:62, nearby_average:71,
@@ -17,17 +17,17 @@
       { what:'Only 1 new review a month', why:'You have 212 reviews. The shops ahead of you have 301 to 540, and Google counts how many you have and how good they are.', fix:'gives you a review link and a message to send your customers.' },
       { what:'"Birthday cake" isn\'t in your services', why:'120 people found you with those words last month, but your profile doesn\'t list it.', fix:'adds the services you really offer, after you check the list.' },
       { what:'Your newest photo is 5 months old', why:'Fresh photos show customers what you sell today.', fix:'asks you for one photo a day on WhatsApp and turns it into a post.' },
-      { what:'Sunday hours are missing', why:'Customers can\'t tell if you are open.', fix:'updates your hours once you confirm them.' }],
+      { what:'Google shows you as closed on Sunday', why:'If that is right, there is nothing to do.', fix:'corrects your hours if you are open then.' }],
     ranks:{ search:'cake shop near me', places:[9,5,12,4,1,6,11,3,14] },
     rivals:[{ name:'Sample Bakery One', rating:4.8, reviews:540, place:2.4 }, { name:'Sample Cakes Two', rating:4.7, reviews:388, place:3.8 }, { name:'Sample Sweets Three', rating:4.7, reviews:301, place:5.1 }],
     own:{ name:'Ravi Bakery', rating:4.6, reviews:212, place:7.2 },
-    listing:[['Name',1],['Main category',1],['More categories',1],['Services',0],['Description',1],['Address',1],['Phone',1],['Website',1],['Logo',1],['Photos',1],['Sunday hours',0],['Order link',0]],
-    words:[['cake shop near me','310 views'],['birthday cake rs puram','120 views'],['bakery coimbatore','95 views']],
+    listing:[['Name',1],['Main category',1],['More categories',1],['Services',0],['Description',1],['Address',1],['Phone',1],['Website',1],['Logo',1],['Photos',1],['Opening hours',1],['Order link',0]],
+    words:[['cake shop near me','310 people'],['birthday cake rs puram','120 people'],['bakery coimbatore','95 people']],
     strengths:['4.6 stars from 212 reviews', 'Phone number and address are correct', 'Your category matches what you sell'] };
   var BASE = { score:62, day:new Date().toLocaleDateString('en-IN', { day:'numeric', month:'long' }),
     stats:[['Views on Google, last 30 days', 1840], ['Calls, last 30 days', 46], ['Direction requests, last 30 days', 118], ['Website visits, last 30 days', 29]],
     months:[['Jun',1420],['Jul',1510],['Aug',1390],['Sep',1620],['Oct',1980],['Nov',1760]],
-    terms:[['cake shop near me','310 views'],['birthday cake rs puram','120 views'],['bakery coimbatore','95 views'],['eggless cake','Under 15 views']] };
+    terms:[['cake shop near me','310 people'],['birthday cake rs puram','120 people'],['bakery coimbatore','95 people'],['eggless cake','Fewer than 15 people']] };
   var set = {}, tries, checked, asked;
   function reset(o){ set = Object.assign({ google:'ok', list:'one', check:'ok', manager:'ok' }, o); tries = 5; checked = 0; asked = 0; }
 
