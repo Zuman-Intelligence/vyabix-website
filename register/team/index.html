@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Registrations | Vyabix team</title><meta name="robots" content="noindex"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<style>
+:root{--ink:#1d1524;--mut:#6b6475;--line:#e4dfe9;--plum:#6a2c91;--bg:#f7f5f9}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1100px;margin:0 auto;padding:24px 16px 60px;display:grid;gap:20px}
+h1{font-size:24px;margin:0}h2{font-size:17px;margin:0 0 6px}p{margin:0;color:var(--mut)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;display:grid;gap:10px}
+.reg{grid-template-columns:minmax(0,1.3fr) minmax(0,1.3fr) minmax(0,1fr)}.reg .act{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:760px){.reg{grid-template-columns:minmax(0,1fr)}}
+.reg b{display:block}.reg div{overflow-wrap:anywhere}.reg small{display:block;color:var(--mut);font-size:13.5px}
+button,.b{font:inherit;font-weight:600;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:9px;padding:9px 14px;cursor:pointer;text-decoration:none;display:inline-block}
+button.p{background:var(--plum);border-color:var(--plum);color:#fff}button:disabled{opacity:.5}
+input,textarea{font:inherit;width:100%;padding:10px 12px;border:1px solid #cbc3d3;border-radius:9px;background:#fff;color:inherit}
+.tag{display:inline-block;font-size:12.5px;font-weight:600;border-radius:99px;padding:2px 9px;background:#eee9f2}.ok{background:#d9f5e4;color:#0c5c2f}.warn{background:#fff0cc;color:#6b4700}
+#msg{padding:10px 14px;border-radius:9px;background:#ffe3e3;color:#7d1212}#msg.good{background:#d9f5e4;color:#0c5c2f}
+.score{font-size:26px;font-weight:700}#login{max-width:380px}
+</style>
+</head>
+<body><main>
+<h1>Vyabix registrations</h1>
+<div id="msg" role="status" hidden></div>
+<form id="login" class="card" hidden><label for="key">Team key</label><input id="key" type="password" autocomplete="current-password"><button class="p">Sign in</button></form>
+<div id="app" hidden style="display:grid;gap:20px">
+  <div class="bar"><p id="count"></p><div><button id="reload" type="button">Refresh list</button> <button id="csv" type="button">Download CSV</button></div></div>
+  <form id="testers" class="card"><h2>Gmail IDs added in Google</h2><p>While the Google app is in Testing, first add the Gmail under Test users in Google Cloud, then add it here. A friend can press "Continue with Google" only after both. One per line, 100 at most.</p><p id="missing"></p><textarea id="tl" rows="5" aria-label="Gmail IDs"></textarea><div><button class="p">Save list</button></div></form>
+  <div id="list" style="display:grid;gap:12px"></div>
+  <div id="wait" class="card" hidden><h2>Waiting list</h2><div id="wl"></div></div>
+</div>
+</main>
+<script src="/register/team/team.js"></script>
+</body></html>

@@ -1,0 +1,207 @@
+(function(){
+  'use strict';
+  var WA_NUMBER = '919597639777';
+  var params = new URLSearchParams(location.search);
+  if(params.get('team') === '1'){ location.replace('/register/demo/' + location.search); return; }
+
+  var $ = function(id){ return document.getElementById(id); };
+  var all = function(q, root){ return [].slice.call((root || document).querySelectorAll(q)); };
+  var ORDER = ['basics','agree','google','social','details','team','study','baseline','done'];
+  var STAGES = ['About you','What you get','Connect your pages','Set up your posts'];
+  var PROBLEMS = {
+    link: 'This link has expired. Please ask us for a new one on WhatsApp.',
+    session: 'That took a little too long, or it opened in a different browser. Please try again.',
+    denied: 'Access wasn\'t allowed, so nothing was connected. Please try again and tap Allow.',
+    scope: 'One permission was left off. Please try again and tick the box that lets Vyabix manage your Business Profile.',
+    nobusiness: 'We couldn\'t find a business on that Google account. Try the Gmail that manages your listing.',
+    google: 'Google didn\'t answer properly. Please try again in a minute.',
+    nopage: 'We couldn\'t find a Facebook Page on that login. Try the login that manages your Page.',
+    meta: 'Facebook didn\'t answer properly. Please try again, or skip this for now.'
+  };
+  var invite = params.get('invite') || '';
+  var S = null, reg = null, cur = 'loading';
+
+  all('.wa').forEach(function(a){ a.href = 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(a.dataset.msg); });
+
+  /* ---------- helpers ---------- */
+  function el(tag, props, kids){ var e = Object.assign(document.createElement(tag), props || {}); (kids || []).forEach(function(k){ e.append(k); }); return e; }
+  function api(action, body){
+    return fetch('/api/register/' + action, body ? { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify(body) } : {})
+      .catch(function(){ throw new Error('No internet connection. Please check and try again.'); })
+      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(d){
+        if(!r.ok) throw new Error(r.status === 429 ? 'Too many tries. Please wait a minute.' : d.error || 'Something went wrong. Please try again.');
+        if(d.registration) reg = d.registration;
+        return d; }); });
+  }
+  function alertBox(msg){ $('alert').hidden = !msg; $('alert').textContent = msg || ''; if(msg) window.scrollTo(0,0); }
+  function busy(btn, on){ btn.setAttribute('aria-busy', on ? 'true' : 'false'); btn.disabled = on; }
+  function run(btn, work){ alertBox(''); busy(btn, true); return work().catch(function(e){ alertBox(e.message); }).then(function(){ busy(btn, false); }); }
+  function onSubmit(id, work){ $(id).addEventListener('submit', function(e){ e.preventDefault(); run(e.target.querySelector('.foot .btn-p'), work); }); }
+  function pretty(p){ return '+91 ' + p.slice(0,5) + ' ' + p.slice(5); }
+  function seg(id, options){
+    var box = $(id); options.forEach(function(o, i){ box.append(el('button', { type:'button', textContent:o, onclick:function(){ pick(id, o); } })); }); pick(id, options[0]); }
+  function pick(id, value){ all('button', $(id)).forEach(function(b){ b.setAttribute('aria-pressed', b.textContent === value ? 'true' : 'false'); }); }
+  function picked(id){ return $(id).querySelector('[aria-pressed=true]').textContent; }
+  function choices(box, list, onPick){
+    box.replaceChildren.apply(box, list.map(function(c){
+      return el('button', { type:'button', onclick:function(){ run(this, function(){ return onPick(c); }); } }, [
+        el('span', { className:'av', textContent:c.title.slice(0,2).toUpperCase(), style:'background:#ffe0e6;color:#8a2440' }),
+        el('span', {}, [c.title, el('small', { textContent:c.sub })]) ]); })); }
+
+  /* ---------- screens ---------- */
+  function show(id, push){
+    closeSheets(); alertBox('');
+    all('.scr').forEach(function(s){ s.classList.toggle('on', s.dataset.id === id); });
+    cur = id;
+    var i = ORDER.indexOf(id), scr = document.querySelector('.scr[data-id="'+id+'"]');
+    $('progress').hidden = i < 0;
+    if(i >= 0){
+      var st = +scr.dataset.stage;
+      all('.stages b').forEach(function(b, k){
+        var inStage = ORDER.filter(function(s){ return +document.querySelector('.scr[data-id="'+s+'"]').dataset.stage === k; });
+        b.style.width = k < st ? '100%' : k > st ? '0%' : Math.round((inStage.indexOf(id)+1)/inStage.length*100) + '%'; });
+      $('stageName').textContent = STAGES[st]; $('stageNum').textContent = 'Step ' + (st+1) + ' of 4';
+    }
+    $('back').hidden = ['agree','google','social','details','team'].indexOf(id) < 0;
+    if(enter[id]) enter[id]();
+    if(push !== false) history.pushState({ id:id }, '', '/register/');
+    window.scrollTo(0,0);
+  }
+  $('back').addEventListener('click', function(){ show(ORDER[ORDER.indexOf(cur)-1]); });
+  window.addEventListener('popstate', function(e){ var id = e.state && e.state.id; if(id && id !== 'study') show(id, false); });
+  function after(id){ return function(){ show(id); }; }
+
+  var enter = {
+    basics: function(){ if(reg) all('#basicsForm input').forEach(function(i){ i.value = reg[i.name] || ''; }); },
+    google: function(){
+      var g = reg.google, b = g.business, note = '', st = g.status;
+      var ok = st === 'connected', unavailable = !S.googleReady;
+      $('gName').textContent = b ? b.title : 'Google Business Profile';
+      $('gSub').textContent = b ? [b.area, g.email].filter(Boolean).join(' · ') : g.email || 'Not connected';
+      $('gChip').textContent = ok ? 'Connected' : st === 'expired' ? 'Reconnect' : 'Required'; $('gChip').className = 'chip' + (ok ? ' ok' : st === 'expired' ? ' warn' : '');
+      $('gList').hidden = st !== 'choose';
+      choices($('gBiz'), g.businesses.map(function(x){ return { title:x.title, sub:[x.area, x.category].filter(Boolean).join(' · '), id:x.location }; }), function(c){ return api('google-pick', { location:c.id }).then(after('social')); });
+      if(unavailable) note = 'Google sign-in isn\'t switched on yet. Please finish the other steps. We\'ll message you on WhatsApp when you can connect.';
+      else if(st === 'waiting') note = 'We\'re getting Google access ready for ' + reg.gmail + '. Please finish the other steps. We\'ll message you on WhatsApp when you can connect.';
+      else if(st === 'expired') note = 'Google asks you to allow access again every 7 days during our trial. It takes one minute.';
+      else if(ok && !b.verified) note = 'Google hasn\'t verified this business yet, so posts may not show. We\'ll help you with that on WhatsApp.';
+      else if(st === 'ready') note = 'On Google\'s page, choose ' + reg.gmail + '. If Google says it hasn\'t verified the app, tap Continue. Then tick every box and tap Continue again.';
+      if(!ok && !unavailable && st !== 'waiting' && /FBAN|FBAV|Instagram|; wv\)/.test(navigator.userAgent)) note = 'Google sign-in doesn\'t work inside this app. Open the menu at the top and choose "Open in browser", then continue.';
+      $('gNote').hidden = !note; $('gNote').textContent = note;
+      var later = unavailable || st === 'waiting';
+      $('gBtn').hidden = ok || later || st === 'choose'; $('gBtn').lastElementChild.textContent = st === 'expired' ? 'Allow access again' : 'Continue with Google';
+      $('gNext').hidden = !(ok || later); $('gNext').textContent = ok ? 'Continue' : 'Finish the other steps';
+      $('gGmail').hidden = st !== 'waiting';
+      $('gOther').hidden = later || st === 'ready'; $('gClaim').hidden = ok; $('gTrust').hidden = st === 'choose';
+    },
+    social: function(){
+      $('metaBox').hidden = !S.metaReady;
+      $('sLead').textContent = S.metaReady ? 'Connect once so your posts go out there too. You can skip this and do it later.' : 'Tell us your pages. We\'ll help you connect them on WhatsApp.';
+      var p = reg.meta.page, s = reg.social || {};
+      $('mName').textContent = p ? p.name : 'Facebook Page and Instagram';
+      $('mSub').textContent = p ? (p.instagram ? '@' + p.instagram.username : 'No Instagram Business account linked to this Page') : 'Not connected';
+      $('mChip').textContent = p ? 'Connected' : 'Optional'; $('mChip').className = 'chip' + (p ? ' ok' : '');
+      $('mList').hidden = !reg.meta.pages.length; $('mBtn').hidden = !!p;
+      choices($('mPages'), reg.meta.pages.map(function(x){ return { title:x.name, sub:x.instagram ? '@' + x.instagram.username : 'No Instagram linked', id:x.id }; }), function(c){ return api('meta-pick', { page:c.id }).then(function(){ enter.social(); }); });
+      $('si').value = s.instagram || (p && p.instagram && p.instagram.username) || ''; $('sf').value = s.facebook || (p && p.name) || '';
+    },
+    details: function(){
+      var d = reg.details, b = reg.google.business;
+      $('items').replaceChildren(); (d && d.items.length ? d.items : [{},{},{}]).forEach(addItem);
+      if(d) pick('lang', d.language);
+      $('web').value = d ? d.website : (b && b.website) || '';
+      if(reg.hasLogo && !$('logoPh').firstElementChild){ $('logoPh').textContent = '✓'; $('logoLab').textContent = 'Change logo'; }
+    },
+    team: function(){ $('tPhone').textContent = pretty(reg.phone); if(reg.team){ $('ta').value = reg.team.approver; pick('time', reg.team.ideaTime); } },
+    study: function(){
+      $('studyName').textContent = reg.google.business ? reg.google.business.title : reg.businessName;
+      api('baseline', {}).then(function(){ show(reg.score && reg.score.score !== null ? 'baseline' : 'done'); })
+        .catch(function(e){ show('team'); alertBox(e.message); });
+    },
+    baseline: function(){
+      var r = reg.score, n = r.score, colour = n >= 70 ? '#3ddc84' : n >= 40 ? '#ffb648' : '#ff6b6b';
+      $('scoreNum').textContent = n; $('gaugeArc').setAttribute('stroke', colour); $('gaugeArc').setAttribute('stroke-dashoffset', 314 - 3.14*n);
+      $('scoreText').textContent = (n >= 70 ? 'Good.' : n >= 40 ? 'Needs work.' : 'Weak right now.') + ' This is where you start. We\'ll check it again as your posts go out.';
+      $('scoreDay').textContent = new Date(r.at).toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' });
+      var t = r.stats, stats = [['views','Google profile views, last 30 days'],['calls','Calls from Google, last 30 days'],['directions','Direction requests, last 30 days'],['reviews','Google reviews']];
+      $('stats').replaceChildren.apply($('stats'), stats.filter(function(x){ return t[x[0]] !== null; }).map(function(x){ return el('div', { className:'stat' }, [el('b', { textContent:t[x[0]].toLocaleString('en-IN') }), el('span', { textContent:x[1] })]); }));
+      var fact = function(cls, mark){ return function(f){ return el('div', { className:'fact' }, [el('span', { className:'ic ' + cls, textContent:mark }), el('span', { textContent:f })]); }; };
+      $('facts').replaceChildren.apply($('facts'), r.gaps.map(fact('bad','!')).concat(r.good.map(fact('good','✓'))));
+    },
+    done: function(){
+      var ok = reg.google.status === 'connected', can = S.googleReady && reg.google.status !== 'waiting';
+      $('doneH').textContent = ok ? 'You\'re all set, ' + reg.businessName + '!' : 'Your details are saved';
+      $('doneP').textContent = ok ? 'Your registration is complete.' : 'Thank you, ' + reg.ownerName + '.';
+      $('doneGoogle').hidden = ok; $('doneConnect').hidden = ok || !can; $('doneWa').className = 'btn wa ' + (ok || !can ? 'btn-p' : 'btn-s');
+      $('doneGoogleT').textContent = can ? 'We need this before we can post for you.' : 'We\'ll message you on WhatsApp when you can connect.';
+    }
+  };
+
+  /* ---------- actions ---------- */
+  onSubmit('waitForm', function(){ return api('waitlist', { name:$('wn').value, phone:$('wp').value, business:$('wb').value }).then(after('waitdone')); });
+  onSubmit('basicsForm', function(){
+    var d = {}; all('#basicsForm input').forEach(function(i){ d[i.name] = i.value; });
+    return (reg ? api('save', { step:'basics', data:d }) : api('start', Object.assign({ invite:invite }, d))).then(function(){ show(reg.next); }); });
+  onSubmit('agreeForm', function(){ return api('save', { step:'agree', data:{ accepted: all('#cons input:checked').map(function(c){ return c.value; }) } }).then(after('google')); });
+  function googleLater(){ return api('save', { step:'google', data:{} }).then(after('social')); }
+  $('gNext').addEventListener('click', function(){ run(this, googleLater); });
+  $('gLater').addEventListener('click', function(){ run(this, googleLater); });
+  $('gGmail').addEventListener('click', after('basics'));
+  onSubmit('socialForm', function(){ return api('save', { step:'social', data:{ instagram:$('si').value, facebook:$('sf').value } }).then(after('details')); });
+  onSubmit('detailsForm', function(){
+    var items = all('.itemrow').map(function(r){ var i = all('input', r); return { name:i[0].value, price:i[1].value }; });
+    return api('save', { step:'details', data:{ items:items, language:picked('lang'), website:$('web').value } }).then(after('team')); });
+  onSubmit('teamForm', function(){ return api('save', { step:'team', data:{ approver:$('ta').value, ideaTime:picked('time') } }).then(function(){ show('study'); }); });
+  $('toDone').addEventListener('click', after('done'));
+  $('doneConnect').addEventListener('click', after('google'));
+  $('retry').addEventListener('click', start);
+
+  function addItem(item){
+    var n = el('input', { value:item.name || '', placeholder:'Item' }), p = el('input', { value:item.price || '', placeholder:'Price', inputMode:'decimal' });
+    n.setAttribute('aria-label', 'Item name'); p.setAttribute('aria-label', 'Price in rupees');
+    var row = el('div', { className:'itemrow' }, [el('div', { className:'inp' }, [n]), el('div', { className:'inp' }, [el('span', { className:'pre', textContent:'₹' }), p])]);
+    var x = el('button', { type:'button', textContent:'×', onclick:function(){ row.remove(); } }); x.setAttribute('aria-label', 'Remove item');
+    row.append(x); $('items').append(row); return n; }
+  $('addItem').addEventListener('click', function(){ addItem({}).focus(); });
+  $('logoLab').addEventListener('keydown', function(e){ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); $('logoFile').click(); } });
+  $('logoFile').addEventListener('change', function(){
+    var f = this.files[0]; if(!f) return; var url = URL.createObjectURL(f), img = new Image(); this.value = '';
+    img.onerror = function(){ alertBox('We couldn\'t open that picture. Please try a PNG or JPG.'); };
+    img.onload = function(){
+      var k = Math.min(1, 800/Math.max(img.width, img.height)), c = el('canvas', { width:Math.max(1, Math.round(img.width*k)), height:Math.max(1, Math.round(img.height*k)) });
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      var type = 'image/png', data = c.toDataURL(type); if(data.length > 1.5e6){ type = 'image/jpeg'; data = c.toDataURL(type, .88); }
+      $('logoLab').textContent = 'Saving…';
+      api('logo', { type:type, data:data.split(',')[1] }).then(function(){ $('logoPh').replaceChildren(el('img', { src:url, alt:'Your logo' })); })
+        .catch(function(e){ alertBox(e.message); }).then(function(){ $('logoLab').textContent = reg.hasLogo ? 'Change logo' : 'Add logo'; }); };
+    img.src = url; });
+
+  /* sheets */
+  function closeSheets(){ $('veil').classList.remove('open'); all('.sheet.open').forEach(function(s){ s.classList.remove('open'); }); }
+  document.addEventListener('click', function(e){
+    var o = e.target.closest('[data-sheet]'); if(o){ $('veil').classList.add('open'); $('sh-' + o.dataset.sheet).classList.add('open'); return; }
+    if(e.target.id === 'veil' || e.target.closest('[data-close]')) closeSheets(); });
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeSheets(); });
+
+  /* ---------- start ---------- */
+  seg('lang', ['Tamil + English','English','Tamil']); seg('time', ['7:30 AM','9:00 AM','12:00 PM']);
+  function consents(){
+    var ok = function(){ $('agreeBtn').disabled = S.consents.some(function(c){ return c.required && !$('c-' + c.key).checked; }); };
+    $('cons').replaceChildren.apply($('cons'), S.consents.map(function(c){
+      var span = el('span'); c.text.split(/(\[[^\]]+\]\([^)]+\))/).forEach(function(t){ var m = /^\[(.+)\]\((.+)\)$/.exec(t); span.append(m ? el('a', { textContent:m[1], href:m[2], target:'_blank' }) : t); });
+      return el('label', { className:'cb' }, [el('input', { type:'checkbox', id:'c-' + c.key, value:c.key, onchange:ok }), span]); })); }
+  function start(){
+    show('loading', false);
+    api('state' + (invite ? '?invite=' + encodeURIComponent(invite) : '')).then(function(d){
+      S = d; reg = d.registration; consents();
+      var at = params.get('at'), problem = PROBLEMS[params.get('problem')];
+      var to = !reg ? (S.invited ? 'basics' : 'waitlist') : at === 'google' || at === 'social' ? at : reg.next === 'baseline' ? 'study' : reg.next;
+      // Back from Google with everything in place: go straight on.
+      if(at === 'google' && !problem && reg && reg.google.status === 'connected') to = reg.next === 'baseline' ? 'study' : reg.next;
+      show(to, false); history.replaceState({ id:to }, '', '/register/' + (!reg && invite ? '?invite=' + encodeURIComponent(invite) : ''));
+      params = new URLSearchParams();
+      if(problem) alertBox(problem);
+    }).catch(function(e){ show('offline', false); alertBox(e.message); });
+  }
+  start();
+})();

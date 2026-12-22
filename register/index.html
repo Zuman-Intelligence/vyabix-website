@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Start your free trial | Vyabix</title>
+<title>Register | Vyabix</title>
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0f0a14">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -144,14 +145,6 @@ h1 em{font-style:normal;color:var(--plum-l)}
 .gchart{display:grid;gap:10px}.gchart svg{width:100%;height:auto;display:block}
 .stamp{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted)}
 
-/* drafts */
-.drafts{display:grid;gap:12px}
-.post{display:grid;grid-template-columns:96px 1fr;gap:12px;padding:10px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
-.post img{width:96px;height:120px;object-fit:cover;border-radius:12px;display:block}
-.post .day{font-size:12px;font-weight:700;color:var(--mango)}
-.post p{margin:4px 0 8px;font-size:13.5px;line-height:1.45;color:var(--muted)}
-.post .plats{display:flex;gap:6px}.post .plats svg{width:16px;height:16px}
-
 /* expect */
 .tl{list-style:none;margin:0;padding:0;display:grid;gap:0}
 .tl li{position:relative;padding:0 0 20px 30px}
@@ -162,41 +155,12 @@ h1 em{font-style:normal;color:var(--plum-l)}
 .note{padding:14px 16px;border-radius:16px;background:rgba(255,194,51,.07);border:1px solid rgba(255,194,51,.25);font-size:14px;color:#ffe2a0;line-height:1.5}
 .note b{color:#fff}
 
-/* plan */
-.plans{display:grid;gap:10px}
-.plan{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;padding:16px;border-radius:18px;border:1px solid var(--line2);background:var(--card);cursor:pointer;width:100%}
-.plan[aria-pressed="true"]{border-color:var(--mango);background:rgba(255,194,51,.06)}
-.plan .rd{width:22px;height:22px;border-radius:50%;border:2px solid var(--line2);display:grid;place-items:center}
-.plan[aria-pressed="true"] .rd{border-color:var(--mango)}.plan[aria-pressed="true"] .rd::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--mango)}
-.plan b{font-size:16px}.plan small{display:block;color:var(--dim);font-size:12.5px}
-.plan .pr{text-align:right}.plan .pr b{font:400 28px/1 var(--f-d)}.plan .pr small{font-size:12px}
-.save{font-size:11px;font-weight:700;color:#178a4a;background:rgba(61,220,132,.9);padding:3px 7px;border-radius:6px;margin-left:6px;vertical-align:2px}
-.today{display:grid;gap:8px;padding:14px 16px;border-radius:16px;background:var(--card2)}
-.today .row{justify-content:space-between;font-size:14.5px;color:var(--muted)}
-.today .row b{color:#fff}
-.coupon{display:flex;gap:8px}.coupon .inp{flex:1;min-width:0;min-height:48px}.coupon .mini{flex:none}
-
 /* consent */
 .cons{display:grid;gap:10px}
 .cb{display:grid;grid-template-columns:24px 1fr;gap:12px;align-items:start;font-size:14px;color:var(--muted);line-height:1.45;cursor:pointer}
 .cb input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--mango)}
 .cb b{color:var(--fg);font-weight:600}
 .cb a{color:var(--plum-l)}
-
-/* autopay */
-.gw{border-radius:20px;background:#fff;color:#1b1b1f;overflow:hidden}
-.gw-top{padding:16px;background:#0b2d6b;color:#fff;display:flex;justify-content:space-between;align-items:center}
-.gw-top b{font-size:15px}.gw-top small{display:block;opacity:.8;font-size:12px}
-.gw-body{padding:16px;display:grid;gap:12px}
-.gw .ln{display:flex;justify-content:space-between;font-size:14px;color:#55565c}.gw .ln b{color:#111}
-.upis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.upis button{border:1px solid #e2e3e8;background:#fff;border-radius:12px;padding:10px 4px;display:grid;justify-items:center;gap:6px;font-size:11.5px;color:#333;cursor:pointer}
-.upis button[aria-pressed="true"]{border-color:#2563eb;box-shadow:0 0 0 2px rgba(37,99,235,.2)}
-.upis i{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:#fff;font-style:normal;font-weight:800;font-size:13px}
-.gw .alt{display:flex;justify-content:space-between;align-items:center;padding:12px;border-radius:12px;border:1px solid #e2e3e8;font-size:14px;font-weight:600;cursor:pointer;background:#fff;width:100%;color:#111}
-.gw .sec{font-size:11.5px;color:#6b6c72;text-align:center}
-.gw .btn-gw{background:#2563eb;color:#fff;border:0;border-radius:12px;min-height:50px;font-weight:700;font-size:15.5px;cursor:pointer}
-.gw .btn-gw:disabled{opacity:.45}
 
 /* done */
 .hero-ok{display:grid;justify-items:center;text-align:center;gap:12px;padding-top:12px}
@@ -223,32 +187,25 @@ h1 em{font-style:normal;color:var(--plum-l)}
 .gacct{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--card2);font-size:14px}
 .gacct .av{width:32px;height:32px;border-radius:50%;background:#3b6fd9;color:#fff;font-size:14px}
 
-/* developer / presenter notes (only with ?team=1) */
-.notes{display:none;position:fixed;z-index:29;background:#fff;color:#1d1524;border-radius:18px;box-shadow:0 30px 80px rgba(0,0,0,.5);overflow:auto;font-size:14px;line-height:1.55}
-.team-on .notes{display:block;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:440px;max-height:55dvh;border-radius:18px 18px 0 0;padding:18px 18px 70px;translate:0 calc(100% - 46px);transition:translate .3s}
-.team-on .notes.open{translate:0 0}
-.notes .nh{display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer;margin:-4px 0 10px}
-.notes .nh b{font-size:15px}.notes .nh span{font-size:12px;color:#7a6f86}
-.notes h4{margin:16px 0 6px;font-size:12.5px;letter-spacing:.02em;color:#6a2c91}
-.notes .why{margin:0;color:#4b4256;background:#f6f2f9;border-radius:10px;padding:10px 12px}
-.notes ol,.notes ul{margin:0;padding-left:20px;display:grid;gap:7px;color:#3a3142}
-.notes code{font:500 12px/1.4 ui-monospace,Menlo,monospace;background:#f1edf5;padding:1px 5px;border-radius:5px;word-break:break-word}
-.notes .none{color:#8a8094;font-style:italic;margin:0}
-@media (max-width:1099px){ .team-on .team{bottom:58px} .team-on .foot{padding-bottom:50px} }
-@media (min-width:1100px){
-  .team-on .notes{left:calc(50% + 244px);right:auto;top:24px;bottom:24px;transform:none;translate:none;width:min(440px,calc(50vw - 270px));max-width:none;max-height:none;border-radius:18px;padding:22px}
-  .team-on .notes .nh{cursor:default}
-  .team-on .app{margin-left:max(24px,calc(50% - 460px))}
-  .team-on .notes{left:calc(max(24px,calc(50% - 460px)) + 464px)}
-}
-/* team review (only with ?team=1) */
-.team{position:fixed;left:14px;bottom:14px;z-index:30;display:none}
-.team.on{display:block}
-.team>button{border:0;border-radius:999px;padding:10px 14px;background:#fff;color:#111;font-weight:700;font-size:13px;box-shadow:0 10px 30px rgba(0,0,0,.4);cursor:pointer}
-.team ol{position:absolute;left:0;bottom:48px;width:280px;max-height:70vh;overflow:auto;margin:0;padding:8px;list-style:none;background:#fff;color:#111;border-radius:14px;box-shadow:0 20px 50px rgba(0,0,0,.5);display:none;font-size:13px}
-.team.open ol{display:grid;gap:2px}
-.team li button{width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:8px;cursor:pointer}
-.team li button:hover{background:#f1eef4}.team li small{display:block;color:#6b6475}
+
+/* register: live form */
+.form{display:flex;flex-direction:column;flex:1;gap:18px}
+.opt{font-weight:400;color:var(--dim)}
+.brand{color:inherit;text-decoration:none}
+.alert{margin:4px 20px 8px;padding:12px 14px;border-radius:14px;background:rgba(255,107,107,.12);border:1px solid rgba(255,107,107,.4);color:#ffd0d0;font-size:14.5px}
+.inp.bad{border-color:var(--bad)}
+.glogo{width:44px;height:44px;border-radius:12px;background:#fff;display:grid;place-items:center;flex:none}.glogo svg{width:24px;height:24px}
+.biz button>span:last-child{min-width:0}
+.itemrows{display:grid;gap:8px}.itemrow{display:grid;grid-template-columns:1fr 110px 40px;gap:8px}
+.itemrow .inp{min-height:48px;padding:0 12px}.itemrow .inp input{padding:10px 0;font-size:16px;width:100%}
+.itemrow>button{border:0;background:none;color:var(--dim);font-size:20px;cursor:pointer}
+.logo-up .ph{overflow:hidden}.logo-up .ph img{width:100%;height:100%;object-fit:contain;background:#fff}
+.logo-up label{display:inline-block}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+a.link{display:block;text-align:center}
+.trust svg,.si svg{fill:currentColor}
+.sheet{visibility:hidden}.sheet.open{visibility:visible}
+.btn[aria-busy=true]{opacity:.6;pointer-events:none}
 </style>
 </head>
 <body>
@@ -258,616 +215,206 @@ h1 em{font-style:normal;color:var(--plum-l)}
 <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
 <symbol id="eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M6.6 6.7C4.6 8 3.2 10 2.5 12c1.6 4 5.3 7 9.5 7 1.8 0 3.5-.5 5-1.4M9.9 5.2A9.6 9.6 0 0 1 12 5c4.2 0 7.9 3 9.5 7-.5 1.2-1.1 2.3-1.9 3.3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
 <symbol id="unlink" viewBox="0 0 24 24"><path d="M9.5 14.5l5-5M8 11l-2.5 2.5a3.5 3.5 0 0 0 5 5L13 16M16 13l2.5-2.5a3.5 3.5 0 0 0-5-5L11 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+<symbol id="g-color" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></symbol>
 </svg>
 
 <div class="app">
   <header class="top">
     <div class="top-r">
-      <button class="back" id="back" type="button" aria-label="Back"><svg><use href="#chev"/></svg></button>
-      <span class="brand"><svg class="mark"><use href="#mark-inv"/></svg><span class="wm">vyab<span class="si">ı<svg viewBox="0 0 24 24"><use href="#spark"/></svg></span>x</span></span>
+      <button class="back" id="back" type="button" aria-label="Back" hidden><svg><use href="#chev"/></svg></button>
+      <a class="brand" href="/"><svg class="mark"><use href="#mark-inv"/></svg><span class="wm">vyab<span class="si">ı<svg viewBox="0 0 24 24"><use href="#spark"/></svg></span>x</span></a>
       <a class="help wa" href="#" data-msg="Hi Vyabix, I need help with the sign-up." target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg>Help</a>
     </div>
-    <div class="stages" aria-hidden="true"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div>
-    <div class="stage-lab"><b id="stageName">Your free check</b><span id="stageNum">Step 1 of 4</span></div>
+    <div id="progress" hidden>
+      <div class="stages" aria-hidden="true"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div>
+      <div class="stage-lab"><b id="stageName"></b><span id="stageNum"></span></div>
+    </div>
   </header>
 
   <main>
-  <!-- 4.1 FREE LISTING CHECK -->
-  <section class="scr" data-id="check" data-stage="0" data-t="Free Listing Check" data-n="Shown first, before any sign-up: the Presence Health Score from public data with the facts behind it (spec v2.1 §6.1, board v5 band 4). Dhanda shows its 'Marketing Score 35% Poor' only after login.">
-    <h1>Sweet Crumbs Bakery, here's how customers see you online</h1>
-    <div class="card score">
-      <div class="gauge"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="12"/><circle cx="60" cy="60" r="50" fill="none" stroke="#ffb648" stroke-width="12" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="185"/></svg><div class="num"><b>41</b><span>out of 100</span></div></div>
-      <div><h3>Presence Health Score</h3><p>Needs work. Nearby bakeries average <b style="color:#fff">63</b>.</p><span class="chip warn" style="margin-top:8px">Needs work</span></div>
-    </div>
-    <div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-tab="gaps">3 gaps</button><button role="tab" aria-selected="false" data-tab="good">3 strengths</button><button role="tab" aria-selected="false" data-tab="fix">3 fixes</button></div>
-    <div class="facts" data-pane="gaps">
-      <div class="fact"><span class="ic bad">!</span><span><b>No Google post in 94 days.</b> Profiles that post weekly show up more in "bakery near me".</span></div>
-      <div class="fact"><span class="ic bad">!</span><span><b>11 Google reviews have no reply,</b> including two 2-star reviews.</span></div>
-      <div class="fact"><span class="ic bad">!</span><span><b>Instagram last posted on 3 Oct.</b> Facebook page has no opening hours.</span></div>
-    </div>
-    <div class="facts" data-pane="good" hidden>
-      <div class="fact"><span class="ic good">✓</span><span><b>4.6 rating from 212 reviews,</b> better than most nearby.</span></div>
-      <div class="fact"><span class="ic good">✓</span><span><b>38 photos on Google,</b> many of them taken by customers.</span></div>
-      <div class="fact"><span class="ic good">✓</span><span><b>Correct address, phone and timings</b> on your Google profile.</span></div>
-    </div>
-    <div class="facts" data-pane="fix" hidden>
-      <div class="fact"><span class="ic fix">1</span><span><b>Post 5 times a week</b> on Google and Instagram from your daily bakes.</span></div>
-      <div class="fact"><span class="ic fix">2</span><span><b>Reply to every review</b> within a day, starting with the 2-star ones.</span></div>
-      <div class="fact"><span class="ic fix">3</span><span><b>Ask happy customers for reviews</b> with a link on WhatsApp.</span></div>
-    </div>
-    <p class="src">Checked on <span class="today-d"></span> from public data on Google, Instagram and Facebook. After you connect your pages we re-check with full data.</p>
+  <div class="alert" id="alert" role="alert" hidden></div>
+
+  <section class="scr on" data-id="loading"><p class="lead" style="margin:40px 0;text-align:center">Opening your registration…</p></section>
+
+  <section class="scr" data-id="offline">
+    <h1>We couldn't open your registration</h1>
+    <p class="lead">Check your internet connection and try again.</p>
     <div class="sp"></div>
-    <div class="foot">
-      <button class="btn btn-p" data-go="next">Fix this with Vyabix · 7 days free</button>
-      <a class="btn btn-s wa" href="#" data-msg="Hi Vyabix, I saw my free check. I'd like to talk to a person." target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg>Talk to a person first</a>
-    </div>
+    <div class="foot"><button class="btn btn-p" type="button" id="retry">Try again</button></div>
   </section>
 
-  <!-- 4.2 PHONE -->
-  <section class="scr" data-id="phone" data-stage="0" data-t="Confirm WhatsApp number" data-n="Phone first, like Dhanda (#40), but pre-filled from the WhatsApp chat the owner came from. The code is sent on WhatsApp; SMS is used only as a fallback (spec v2.1 §3: SMS only for OTP and payments).">
-    <h1 id="phH">Confirm your <em>WhatsApp</em> number</h1>
-    <p class="lead" id="phL">This is where your daily ideas, approvals and enquiries will come.</p>
-    <div class="field"><label for="ph">WhatsApp number</label>
-      <div class="inp"><span class="pre">+91</span><input id="ph" inputmode="numeric" autocomplete="tel-national" value="98430 12345" aria-describedby="phh"><span class="ok" id="phOk">✓</span></div>
-      <span class="hint" id="phh">Filled in from the chat you came from. Change it if your business uses another number.</span></div>
-    <div class="sp"></div>
-    <div class="foot">
-      <button class="btn btn-p" id="phNext" data-go="next">Send code on WhatsApp</button>
-      <p class="fine" id="phFine">By continuing you agree to our <a href="/terms/" target="_blank">Terms</a> and <a href="/privacy/" target="_blank">Privacy Policy</a>.</p>
-    </div>
-    <div class="dev" hidden>
-      <h4>Two ways in</h4>
-      <ul>
-        <li><b>From the WhatsApp link</b> ("Interested" button or chatbot): <code>/register/?lead=&lt;signed token&gt;</code>. The token finds the lead record (number, business, pre-computed check), so the Free Listing Check shows first and this number is filled in.</li>
-        <li><b>Straight from the website</b> (Register link, ads, other channels): <code>/register/</code> with no token. The number starts blank; after the code they find their business on Google and the check runs then.</li>
-        <li>Expire tokens after <i>[N]</i> days; always verify the code even when the number is filled in.</li>
-      </ul>
-      <h4>Code</h4>
-      <ul>
-        <li>Send the 6-digit code with a WhatsApp Cloud API <b>authentication</b> template. Resend after 30 seconds; after 2 tries send it by SMS through a DLT-registered template (board 4.2 WAIT).</li>
-        <li>Code valid 10 minutes, 5 tries, then a cooldown.</li>
-        <li><b>WhatsApp opt-in:</b> continuing here is the owner's opt-in to Vyabix messages. Store number, time, page and wording shown (consent ledger, spec v2.1 §11.1).</li>
-      </ul>
-    </div>
+  <!-- No invite: leave a number -->
+  <section class="scr" data-id="waitlist">
+    <h1>We're opening Vyabix in <em>small groups</em></h1>
+    <p class="lead">Leave your number and we'll message you on WhatsApp when your place is ready.</p>
+    <form id="waitForm" class="form" novalidate>
+      <div class="field"><label for="wn">Your name</label><div class="inp"><input id="wn" autocomplete="name"></div></div>
+      <div class="field"><label for="wp">WhatsApp number</label><div class="inp"><span class="pre">+91</span><input id="wp" inputmode="numeric" autocomplete="tel-national" placeholder="98765 43210"></div></div>
+      <div class="field"><label for="wb">Business name <span class="opt">(optional)</span></label><div class="inp"><input id="wb" autocomplete="organization"></div></div>
+      <div class="sp"></div>
+      <div class="foot"><button class="btn btn-p">Tell me when it's ready</button>
+        <p class="fine">Have an invite? Open the link we sent you on WhatsApp.<br>We use your number only for this. See our <a href="/privacy/" target="_blank">Privacy Policy</a>.</p></div>
+    </form>
+  </section>
+  <section class="scr" data-id="waitdone">
+    <div class="hero-ok"><span class="tick"><svg><use href="#tickm"/></svg></span><h1>You're on the list</h1><p class="lead" style="margin:0">We'll message you on WhatsApp when your place is ready.</p></div>
   </section>
 
-  <!-- 4.2b CODE -->
-  <section class="scr" data-id="otp" data-stage="0" data-t="Enter code" data-n="Board 4.2: 6-digit code with auto-fill, resend timer, easy fix for a wrong number. After 2 tries the code goes by SMS (board 4.2 WAIT).">
-    <h1>Enter the code</h1>
-    <p class="lead">We sent a 6-digit code to your WhatsApp, <b id="otpNum">+91 98430 12345</b>.</p>
-    <div class="otp" id="otp"><input inputmode="numeric" maxlength="1" aria-label="Digit 1" autocomplete="one-time-code"><input inputmode="numeric" maxlength="1" aria-label="Digit 2"><input inputmode="numeric" maxlength="1" aria-label="Digit 3"><input inputmode="numeric" maxlength="1" aria-label="Digit 4"><input inputmode="numeric" maxlength="1" aria-label="Digit 5"><input inputmode="numeric" maxlength="1" aria-label="Digit 6"></div>
-    <div class="row" style="justify-content:space-between"><span class="hint" id="resend">Resend code in 0:30</span><button class="link" data-go="phone" type="button">Change number</button></div>
-    <div class="sp"></div>
-    <div class="foot"><button class="btn btn-p" id="verify" data-go="next" disabled>Verify</button><p class="fine">No code? Tap resend. After 2 tries we'll send it by SMS.</p></div>
+  <!-- 1 Basics -->
+  <section class="scr" data-id="basics" data-stage="0">
+    <h1>Welcome to <em>Vyabix</em></h1>
+    <p class="lead">You're one of our first businesses, so it's free. This takes about 5 minutes.</p>
+    <form id="basicsForm" class="form" novalidate>
+      <div class="field"><label for="bo">Your name</label><div class="inp"><input id="bo" name="ownerName" autocomplete="name"></div></div>
+      <div class="field"><label for="bp">WhatsApp number</label><div class="inp"><span class="pre">+91</span><input id="bp" name="phone" inputmode="numeric" autocomplete="tel-national" placeholder="98765 43210" aria-describedby="bph"></div><span class="hint" id="bph">Your daily ideas and approvals come here.</span></div>
+      <div class="field"><label for="bn">Business name</label><div class="inp"><input id="bn" name="businessName" autocomplete="organization"></div></div>
+      <div class="field"><label for="ba">Area and city</label><div class="inp"><input id="ba" name="area" placeholder="RS Puram, Coimbatore"></div></div>
+      <div class="field"><label for="bg">Gmail that manages your Google listing</label><div class="inp"><input id="bg" name="gmail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" placeholder="yourshop@gmail.com" aria-describedby="bgh"></div><span class="hint" id="bgh">The Gmail you use to edit your business on Google Maps. We never ask for its password.</span></div>
+      <div class="sp"></div>
+      <div class="foot"><button class="btn btn-p">Continue</button></div>
+    </form>
   </section>
 
-  <!-- 4.1b FIND (website visitors only) -->
-  <section class="scr" data-id="find" data-stage="0" data-t="Find your business" data-n="Only for visitors who come straight from the website (no WhatsApp link). They pick their business from Google, so the Free Listing Check can run on the spot.">
-    <h1>Find your business on <em>Google</em></h1>
-    <p class="lead">We'll check how customers see you online. It's free and takes a few seconds.</p>
-    <div class="field"><label for="q">Business name and area</label><div class="inp"><input id="q" placeholder="e.g. Sweet Crumbs, RS Puram" autocomplete="off"></div></div>
-    <div class="biz" id="found" data-single hidden>
-      <button type="button" aria-pressed="false"><span class="av" style="background:#ffe0e6;color:#8a2440">SC</span><span>Sweet Crumbs Bakery<small>RS Puram, Coimbatore · ★ 4.6 (212)</small></span></button>
-      <button type="button" aria-pressed="false"><span class="av" style="background:#e6e0ff;color:#3b2a8a">SC</span><span>Sweet Crumbs Express<small>Saibaba Colony, Coimbatore · ★ 4.3 (58)</small></span></button>
-      <button type="button" aria-pressed="false"><span class="av" style="background:#e0f4ff;color:#1d4f73">SC</span><span>Sweet Corner Cakes<small>Gandhipuram, Coimbatore · ★ 4.1 (97)</small></span></button>
-    </div>
-    <button class="link" type="button" data-sheet="claim">My business isn't on Google</button>
-    <div class="sp"></div>
-    <div class="foot"><button class="btn btn-p" id="findNext" data-go="next" disabled>Check my business</button></div>
-    <div class="dev" hidden>
-      <h4>Search</h4>
-      <ul>
-        <li><b>Google Places API (New):</b> Autocomplete or Text Search on "name + area", limited to India. Each result gives a <code>place_id</code>.</li>
-        <li>Place Details for the chosen <code>place_id</code>: rating, review count, photos, opening hours, website, phone.</li>
-      </ul>
-      <h4>Free Listing Check</h4>
-      <ul>
-        <li>Run the same public audit as outreach (spec v2.1 §6.1): Places data + public Instagram and Facebook checks → Presence Health Score with 3 gaps, 3 strengths, 3 fixes. Show a short "Checking…" state; target under 20 seconds.</li>
-        <li><b>Duplicates:</b> if the <code>place_id</code> already belongs to a lead, attach this sign-up to that lead. If it's already a paying customer, say so and send them to WhatsApp.</li>
-        <li><b>Not on Google:</b> same claim/create help as screen "Connect Google" (<code>googleLocations.search</code>, then create + verify).</li>
-      </ul>
-      <h4>Before launch</h4>
-      <ul><li>Places API needs its own key on a billing-enabled Google Cloud project. It is separate from Business Profile API access.</li></ul>
-    </div>
-  </section>
-
-  <!-- 4.3 CONFIRM THE BASICS -->
-  <section class="scr" data-id="profile" data-stage="1" data-t="Confirm the basics" data-n="Board 4.3: business name and number only, pre-filled from the Free Listing Check (public Google listing, no sign-in needed). Everything else comes after payment (5.4).">
-    <h1>Is this your business?</h1>
-    <p class="lead">From your Google listing. You can change these later.</p>
-    <div class="field"><label for="bn">Business name</label><div class="inp"><input id="bn" value="Sweet Crumbs Bakery"></div></div>
-    <div class="field"><label for="bp">Business phone</label><div class="inp"><span class="pre">+91</span><input id="bp" inputmode="numeric" value="98430 12345"></div><span class="hint">Shown on your posts so customers can call you.</span></div>
-    <div class="sp"></div>
-    <div class="foot"><button class="btn btn-p" data-go="next">Yes, that's right</button></div>
-  </section>
-
-  <!-- 4.4 SUMMARY AND I AGREE -->
-  <section class="scr" data-id="expect" data-stage="1" data-t="Summary and I agree" data-n="Board 4.4: plain-language summary of what they sign up for, then the consents (spec §11.1), stored with wording version and time. Timeline idea from Dhanda #2/#26, kept honest (no 'guaranteed').">
+  <!-- 2 What you get -->
+  <section class="scr" data-id="agree" data-stage="1">
     <h1>What you get with Vyabix</h1>
     <div class="facts">
       <div class="fact"><span class="ic good">✓</span><span><b>25 posts a month</b> on Google, Instagram and Facebook, made from your own photos.</span></div>
       <div class="fact"><span class="ic good">✓</span><span><b>Replies to your Google reviews,</b> and enquiries sent to you on WhatsApp.</span></div>
-      <div class="fact"><span class="ic good">✓</span><span><b>A free one-page website</b> and a monthly report with your growth chart.</span></div>
+      <div class="fact"><span class="ic good">✓</span><span><b>A score for your online presence,</b> so you can see it change over time.</span></div>
       <div class="fact"><span class="ic good">✓</span><span><b>You approve everything</b> on WhatsApp before it goes out.</span></div>
     </div>
-    <h3 style="margin:6px 0 0;font-size:16px">What to expect</h3>
-    <ol class="tl">
-      <li><b>First week</b><span>Your profiles look active again. Reviews get replies.</span></li>
-      <li><b>Months 1 to 2</b><span>More people see you in Google search and Maps.</span></li>
-      <li><b>Months 2 to 4</b><span>Calls, direction requests and enquiries start to rise.</span></li>
-      <li><b>Month 4 onwards</b><span>A steady flow of enquiries, as long as posting continues.</span></li>
-    </ol>
-    <div class="note"><b>Your part: 2 minutes a day.</b> Send one photo, tap approve. Stopping and starting resets the progress, so we keep posting as long as your plan is active.</div>
-    <div class="cons">
-      <label class="cb"><input type="checkbox" class="req"><span>I agree to the <a href="/terms/" target="_blank">Terms</a>, <a href="/privacy/" target="_blank">Privacy Policy</a> and <a href="/refund/" target="_blank">Refund Policy</a>.</span></label>
-      <label class="cb"><input type="checkbox" class="req"><span><b>Vyabix may use my business details and photos</b> to make and publish the posts I approve.</span></label>
-      <label class="cb"><input type="checkbox" class="req"><span><b>Send me service messages on WhatsApp:</b> daily ideas, approvals, enquiries and reports.</span></label>
-      <label class="cb"><input type="checkbox"><span><b>Optional:</b> send review requests to customers whose numbers I share.</span></label>
-    </div>
-    <div class="sp"></div>
-    <div class="foot"><button class="btn btn-p" id="agreeNext" data-go="next" disabled>I agree. Choose my plan</button></div>
+    <div class="note"><b>Your part: 2 minutes a day.</b> Send one photo, tap approve. Tell us what's confusing too. It helps us make Vyabix better.</div>
+    <form id="agreeForm" class="form" novalidate>
+      <div class="cons" id="cons"></div>
+      <div class="sp"></div>
+      <div class="foot"><button class="btn btn-p" id="agreeBtn" disabled>I agree</button><p class="fine">Free for our first businesses. No payment details needed.</p></div>
+    </form>
   </section>
 
-  <!-- 5.1 PLAN -->
-  <section class="scr" data-id="plan" data-stage="2" data-t="Choose plan" data-n="Board 5.1: monthly or yearly, same features, yearly first. 7 days free, then the full plan on day 8. ₹2 today sets up AutoPay (decided 16 Dec: not refunded; don't say so on screen). Coupon box like Dhanda #20. No fake strike-through prices.">
-    <h1>Choose your plan</h1>
-    <p class="lead">Same features in both. Your first 7 days are free.</p>
-    <div class="plans">
-      <button class="plan" type="button" aria-pressed="true" data-plan="y"><span class="rd"></span><span><b>Yearly <span class="save">Save 17%</span></b><small>₹833 a month, billed yearly</small></span><span class="pr"><b>₹9,999</b><small>per year</small></span></button>
-      <button class="plan" type="button" aria-pressed="false" data-plan="m"><span class="rd"></span><span><b>Monthly</b><small>Cancel any time</small></span><span class="pr"><b>₹999</b><small>per month</small></span></button>
-    </div>
-    <div class="today">
-      <div class="row"><span>Today, to set up AutoPay</span><b>₹2</b></div>
-      <div class="row"><span>From <span class="d8"></span></span><b id="dueAmt">₹9,999 + GST a year</b></div>
-      <div class="row"><span>Cancel</span><b style="font-weight:500">Send "stop" any time</b></div>
-    </div>
-    <div class="coupon"><div class="inp"><input placeholder="Coupon code" aria-label="Coupon code"></div><button class="mini ghost" type="button">Apply</button></div>
-    <div class="sp"></div>
-    <div class="foot"><button class="btn btn-p" data-go="next">Continue</button></div>
-  </section>
-
-  <!-- 5.1b BILLING DETAILS -->
-  <section class="scr" data-id="billing" data-stage="2" data-t="Billing details" data-n="Board 5.1 / spec B4: legal business name, owner name, GSTIN if any, billing address for the GST invoice. Consents were taken at 4.4.">
-    <h1>Billing details</h1>
-    <p class="lead">For your GST invoice. We filled in what we could.</p>
-    <div class="field"><label for="ln">Business name on invoice</label><div class="inp"><input id="ln" value="Sweet Crumbs Bakery"></div></div>
-    <div class="field"><label for="on">Owner name</label><div class="inp"><input id="on" placeholder="Full name" autocomplete="name"></div></div>
-    <div class="field"><label for="gst">GSTIN <span style="font-weight:400;color:var(--dim)">(optional)</span></label><div class="inp"><input id="gst" placeholder="33ABCDE1234F1Z5" autocapitalize="characters"></div></div>
-    <div class="field"><label for="adr">Billing address</label><div class="inp"><input id="adr" value="12 DB Road, RS Puram, Coimbatore 641002"></div></div>
-    <div class="foot"><button class="btn btn-p" id="billNext" data-go="next" disabled>Set up AutoPay</button></div>
-  </section>
-
-  <!-- 5.2 AUTOPAY -->
-  <section class="scr" data-id="autopay" data-stage="2" data-t="AutoPay mandate" data-n="Board 5.2: mandate in the UPI app or by card. ₹2 is collected when the mandate is approved and is not refunded (decided 16 Dec); the mandate covers the plan plus GST from day 8. Gateway screen is simulated; in production this is Razorpay's own checkout.">
-    <h1>Set up AutoPay</h1>
-    <p class="lead">It costs ₹2 today. Your bank shows you each charge before it happens.</p>
-    <div class="gw">
-      <div class="gw-top"><div><b>Vyabix · Zuman Intelligence</b><small>Secured by your payment partner</small></div><svg style="width:22px;height:22px"><use href="#lock"/></svg></div>
-      <div class="gw-body">
-        <div class="ln"><span>Pay today</span><b>₹2</b></div>
-        <div class="ln"><span>AutoPay from <span class="d8"></span></span><b id="mandAmt">₹11,799 / year</b></div>
-        <div class="ln"><span>Includes</span><span id="mandInc">₹9,999 + 18% GST</span></div>
-        <div style="font-size:13px;font-weight:700;margin-top:4px">Approve with UPI AutoPay</div>
-        <div class="upis" data-single>
-          <button type="button" aria-pressed="false"><i style="background:#1a73e8">G</i>GPay</button>
-          <button type="button" aria-pressed="false"><i style="background:#5f259f">P</i>PhonePe</button>
-          <button type="button" aria-pressed="false"><i style="background:#00baf2">P</i>Paytm</button>
-          <button type="button" aria-pressed="false"><i style="background:#f47920">B</i>BHIM</button>
-        </div>
-        <button class="alt" type="button">Use a debit or credit card <span>›</span></button>
-        <button class="btn-gw" type="button" id="approve" disabled>Approve in UPI app</button>
-        <p class="sec">Cancel AutoPay any time from your UPI app or by sending "stop" to Vyabix.</p>
-      </div>
-    </div>
-    <div class="sp"></div>
-    <div class="dev" hidden>
-      <h4>Mandate</h4>
-      <ul>
-        <li>Razorpay subscription with UPI AutoPay (or card e-mandate). Authorisation payment: <b>₹2</b>, captured and <b>not refunded</b>.</li>
-        <li>First debit on day 8 for the plan + 18% GST (₹11,799 a year or ₹1,179 a month). Send the pre-debit notification the rules require before each charge.</li>
-        <li>Mandate approved → screen 5.3 and the WhatsApp welcome message. Not approved → board 5.2 WAIT (another UPI app or card, one reminder next day).</li>
-      </ul>
-      <h4>To confirm</h4>
-      <ul><li>Whether the ₹2 is shown on the first GST invoice or as its own receipt.</li></ul>
-    </div>
-  </section>
-
-  <!-- 5.3 WELCOME -->
-  <section class="scr" data-id="welcome" data-stage="3" data-t="Welcome" data-n="Board 5.3: shown right after the mandate. The same welcome goes on WhatsApp with a link back here, so the owner can finish set-up later.">
-    <div class="hero-ok"><span class="tick"><svg><use href="#tickm"/></svg></span><h1>Your free trial has started</h1><p class="lead" style="margin:0">First charge on <b class="d8" style="color:#fff"></b>. Now let's set up your posts. About 5 minutes.</p></div>
-    <ol class="tl">
-      <li><b>Logo, prices and website</b><span>So posts look like yours.</span></li>
-      <li><b>Connect Google</b><span>So we can post and reply to reviews.</span></li>
-      <li><b>Connect Instagram and Facebook</b><span>So posts go out there too.</span></li>
-      <li><b>Choose who approves</b><span>You, and one more person if you like.</span></li>
-    </ol>
-    <div class="sp"></div>
-    <div class="foot"><button class="btn btn-p" data-go="next">Set up my posts</button><p class="fine">We've sent this link on WhatsApp too, if you'd rather finish later.</p></div>
-  </section>
-
-  <!-- 5.4 + 5.5 LOGO, PRICES AND WEBSITE -->
-  <section class="scr" data-id="details" data-stage="3" data-t="Logo, prices and website" data-n="Board 5.4 and 5.5, after payment: logo, what they sell with prices (quoted in replies to 'how much?'), post language and their website link. Photos and videos of real work come on WhatsApp.">
-    <h1>Make the posts yours</h1>
-    <p class="lead">Add what you have now. You can send the rest on WhatsApp.</p>
-    <div class="prog"><div class="row"><span>Profile</span><span id="pPct">80% complete</span></div><div class="bar"><b id="pBar" style="width:80%"></b></div></div>
-    <div class="field"><span class="lab">Logo</span>
-      <div class="logo-up"><span class="ph">+</span><div><button class="mini ghost" type="button" id="logoBtn">Add logo</button><div class="hint" style="margin-top:6px">Or send it later on WhatsApp.</div></div></div></div>
-    <div class="field"><span class="lab">What you sell most, with prices <span style="font-weight:400;color:var(--dim)">(we quote these when customers ask "how much?")</span></span>
-      <div class="items" id="items">
-        <span class="item">Truffle cake ₹<input value="650" aria-label="Truffle cake price"><button type="button" aria-label="Remove">×</button></span>
-        <span class="item">Brownies ₹<input value="90" aria-label="Brownies price"><button type="button" aria-label="Remove">×</button></span>
-        <span class="item">Custom cakes ₹<input placeholder="from" aria-label="Custom cakes price"><button type="button" aria-label="Remove">×</button></span>
-        <button class="mini ghost" type="button" id="addItem">+ Add</button>
-      </div></div>
-    <div class="field"><span class="lab">Language for your posts</span>
-      <div class="seg" data-single><button type="button" aria-pressed="true">Tamil + English</button><button type="button" aria-pressed="false">English</button><button type="button" aria-pressed="false">Tamil</button></div></div>
-    <div class="field"><label for="web">Your website <span style="font-weight:400;color:var(--dim)">(if you have one)</span></label><div class="inp"><input id="web" inputmode="url" placeholder="www.yourshop.in" autocomplete="url"></div><span class="hint">No website? Leave this empty. We'll make you a free one-page site.</span></div>
-    <div class="note"><b>Photos and videos:</b> send them on WhatsApp any time. Real photos of your work make the best posts.</div>
-    <div class="sp"></div>
-    <div class="foot"><button class="btn btn-p" data-go="next">Continue</button></div>
-    <div class="dev" hidden>
-      <h4>Website (board 5.5)</h4>
-      <ul>
-        <li>Link given: save it; the agent reviews the site and sends fixes later on WhatsApp.</li>
-        <li>Empty: build the free one-page site (ready in 48 hours). The owner can skip it.</li>
-      </ul>
-    </div>
-  </section>
-
-  <!-- 6 GOOGLE -->
-  <section class="scr" data-id="google" data-stage="3" data-t="Connect Google Business Profile" data-n="Board 6, right after payment. Required (spec gate: Active needs Business Profile access). Dhanda #29: account picker with all businesses plus three trust badges. Unclaimed profile gets a guided claim path.">
+  <!-- 3 Google -->
+  <section class="scr" data-id="google" data-stage="2">
     <h1>Connect your <em>Google</em> Business Profile</h1>
     <p class="lead">This is how Vyabix posts on Google, replies to reviews and reads your calls and visits.</p>
-    <div class="card" id="gState">
-      <div class="row"><span class="cn-logo" style="width:44px;height:44px;border-radius:12px;background:#fff;display:grid;place-items:center"><svg style="width:24px;height:24px"><use href="#i-g"/></svg></span><div style="flex:1"><b>Google Business Profile</b><div class="hint" id="gSub">Not connected</div></div><span class="chip" id="gChip">Required</span></div>
-    </div>
-    <div class="trust">
-      <div><svg><use href="#shield"/></svg>Access to your Business Profile only</div>
+    <div class="card"><div class="row"><span class="glogo"><svg><use href="#g-color"/></svg></span><div style="flex:1;min-width:0"><b id="gName">Google Business Profile</b><div class="hint" id="gSub">Not connected</div></div><span class="chip" id="gChip">Required</span></div></div>
+    <div id="gList" hidden><p class="lab" style="margin:0 0 8px">Which business is this for?</p><div class="biz" id="gBiz"></div></div>
+    <div class="note" id="gNote" hidden></div>
+    <div class="trust" id="gTrust">
+      <div><svg><use href="#shield"/></svg>We use only your Business Profile</div>
       <div><svg><use href="#eye-off"/></svg>We can't read your email or Drive</div>
       <div><svg><use href="#unlink"/></svg>Disconnect any time from Google</div>
     </div>
     <div class="sp"></div>
     <div class="foot">
-      <button class="btn btn-w" id="gBtn" type="button"><svg><use href="#i-g"/></svg>Continue with Google</button>
-      <button class="btn btn-p" id="gNext" data-go="next" hidden>Continue</button>
-      <button class="link" type="button" data-sheet="claim">My business isn't on Google yet</button>
-    </div>
-    <div class="dev" hidden>
-      <h4>Where the Gmail ID comes from</h4>
-      <ol>
-        <li><b>Tap "Continue with Google"</b> → redirect to Google's own OAuth 2.0 sign-in (accounts.google.com). The owner picks or types their Gmail and password <i>on Google's page</i>. We never see or store the password.</li>
-        <li><b>Scopes requested:</b> <code>openid email profile</code> (Gmail ID and name) + <code>https://www.googleapis.com/auth/business.manage</code> (Business Profile). Use <code>access_type=offline</code> and <code>prompt=consent</code> to get a refresh token.</li>
-        <li><b>Google's consent screen</b> asks the owner to allow "manage your Business Profile" and "see your email address" → Allow.</li>
-        <li><b>Google redirects back</b> to <code>/register/</code> with an authorization code. The backend exchanges it for an access token + refresh token. Store the refresh token encrypted against the business.</li>
-        <li><b>Gmail ID:</b> read the <code>email</code> claim from the ID token and save it on the business account. The owner never types it into our form.</li>
-        <li><b>Business list:</b> Account Management API <code>accounts.list</code>, then Business Information API <code>accounts.locations.list</code> for each account. Show them in "Choose your business" with the Gmail ID on top (Dhanda #29 does the same).</li>
-        <li><b>Owner picks a location</b> → save the account ID and location ID. They unlock posts, review replies and Performance API data (calls, directions, views) for the baseline.</li>
-      </ol>
-      <h4>Edge cases</h4>
-      <ul>
-        <li><b>Wrong Gmail</b> (profile is on a business or old account): "Use another Google account" restarts OAuth with <code>prompt=select_account</code>.</li>
-        <li><b>Not on Google / unclaimed:</b> <code>googleLocations.search</code> → if claimed by someone else, send the owner to <code>requestAdminRightsUrl</code>; if not listed, <code>accounts.locations.create</code> + Verifications API. Guided on WhatsApp ("Not on Google yet?" sheet).</li>
-        <li><b>Gate:</b> the business can't go Active without Business Profile access (spec C1). Not connected within 7 days: mandate cancelled, no charge (board 6.2 WAIT, proposed). Waiting on Google verification pauses the trial clock (board 6.3, proposed).</li>
-      </ul>
-      <h4>Before launch</h4>
-      <ul>
-        <li>Google approves <b>Business Profile API access</b> for the Vyabix Google Cloud project through a separate request. Today Vyabix only has access through Universal Associates' profile.</li>
-        <li><b>OAuth consent screen</b> must be in production and pass Google's app verification if Google asks for it. That is separate from the API approval, so plan a few days for each.</li>
-      </ul>
+      <a class="btn btn-w" id="gBtn" href="/api/register/google-start"><svg><use href="#g-color"/></svg><span>Continue with Google</span></a>
+      <button class="btn btn-p" id="gNext" type="button" hidden>Continue</button>
+      <button class="link" id="gGmail" type="button" hidden>Change my Gmail</button>
+      <a class="link" id="gOther" href="/api/register/google-start?choose=1" hidden>Use another Google account</a>
+      <button class="link" type="button" data-sheet="claim" id="gClaim">My business isn't on Google yet</button>
     </div>
   </section>
 
-  <!-- 7 INSTAGRAM AND FACEBOOK -->
-  <section class="scr" data-id="social" data-stage="3" data-t="Connect Instagram and Facebook" data-n="Dhanda's biggest drop-off point, so it gets the most help: a 1-minute guide per platform, the exact permission screen to expect (keep every switch ON), help for 'no Page found' and a WhatsApp help line (Dhanda #1, #4, #10-12, #24, #31, #36). Optional here; reminders follow on WhatsApp.">
-    <h1>Connect <em>Instagram</em> and Facebook</h1>
-    <p class="lead">So your posts go out on Instagram and Facebook too. Takes about 2 minutes.</p>
-    <div class="conn">
-      <div class="cn" data-net="ig"><span class="logo"><svg><use href="#i-ig"/></svg></span><div><b>Instagram</b><small class="st">Needs a Business account</small></div><div class="act"><button class="mini" type="button" data-guide="ig">Connect</button><button class="guide-l" type="button" data-guide="ig">1-min guide</button></div></div>
-      <div class="cn" data-net="fb"><span class="logo"><svg><use href="#i-fb"/></svg></span><div><b>Facebook Page</b><small class="st">Not connected</small></div><div class="act"><button class="mini" type="button" data-guide="fb">Connect</button><button class="guide-l" type="button" data-guide="fb">1-min guide</button></div></div>
-      <div class="cn" data-net="li"><span class="logo"><svg><use href="#i-li"/></svg></span><div><b>LinkedIn</b><small class="st">Optional</small></div><div class="act"><button class="mini ghost" type="button" data-quick="li">Connect</button></div></div>
-      <div class="cn" data-net="x"><span class="logo"><svg><use href="#i-x"/></svg></span><div><b>X</b><small class="st">Optional</small></div><div class="act"><button class="mini ghost" type="button" data-quick="x">Connect</button></div></div>
+  <!-- 4 Instagram and Facebook -->
+  <section class="scr" data-id="social" data-stage="2">
+    <h1>Add <em>Instagram</em> and Facebook</h1>
+    <p class="lead" id="sLead"></p>
+    <div id="metaBox" hidden>
+      <div class="card"><div class="row"><span class="glogo"><svg><use href="#i-fb"/></svg></span><div style="flex:1;min-width:0"><b id="mName">Facebook Page and Instagram</b><div class="hint" id="mSub">Not connected</div></div><span class="chip" id="mChip">Optional</span></div></div>
+      <div id="mList" hidden style="margin-top:12px"><p class="lab" style="margin:0 0 8px">Which Page is for this business?</p><div class="biz" id="mPages"></div></div>
+      <a class="btn btn-s" id="mBtn" href="/api/register/meta-start" style="margin-top:12px">Connect with Facebook</a>
+      <button class="link" type="button" data-sheet="meta" style="display:block;margin:8px auto 0">How this works</button>
     </div>
-    <p class="hint" style="text-align:center;margin:0">Nothing is ever posted without your approval on WhatsApp.</p>
-    <div class="sp"></div>
-    <div class="foot"><button class="btn btn-p" data-go="next" id="socNext">Continue</button><button class="link" data-go="next" type="button">I'll do this later on WhatsApp</button></div>
+    <form id="socialForm" class="form" novalidate>
+      <div class="field"><label for="si">Instagram name <span class="opt">(optional)</span></label><div class="inp"><span class="pre">@</span><input id="si" autocapitalize="none" autocomplete="off" placeholder="yourshop"></div></div>
+      <div class="field"><label for="sf">Facebook Page name or link <span class="opt">(optional)</span></label><div class="inp"><input id="sf" autocapitalize="none" autocomplete="off"></div></div>
+      <p class="hint" style="text-align:center;margin:0">Nothing is ever posted without your approval on WhatsApp.</p>
+      <div class="sp"></div>
+      <div class="foot"><button class="btn btn-p">Continue</button></div>
+    </form>
   </section>
 
-  <!-- 8.9 APPROVERS -->
-  <section class="scr" data-id="team" data-stage="3" data-t="Approvals" data-n="Spec v2.1 C1 and board v5 band 8: owner plus one named delegate can approve; any other number can only send photos. Preferred time for the daily idea.">
+  <!-- 5 Logo, prices, language, website -->
+  <section class="scr" data-id="details" data-stage="3">
+    <h1>Make the posts yours</h1>
+    <p class="lead">Add what you have now. You can send the rest on WhatsApp.</p>
+    <form id="detailsForm" class="form" novalidate>
+      <div class="field"><span class="lab">Logo <span class="opt">(optional)</span></span>
+        <div class="logo-up"><span class="ph" id="logoPh">+</span><div><label class="mini ghost" for="logoFile" id="logoLab" tabindex="0">Add logo</label><input type="file" id="logoFile" accept="image/*" class="vh" tabindex="-1"></div></div></div>
+      <div class="field"><span class="lab">What you sell most, with prices <span class="opt">(we quote these when customers ask "how much?")</span></span>
+        <div id="items" class="itemrows"></div><div><button class="mini ghost" type="button" id="addItem">+ Add another</button></div></div>
+      <div class="field"><span class="lab">Language for your posts</span><div class="seg" id="lang"></div></div>
+      <div class="field"><label for="web">Your website <span class="opt">(if you have one)</span></label><div class="inp"><input id="web" inputmode="url" autocapitalize="none" placeholder="www.yourshop.in" autocomplete="url"></div></div>
+      <div class="note"><b>Photos and videos:</b> send them on WhatsApp any time. Real photos of your work make the best posts.</div>
+      <div class="sp"></div>
+      <div class="foot"><button class="btn btn-p">Continue</button></div>
+    </form>
+  </section>
+
+  <!-- 6 Approvers -->
+  <section class="scr" data-id="team" data-stage="3">
     <h1>Who approves your posts?</h1>
     <p class="lead">Only these numbers can approve. Anyone else can send photos, but can never publish.</p>
-    <div class="card row"><span class="av" style="background:var(--card2)">You</span><div style="flex:1"><b>+91 98430 12345</b><div class="hint">Owner</div></div><span class="chip ok">Approver</span></div>
-    <div class="field"><label for="dl">One more approver (optional)</label><div class="inp"><span class="pre">+91</span><input id="dl" inputmode="numeric" placeholder="Manager or family member"></div></div>
-    <div class="field"><span class="lab">When should today's idea arrive?</span>
-      <div class="seg" data-single><button type="button" aria-pressed="true">7:30 AM</button><button type="button" aria-pressed="false">9:00 AM</button><button type="button" aria-pressed="false">12:00 PM</button></div></div>
-    <div class="sp"></div>
-    <div class="foot"><button class="btn btn-p" data-go="next">Continue</button></div>
+    <form id="teamForm" class="form" novalidate>
+      <div class="card row"><span class="av" style="background:var(--card2);font-size:13px">You</span><div style="flex:1"><b id="tPhone"></b><div class="hint">Owner</div></div><span class="chip ok">Approver</span></div>
+      <div class="field"><label for="ta">One more approver <span class="opt">(optional)</span></label><div class="inp"><span class="pre">+91</span><input id="ta" inputmode="numeric" placeholder="Manager or family member"></div></div>
+      <div class="field"><span class="lab">When should the daily idea arrive?</span><div class="seg" id="time"></div></div>
+      <div class="sp"></div>
+      <div class="foot"><button class="btn btn-p">Continue</button></div>
+    </form>
   </section>
 
-  <!-- 7.4a STUDYING -->
-  <section class="scr" data-id="study" data-stage="3" data-t="Studying the business" data-n="Visible work while the full-data audit runs (spec C2 baseline). If the owner leaves, the result arrives on WhatsApp.">
-    <h1>Studying Sweet Crumbs Bakery</h1>
-    <p class="lead">This takes about a minute. You can leave; we'll send the result on WhatsApp.</p>
-    <ul class="steps" id="steps">
-      <li><span class="d"></span>Reading your 212 Google reviews</li>
-      <li><span class="d"></span>Checking calls, directions and website clicks</li>
-      <li><span class="d"></span>Looking at your Instagram and Facebook posts</li>
-      <li><span class="d"></span>Comparing with 8 bakeries near RS Puram</li>
-      <li><span class="d"></span>Planning your first month of posts</li>
-    </ul>
+  <!-- 7 Checking -->
+  <section class="scr" data-id="study" data-stage="3">
+    <h1>Checking your Google profile</h1>
+    <p class="lead">Reading your reviews, photos, posts and calls. This takes a few seconds.</p>
+    <ul class="steps"><li class="doing"><span class="d"></span><span id="studyName"></span></li></ul>
     <div class="sp"></div>
   </section>
 
-  <!-- 7.4 BASELINE -->
-  <section class="scr" data-id="baseline" data-stage="3" data-t="Starting point" data-n="Re-scored with full data (board v5 7.4) and saved as month 1. Monthly reports show growth month by month on a chart, like the sample report on the website, not each month against day 1.">
+  <!-- 8 Starting point -->
+  <section class="scr" data-id="baseline" data-stage="3">
     <h1>Your starting point</h1>
-    <div class="stamp"><span>Recorded on <b class="today-d" style="color:#fff"></b></span><span class="chip">Full data</span></div>
     <div class="card score">
-      <div class="gauge"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="12"/><circle cx="60" cy="60" r="50" fill="none" stroke="#ffb648" stroke-width="12" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="192"/></svg><div class="num"><b>39</b><span>out of 100</span></div></div>
-      <div><h3>Presence Health Score</h3><p>Now checked with your full Google data. This is month 1 on your growth chart.</p></div>
+      <div class="gauge"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="12"/><circle id="gaugeArc" cx="60" cy="60" r="50" fill="none" stroke-width="12" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="314"/></svg><div class="num"><b id="scoreNum"></b><span>out of 100</span></div></div>
+      <div><h3>Presence Health Score</h3><p id="scoreText"></p></div>
     </div>
-    <div class="stats">
-      <div class="stat"><b>1,240</b><span>Google profile views, last 30 days</span></div>
-      <div class="stat"><b>46</b><span>Calls from Google</span></div>
-      <div class="stat"><b>83</b><span>Direction requests</span></div>
-      <div class="stat"><b>820</b><span>Instagram followers</span></div>
-    </div>
-    <div class="card gchart">
-      <div class="row" style="justify-content:space-between"><b style="font-size:15px">Your growth chart</b><span class="hint">Month by month</span></div>
-      <svg viewBox="0 0 320 120" role="img" aria-label="Growth chart that starts this month with a score of 39; later months are added by each monthly report">
-        <g stroke="rgba(255,255,255,.08)"><line x1="10" y1="20" x2="310" y2="20"/><line x1="10" y1="55" x2="310" y2="55"/><line x1="10" y1="90" x2="310" y2="90"/></g>
-        <g stroke="rgba(201,162,230,.28)" stroke-width="1.5" stroke-dasharray="3 5"><line x1="86" y1="14" x2="86" y2="96"/><line x1="142" y1="14" x2="142" y2="96"/><line x1="198" y1="14" x2="198" y2="96"/><line x1="254" y1="14" x2="254" y2="96"/><line x1="300" y1="14" x2="300" y2="96"/></g>
-        <circle cx="30" cy="72" r="6" fill="#ffc233"/><text x="30" y="58" fill="#fff" font-size="12" font-weight="700" text-anchor="middle">39</text>
-        <g fill="#8f829c" font-size="11" text-anchor="middle" class="gmon"><text x="30" y="112"></text><text x="86" y="112"></text><text x="142" y="112"></text><text x="198" y="112"></text><text x="254" y="112"></text><text x="300" y="112"></text></g>
-      </svg>
-      <p class="hint" style="margin:0">Each monthly report fills in the next month for your score, calls, enquiries, reviews and posts, so you see the trend over time.</p>
-    </div>
+    <div class="stats" id="stats"></div>
+    <div class="facts" id="facts"></div>
+    <p class="src">From your Google Business Profile on <span id="scoreDay"></span>. Your place in Google search results isn't part of this score yet.</p>
     <div class="sp"></div>
-    <div class="foot"><button class="btn btn-p" data-go="next">See my first posts</button></div>
-    <div class="dev" hidden>
-      <h4>Monthly growth chart</h4>
-      <ul>
-        <li>Save this full-data audit as <b>month 1</b>: Presence Health Score + Google calls, direction requests, profile views, reviews, followers.</li>
-        <li>At each billing cycle save a new monthly snapshot with the same fields. Never overwrite earlier months.</li>
-        <li>The monthly WhatsApp report shows a <b>month-by-month chart of all snapshots so far</b> (like the website's sample report: calls, enquiries, posts live, new reviews), plus this month's numbers and wins. It is not a single "this month vs day 1" comparison.</li>
-        <li>Spec v2.1 C2 still says every report is "compared against" the baseline; update that wording to match.</li>
-      </ul>
-    </div>
+    <div class="foot"><button class="btn btn-p" type="button" id="toDone">Finish</button></div>
   </section>
 
-  <!-- FIRST POSTS -->
-  <section class="scr" data-id="drafts" data-stage="3" data-t="First posts drafted" data-n="The trial starts with real output: the first week drafted from the owner's own Google photos, not AI images. Each one is approved on WhatsApp.">
-    <h1>Your first week, <em>already drafted</em></h1>
-    <p class="lead">Made from your own Google photos. You'll approve each one on WhatsApp.</p>
-    <div class="drafts">
-      <div class="post"><img src="/assets/img/sample/bakery-truffle.webp" alt="Chocolate truffle cake"><div><span class="day">Tomorrow · 7:30 AM</span><p>Our chocolate truffle cake, baked fresh this morning. Order on WhatsApp: +91 98430 12345</p><span class="plats"><svg><use href="#i-g"/></svg><svg><use href="#i-ig"/></svg><svg><use href="#i-fb"/></svg></span></div></div>
-      <div class="post"><img src="/assets/img/sample/bakery-croissants.webp" alt="Butter croissants"><div><span class="day">Friday</span><p>Warm butter croissants every morning from 9. Come early, they go fast!</p><span class="plats"><svg><use href="#i-g"/></svg><svg><use href="#i-ig"/></svg><svg><use href="#i-fb"/></svg></span></div></div>
-      <div class="post"><img src="/assets/img/sample/bakery-baker.webp" alt="Baker holding a cake"><div><span class="day">Sunday</span><p>Meet Priya, who starts every cake at 6 AM. Tell us your occasion; we'll bake it.</p><span class="plats"><svg><use href="#i-g"/></svg><svg><use href="#i-ig"/></svg><svg><use href="#i-fb"/></svg></span></div></div>
-    </div>
-    <div class="foot"><button class="btn btn-p" data-go="next">Finish</button></div>
-  </section>
-
-  <!-- ALL SET -->
-  <section class="scr" data-id="done" data-stage="3" data-t="All set" data-n="Ends in WhatsApp, where the product lives. Sets the first concrete moments: tomorrow's idea, the website (free one-page site, or fixes for theirs) and the monthly report.">
-    <div class="hero-ok"><span class="tick"><svg><use href="#tickm"/></svg></span><h1>You're all set, Sweet Crumbs!</h1><p class="lead" style="margin:0">Approve your first posts on WhatsApp.</p></div>
+  <!-- 9 Done -->
+  <section class="scr" data-id="done" data-stage="3">
+    <div class="hero-ok"><span class="tick"><svg><use href="#tickm"/></svg></span><h1 id="doneH"></h1><p class="lead" style="margin:0" id="doneP"></p></div>
     <div class="next">
-      <div class="card"><span class="ni">☀️</span><div><b>Tomorrow, 7:30 AM</b><span>Your first post idea arrives on WhatsApp.</span></div></div>
-      <div class="card"><span class="ni">🌐</span><div><b id="webWhen">In 48 hours</b><span id="webWhat">Your free one-page website, ready to share.</span></div></div>
-      <div class="card"><span class="ni">📊</span><div><b>On the 1st</b><span>Your monthly report, with your growth chart month by month.</span></div></div>
+      <div class="card" id="doneGoogle" hidden><span class="ni">🔗</span><div><b>One step left: connect Google</b><span id="doneGoogleT"></span></div></div>
+      <div class="card"><span class="ni">💬</span><div><b>We'll message you on WhatsApp</b><span>To plan your first posts with you.</span></div></div>
+      <div class="card"><span class="ni">📷</span><div><b>Keep a few photos ready</b><span>Your products, your shop, your team at work.</span></div></div>
     </div>
     <div class="sp"></div>
-    <div class="foot"><a class="btn btn-p wa" href="#" data-msg="Hi Vyabix! I've finished sign-up." target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg>Open WhatsApp</a></div>
+    <div class="foot"><button class="btn btn-p" type="button" id="doneConnect" hidden>Connect Google</button><a class="btn btn-p wa" id="doneWa" href="#" data-msg="Hi Vyabix! I've finished my registration." target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg>Say hi on WhatsApp</a></div>
   </section>
   </main>
 </div>
 
-<!-- sheets -->
 <div class="veil" id="veil"></div>
-<div class="sheet" id="sh-google" role="dialog" aria-modal="true" aria-labelledby="gT">
-  <span class="grab"></span><h2 id="gT">Choose your business</h2>
-  <div class="gacct"><span class="av">S</span><span>sweetcrumbs.cbe@gmail.com</span></div>
-  <div class="biz" data-single>
-    <button type="button" aria-pressed="true"><span class="av" style="background:#ffe0e6;color:#8a2440">SC</span><span>Sweet Crumbs Bakery<small>RS Puram, Coimbatore · Bakery</small></span></button>
-    <button type="button" aria-pressed="false"><span class="av" style="background:#e6e0ff;color:#3b2a8a">SC</span><span>Sweet Crumbs Express<small>Saibaba Colony, Coimbatore · Bakery</small></span></button>
-  </div>
-  <p class="hint" style="margin:0">Not here? <button class="link" type="button" data-sheet="claim" style="padding:0">Use another Google account or claim your business</button></p>
-  <button class="btn btn-p" type="button" id="gPick">Allow access for Sweet Crumbs Bakery</button>
-</div>
 <div class="sheet" id="sh-claim" role="dialog" aria-modal="true" aria-labelledby="cT">
   <span class="grab"></span><h2 id="cT">Not on Google yet?</h2>
-  <ol class="gsteps"><li><span><b>We'll help you create or claim it.</b> It's free, and Google sends a code by phone, SMS or video to confirm you own it.</span></li><li><span><b>Takes about 10 minutes</b> on WhatsApp with step-by-step screenshots.</span></li><li><span><b>Your free days don't run while Google checks it.</b> We can prepare posts meanwhile.</span></li></ol>
+  <ol class="gsteps"><li><span><b>We'll help you create or claim it.</b> It's free. Google checks that you own the business, often with a short video.</span></li><li><span><b>We guide you on WhatsApp,</b> step by step.</span></li><li><span><b>You can finish the rest now</b> and connect Google later.</span></li></ol>
   <a class="btn btn-p wa" href="#" data-msg="Hi Vyabix, my business isn't on Google yet. Please help me set it up." target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg>Help me on WhatsApp</a>
+  <button class="link" type="button" id="gLater">Do the rest first</button>
+</div>
+<div class="sheet" id="sh-meta" role="dialog" aria-modal="true" aria-labelledby="mT">
+  <span class="grab"></span><h2 id="mT">Connect with Facebook</h2>
+  <ol class="gsteps">
+    <li><span><b>You need a Facebook Page,</b> not just a profile. In the Facebook app: Menu, Pages, Create.</span></li>
+    <li><span><b>Instagram must be a Business account</b> linked to that Page. In Instagram: Settings, Account type, Switch to professional.</span></li>
+    <li><span><b>Keep every permission on</b> when Facebook asks. Turning one off stops posting.</span></li>
+  </ol>
   <button class="link" type="button" data-close>Close</button>
 </div>
-<div class="sheet" id="sh-ig" role="dialog" aria-modal="true" aria-labelledby="iT">
-  <span class="grab"></span><h2 id="iT">Connect Instagram</h2>
-  <ol class="gsteps">
-    <li><span><b>Use a Business account.</b> If Instagram asks "Switch to a professional account?", tap <b>Continue</b>, then choose <b>Business</b>.</span></li>
-    <li><span><b>Log in and approve.</b> Instagram may ask you to confirm on your other phone. That's normal.</span></li>
-    <li><span><b>Keep every switch ON</b> on the permission screen, then tap <b>Allow</b>.</span></li>
-  </ol>
-  <div class="shot"><b>Vyabix is requesting access</b><div class="tg">View profile and media<span class="sw"></span></div><div class="tg">Publish content<span class="sw"></span></div><div class="tg">See insights<span class="sw"></span></div></div>
-  <button class="btn btn-p" type="button" data-connect="ig">Open Instagram</button>
-  <a class="link wa" href="#" data-msg="Hi Vyabix, I'm stuck connecting Instagram." target="_blank" rel="noopener" style="text-align:center">Stuck? Get help on WhatsApp</a>
-</div>
-<div class="sheet" id="sh-fb" role="dialog" aria-modal="true" aria-labelledby="fT">
-  <span class="grab"></span><h2 id="fT">Connect your Facebook Page</h2>
-  <ol class="gsteps">
-    <li><span><b>You need a Facebook Page,</b> not just a profile. No Page yet? In the Facebook app: Menu › Pages › Create. Takes 2 minutes.</span></li>
-    <li><span><b>Choose your Page</b> when Facebook asks which Pages Vyabix can use.</span></li>
-    <li><span><b>Keep every permission ON</b> and tap <b>Save</b>. Turning one off stops posting.</span></li>
-    <li><span><b>"No Page found"?</b> Your Page may be on another Facebook login. Log in with that one, or ask us.</span></li>
-  </ol>
-  <button class="btn btn-p" type="button" data-connect="fb">Open Facebook</button>
-  <a class="link wa" href="#" data-msg="Hi Vyabix, I'm stuck connecting my Facebook Page." target="_blank" rel="noopener" style="text-align:center">Stuck? Get help on WhatsApp</a>
-</div>
-
-<aside class="notes" id="notes" aria-label="Notes for the team"><div class="nh" id="notesHead"><b id="notesT"></b><span id="notesN"></span></div><p class="why" id="notesWhy"></p><div id="notesDev"></div></aside>
-<div class="team" id="team"><button type="button" id="teamBtn">Screens</button><ol id="teamList"></ol></div>
-
-<script>
-(function(){
-  var WA_NUMBER = "919597639777";
-  document.querySelectorAll('.wa').forEach(function(a){ a.href = "https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(a.dataset.msg || "Hi Vyabix!"); });
-
-  /* dates: trial is 7 days, first charge on day 8 */
-  var fmt = function(d){ return d.toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'}); };
-  var now = new Date(), d8 = new Date(now); d8.setDate(d8.getDate()+7);
-  document.querySelectorAll('.today-d').forEach(function(e){ e.textContent = fmt(now); });
-  document.querySelectorAll('.d8').forEach(function(e){ e.textContent = fmt(d8); });
-  document.querySelectorAll('.gmon text').forEach(function(t,k){ var m = new Date(now.getFullYear(), now.getMonth()+k, 1); t.textContent = m.toLocaleDateString('en-IN',{month:'short'}); });
-
-  /* Two ways in: from the WhatsApp link (?lead=...) or straight from the website */
-  var FROM_WA = /[?&]lead=/.test(location.search);
-  (function arrange(){
-    var q = function(id){ return document.querySelector('.scr[data-id="'+id+'"]'); };
-    if(FROM_WA){ q('find').remove(); return; }
-    q('otp').after(q('find')); q('find').after(q('check'));
-    document.getElementById('phH').innerHTML = 'Start your <em>7-day</em> free trial';
-    document.getElementById('phL').textContent = 'Enter your WhatsApp number. Your daily post ideas, approvals and customer enquiries will come here.';
-    var ph = document.getElementById('ph'); ph.value = ''; ph.placeholder = '98765 43210';
-    document.getElementById('phOk').hidden = true;
-    document.getElementById('phh').textContent = "We'll send a code on WhatsApp to confirm it's yours.";
-    document.getElementById('phFine').innerHTML = 'By continuing you agree to get messages from Vyabix on WhatsApp, and to our <a href="/terms/" target="_blank">Terms</a> and <a href="/privacy/" target="_blank">Privacy Policy</a>.';
-  })();
-  var scr = [].slice.call(document.querySelectorAll('.scr')), ids = scr.map(function(s){ return s.dataset.id; });
-  var STAGES = ['Your free check','Confirm and agree','Plan and payment','Set up your posts'];
-  var TEAM = /[?&]team=1/.test(location.search);
-  function renderNotes(){
-    var s = scr[cur], d = s.querySelector('.dev');
-    document.getElementById('notesT').textContent = (cur+1)+'. '+s.dataset.t;
-    document.getElementById('notesN').textContent = 'Screen '+(cur+1)+' of '+scr.length;
-    document.getElementById('notesWhy').textContent = s.dataset.n;
-    document.getElementById('notesDev').innerHTML = d ? d.innerHTML : '<p class="none">No developer notes for this screen yet.</p>';
-  }
-  if(TEAM){ document.body.classList.add('team-on'); document.getElementById('notesHead').addEventListener('click', function(){ document.getElementById('notes').classList.toggle('open'); }); }
-  var cur = 0, back = document.getElementById('back'), bars = document.querySelectorAll('.stages b');
-  function show(i, push){
-    if(i<0||i>=scr.length) return;
-    closeSheets(); scr[cur].classList.remove('on'); cur = i; scr[cur].classList.add('on');
-    var st = +scr[cur].dataset.stage;
-    bars.forEach(function(b,k){
-      var inStage = scr.filter(function(s){ return +s.dataset.stage===k; }), pos = inStage.indexOf(scr[cur]);
-      b.style.width = k<st ? '100%' : k>st ? '0%' : Math.round((pos+1)/inStage.length*100)+'%';
-    });
-    document.getElementById('stageName').textContent = STAGES[st];
-    document.getElementById('stageNum').textContent = 'Step '+(st+1)+' of 4';
-    back.hidden = (cur===0 || ids[cur]==='done' || ids[cur]==='study' || ids[cur]==='welcome');
-    window.scrollTo(0,0);
-    if(push!==false) history.pushState({i:cur}, '', '#'+ids[cur]);
-    if(TEAM) renderNotes();
-    var f = scr[cur].dataset.id; if(enter[f]) enter[f]();
-  }
-  function go(t){ show(t==='next' ? cur+1 : ids.indexOf(t)); }
-  back.addEventListener('click', function(){ history.back(); });
-  window.addEventListener('popstate', function(e){ var i = e.state && e.state.i!=null ? e.state.i : ids.indexOf(location.hash.slice(1)); show(i<0?0:i, false); });
-  document.addEventListener('click', function(e){
-    var g = e.target.closest('[data-go]'); if(g && !g.disabled){ e.preventDefault(); go(g.dataset.go); return; }
-    var sh = e.target.closest('[data-sheet]'); if(sh){ openSheet(sh.dataset.sheet); return; }
-    var gd = e.target.closest('[data-guide]'); if(gd){ openSheet(gd.dataset.guide); return; }
-    if(e.target.closest('[data-close]') || e.target.id==='veil'){ closeSheets(); return; }
-    var sg = e.target.closest('[data-single] > button'); if(sg){ [].forEach.call(sg.parentNode.children, function(b){ b.setAttribute('aria-pressed', b===sg?'true':'false'); }); sg.parentNode.dispatchEvent(new Event('change',{bubbles:true})); }
-  });
-
-  /* sheets */
-  var veil = document.getElementById('veil');
-  function openSheet(n){ closeSheets(); var s = document.getElementById('sh-'+n); if(!s) return; veil.classList.add('open'); s.classList.add('open'); }
-  function closeSheets(){ veil.classList.remove('open'); document.querySelectorAll('.sheet.open').forEach(function(s){ s.classList.remove('open'); }); }
-  document.addEventListener('keydown', function(e){ if(e.key==='Escape') closeSheets(); });
-
-  /* check tabs */
-  document.querySelectorAll('.tabs button').forEach(function(b){ b.addEventListener('click', function(){
-    document.querySelectorAll('.tabs button').forEach(function(x){ x.setAttribute('aria-selected', x===b?'true':'false'); });
-    document.querySelectorAll('[data-pane]').forEach(function(p){ p.hidden = p.dataset.pane!==b.dataset.tab; });
-  }); });
-
-  /* OTP: auto-fill like Android's code reader, then verify */
-  var otp = [].slice.call(document.querySelectorAll('#otp input')), verify = document.getElementById('verify'), timer;
-  function otpFull(){ verify.disabled = !otp.every(function(i){ return /\d/.test(i.value); }); }
-  otp.forEach(function(inp,k){ inp.addEventListener('input', function(){ inp.value = inp.value.replace(/\D/g,'').slice(-1); if(inp.value && otp[k+1]) otp[k+1].focus(); otpFull(); });
-    inp.addEventListener('keydown', function(e){ if(e.key==='Backspace' && !inp.value && otp[k-1]) otp[k-1].focus(); }); });
-  var enter = {};
-  var phIn = document.getElementById('ph'), phNext = document.getElementById('phNext');
-  function phOk(){ var d = phIn.value.replace(/\D/g,''); phNext.disabled = !/^[6-9]\d{9}$/.test(d); document.getElementById('otpNum').textContent = '+91 '+(d.length===10 ? d.slice(0,5)+' '+d.slice(5) : phIn.value); }
-  phIn.addEventListener('input', phOk); phOk();
-  var q = document.getElementById('q'), found = document.getElementById('found'), findNext = document.getElementById('findNext');
-  if(q){ q.addEventListener('input', function(){ found.hidden = q.value.trim().length<2; });
-    found.addEventListener('change', function(){ findNext.disabled = false; }); }
-  enter.otp = function(){ otp.forEach(function(i){ i.value=''; }); otpFull(); otp[0].focus();
-    var t = 30, r = document.getElementById('resend'); clearInterval(timer);
-    timer = setInterval(function(){ t--; r.textContent = t>0 ? 'Resend code in 0:'+String(t).padStart(2,'0') : 'Resend code'; if(t<=0) clearInterval(timer); },1000);
-    setTimeout(function(){ if(ids[cur]!=='otp') return; '482915'.split('').forEach(function(c,k){ otp[k].value=c; }); otpFull(); }, 1600); };
-
-  /* Google */
-  var gBtn = document.getElementById('gBtn');
-  gBtn.addEventListener('click', function(){ openSheet('google'); });
-  document.getElementById('gPick').addEventListener('click', function(){
-    closeSheets(); document.getElementById('gSub').textContent = 'Sweet Crumbs Bakery · RS Puram';
-    var c = document.getElementById('gChip'); c.textContent = 'Connected'; c.className = 'chip ok';
-    gBtn.hidden = true; document.getElementById('gNext').hidden = false; });
-
-  /* profile items */
-  var items = document.getElementById('items');
-  items.addEventListener('click', function(e){ var x = e.target.closest('.item button'); if(x){ x.parentNode.remove(); } });
-  document.getElementById('addItem').addEventListener('click', function(){
-    var s = document.createElement('span'); s.className='item'; s.innerHTML = '<input value="" placeholder="Item" style="width:90px" aria-label="Item name"> ₹<input placeholder="price" aria-label="Price"><button type="button" aria-label="Remove">×</button>';
-    items.insertBefore(s, this); s.querySelector('input').focus(); });
-  document.getElementById('logoBtn').addEventListener('click', function(){
-    var ph = document.querySelector('.logo-up .ph'); ph.textContent = 'SC'; ph.style.cssText='background:#ffe0e6;color:#8a2440;border:0;font-weight:800;font-size:16px';
-    this.textContent='Change'; document.getElementById('pPct').textContent='100% complete'; document.getElementById('pBar').style.width='100%'; });
-
-  /* social */
-  function connected(net, label){ var row = document.querySelector('.cn[data-net="'+net+'"]'); if(!row) return;
-    row.querySelector('.st').textContent = label; row.querySelector('.act').innerHTML = '<span class="chip ok">Connected</span>'; }
-  document.querySelectorAll('[data-connect]').forEach(function(b){ b.addEventListener('click', function(){
-    var n = b.dataset.connect; b.textContent = 'Connecting…'; b.disabled = true;
-    setTimeout(function(){ closeSheets(); connected(n, n==='ig' ? '@sweetcrumbs.cbe' : 'Sweet Crumbs Bakery'); b.disabled=false; b.textContent = n==='ig'?'Open Instagram':'Open Facebook'; }, 900); }); });
-  document.querySelectorAll('[data-quick]').forEach(function(b){ b.addEventListener('click', function(){ connected(b.dataset.quick, 'Connected'); }); });
-
-  /* study: visible steps, then move on */
-  enter.study = function(){ var li = [].slice.call(document.querySelectorAll('#steps li')); li.forEach(function(l){ l.className=''; l.querySelector('.d').textContent=''; });
-    var k = 0; (function step(){ if(ids[cur]!=='study') return; if(k>0){ li[k-1].className='done'; li[k-1].querySelector('.d').textContent='✓'; }
-      if(k<li.length){ li[k].className='doing'; k++; setTimeout(step, 900); } else setTimeout(function(){ if(ids[cur]==='study') go('next'); }, 600); })(); };
-
-  /* plan */
-  var plan = 'y';
-  document.querySelectorAll('.plan').forEach(function(p){ p.addEventListener('click', function(){
-    plan = p.dataset.plan; document.querySelectorAll('.plan').forEach(function(x){ x.setAttribute('aria-pressed', x===p?'true':'false'); });
-    document.getElementById('dueAmt').textContent = plan==='y' ? '₹9,999 + GST a year' : '₹999 + GST a month';
-    document.getElementById('mandAmt').textContent = plan==='y' ? '₹11,799 / year' : '₹1,179 / month';
-    document.getElementById('mandInc').textContent = plan==='y' ? '₹9,999 + 18% GST' : '₹999 + 18% GST'; }); });
-
-  /* 4.4 consents: required boxes */
-  var req = [].slice.call(document.querySelectorAll('.cb .req')), an = document.getElementById('agreeNext');
-  function agreeOk(){ an.disabled = !req.every(function(c){ return c.checked; }); }
-  req.forEach(function(c){ c.addEventListener('change', agreeOk); });
-  /* billing: owner name needed */
-  var bn = document.getElementById('billNext'), on = document.getElementById('on');
-  function billOk(){ bn.disabled = on.value.trim().length<2; }
-  on.addEventListener('input', billOk);
-  /* done: website promise follows 5.5 */
-  enter.done = function(){ var w = document.getElementById('web').value.trim();
-    document.getElementById('webWhen').textContent = w ? 'This week' : 'In 48 hours';
-    document.getElementById('webWhat').textContent = w ? 'Ideas to improve your website, on WhatsApp.' : 'Your free one-page website, ready to share.'; };
-
-  /* autopay */
-  var ap = document.getElementById('approve');
-  document.querySelector('.upis').addEventListener('change', function(){ ap.disabled = false; });
-  ap.addEventListener('click', function(){ ap.textContent = 'Waiting for approval in your UPI app…'; ap.disabled = true;
-    setTimeout(function(){ ap.textContent = 'Approve in UPI app'; go('next'); }, 1600); });
-
-  /* team review mode: ?team=1 shows the screen list with notes */
-  if(TEAM){
-    var t = document.getElementById('team'), l = document.getElementById('teamList'); t.classList.add('on');
-    scr.forEach(function(s,i){ var li = document.createElement('li'), b = document.createElement('button'); b.type='button';
-      b.innerHTML = '<b>'+(i+1)+'. '+s.dataset.t+'</b><small></small>'; b.querySelector('small').textContent = s.dataset.n; b.onclick = function(){ show(i); t.classList.remove('open'); }; li.appendChild(b); l.appendChild(li); });
-    var sw = document.createElement('li'); sw.innerHTML = '<div style="padding:8px 10px;font-size:12px;color:#6b6475">Way in: <a href="?team=1">Website</a> · <a href="?team=1&lead=demo">WhatsApp link</a> (now: '+(FROM_WA?'WhatsApp link':'website')+')</div>'; l.insertBefore(sw, l.firstChild);
-    document.getElementById('teamBtn').onclick = function(){ t.classList.toggle('open'); };
-  }
-
-  var start = ids.indexOf(location.hash.slice(1)); show(start<0?0:start, false);
-  history.replaceState({i:cur}, '', '#'+ids[cur]);
-})();
-</script>
+<script src="/register/register.js"></script>
 </body>
 </html>

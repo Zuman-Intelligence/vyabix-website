@@ -1,0 +1,179 @@
+import assert from 'node:assert/strict';
+import { after, before, beforeEach, test } from 'node:test';
+import { resetWorld, startBlobs, world } from './harness.mjs';
+
+const { default: register } = await import('../netlify/functions/register.mjs');
+const { default: team } = await import('../netlify/functions/register-team.mjs');
+const { scoreProfile } = await import('../netlify/lib/score.mjs');
+const { db } = await import('../netlify/lib/store.mjs');
+
+const ORIGIN = 'https://vyabix.ai';
+let server;
+before(async () => { server = await startBlobs(); });
+after(() => server.stop());
+beforeEach(() => { resetWorld(); process.env.GOOGLE_TESTING = '1'; delete process.env.META_APP_ID; delete process.env.META_APP_SECRET; });
+
+function browser() {
+  const jar = {};
+  const send = async (fn, path, body, headers = {}) => {
+    const res = await fn(new Request(ORIGIN + path, {
+      method: body ? 'POST' : 'GET', body: body && JSON.stringify(body),
+      headers: { origin: ORIGIN, cookie: Object.entries(jar).map(([k, v]) => `${k}=${v}`).join('; '), ...headers },
+    }), { deploy: { context: 'production' } });
+    const set = res.headers.get('set-cookie');
+    if (set) { const [k, v] = set.split(';')[0].split('='); jar[k] = v; }
+    return { status: res.status, to: res.headers.get('location'), set, body: (res.headers.get('content-type') || '').includes('json') ? await res.json() : null };
+  };
+  return { jar, reg: (a, b, h) => send(register, `/api/register/${a}`, b, h), team: (a, b, h) => send(team, `/api/register-team/${a}`, b, h) };
+}
+
+let n = 0;
+const who = () => ({ invite: 'friends', ownerName: 'Priya', phone: `98430 1${String(1000 + n++)}`, businessName: 'Test Bakery', area: 'Coimbatore', gmail: 'Shop@gmail.com' });
+async function signedUp() { const b = browser(); const r = await b.reg('start', who()); assert.equal(r.status, 200); return b; }
+async function teamUser() { const b = browser(); assert.equal((await b.team('login', { key: 'local-team-key' })).status, 200); return b; }
+async function googleBack(b) {
+  const start = await b.reg('google-start');
+  return b.reg(`google-callback?code=c&state=${new URL(start.to).searchParams.get('state')}`);
+}
+
+test('a friend registers from invite to first score', async () => {
+  const t = await teamUser(); await t.team('testers', { list: 'shop@gmail.com' });
+  const b = await signedUp();
+  assert.equal((await b.reg('save', { step: 'agree', data: { accepted: ['terms'] } })).status, 400);
+  await b.reg('save', { step: 'agree', data: { accepted: ['terms', 'content', 'whatsapp'] } });
+
+  const start = new URL((await b.reg('google-start')).to);
+  assert.equal(start.searchParams.get('redirect_uri'), `${ORIGIN}/api/register/google-callback`);
+  assert.equal(start.searchParams.get('access_type'), 'offline');
+  assert.equal(start.searchParams.get('login_hint'), 'shop@gmail.com');
+  assert.equal((await googleBack(b)).to, '/register/?at=google');
+
+  let r = (await b.reg('state')).body.registration;
+  assert.equal(r.google.status, 'choose');
+  assert.equal(r.google.businesses.length, 2, 'a listing seen under two accounts is shown once');
+  r = (await b.reg('google-pick', { location: 'locations/11' })).body.registration;
+  assert.equal(r.google.status, 'connected');
+  await b.reg('save', { step: 'social', data: { instagram: 'https://instagram.com/testbakery/?x=1', facebook: '' } });
+  await b.reg('save', { step: 'details', data: { items: [{ name: 'Cake', price: '650' }, {}], language: 'Tamil', website: 'bakery.example' } });
+  await b.reg('save', { step: 'team', data: { approver: '', ideaTime: '9:00 AM' } });
+  r = (await b.reg('baseline', {})).body.registration;
+  assert.equal(r.next, 'done');
+  assert.equal(r.social.instagram, 'testbakery');
+  assert.equal(r.details.website, 'https://bakery.example/');
+  assert.equal(r.score.stats.views, 60);
+  assert.equal(r.score.stats.calls, 15);
+  assert.ok(r.score.score > 0 && r.score.score <= 100);
+  assert.ok(!JSON.stringify(r).includes('secret'), 'no token reaches the browser');
+
+  const row = (await t.team('list')).body.registrations.find((x) => x.phone === r.phone);
+  assert.equal(row.step, 'finished');
+  const rec = (await db({ deploy: { context: 'production' } }).get(row.id));
+  assert.equal(rec.consents.length, 4);
+  assert.match(rec.consents[1].text, /photos/);
+});
+
+test('no invite, or a wrong one, cannot register but can join the waiting list', async () => {
+  const b = browser();
+  assert.equal((await b.reg('start', { ...who(), invite: 'nope' })).status, 400);
+  assert.equal((await b.reg('state')).body.invited, false);
+  assert.equal((await b.reg('waitlist', { name: 'Ravi', phone: '9843011111' })).status, 200);
+});
+
+test('Google sign-in waits until the Gmail is on the test user list', async () => {
+  const t = await teamUser(); await t.team('testers', { list: 'other@gmail.com' });
+  const b = await signedUp();
+  assert.equal((await b.reg('google-start')).to, '/register/?at=google');
+  assert.equal((await b.reg('state')).body.registration.google.status, 'waiting');
+  process.env.GOOGLE_TESTING = '0';
+  assert.equal((await b.reg('state')).body.registration.google.status, 'ready');
+});
+
+test('a Google answer for one person is refused in another browser', async () => {
+  const t = await teamUser(); await t.team('testers', { list: 'shop@gmail.com' });
+  const a = await signedUp(), b = await signedUp();
+  const state = new URL((await a.reg('google-start')).to).searchParams.get('state');
+  assert.match((await b.reg(`google-callback?code=c&state=${state}`)).to, /problem=session/);
+  assert.match((await a.reg('google-callback?error=access_denied&state=' + state)).to, /problem=denied/);
+  world.scope = 'openid';
+  assert.match((await googleBack(a)).to, /problem=scope/);
+  assert.equal((await a.reg('state')).body.registration.google.status, 'ready');
+});
+
+test('access that ended asks for a reconnect, and reconnecting keeps the business', async () => {
+  const t = await teamUser(); await t.team('testers', { list: 'shop@gmail.com' });
+  const b = await signedUp();
+  await googleBack(b); await b.reg('google-pick', { location: 'locations/12' });
+  world.refreshFails = true;
+  const phone = (await b.reg('state')).body.registration.phone;
+  const id = (await t.team('list')).body.registrations.find((r) => r.phone === phone).id;
+  assert.match((await t.team('check', { id })).body.problem, /ended/);
+  assert.equal((await b.reg('state')).body.registration.google.status, 'expired');
+  world.refreshFails = false;
+  await googleBack(b);
+  const g = (await b.reg('state')).body.registration.google;
+  assert.equal(g.status, 'connected'); assert.equal(g.business.location, 'locations/12');
+});
+
+test('a personal link opens the registration on another phone', async () => {
+  const t = await teamUser(); const b = await signedUp();
+  const phone = (await b.reg('state')).body.registration.phone;
+  const link = (await t.team('list')).body.registrations.find((r) => r.phone === phone).link;
+  const other = browser();
+  assert.equal((await other.reg(link.split('/api/register/')[1])).to, '/register/');
+  assert.equal((await other.reg('state')).body.registration.phone, phone);
+  assert.match((await other.reg('open?t=abc.def')).to, /problem=link/);
+});
+
+test('Facebook connects a Page and its Instagram without exposing tokens', async () => {
+  Object.assign(process.env, { META_APP_ID: 'm', META_APP_SECRET: 's' });
+  const b = await signedUp();
+  const state = new URL((await b.reg('meta-start')).to).searchParams.get('state');
+  assert.equal((await b.reg(`meta-callback?code=c&state=${state}`)).to, '/register/?at=social');
+  const r = (await b.reg('state')).body.registration;
+  assert.equal(r.meta.page.instagram.username, 'testbakery');
+  assert.ok(!JSON.stringify(r).includes('secret'));
+});
+
+test('requests from other sites, and without a session, are refused', async () => {
+  const b = await signedUp();
+  assert.equal((await b.reg('save', { step: 'team', data: {} }, { origin: 'https://evil.example' })).status, 403);
+  assert.equal((await browser().reg('save', { step: 'team', data: {} })).status, 401);
+  assert.equal((await browser().team('list')).status, 401);
+  assert.equal((await browser().team('login', { key: 'wrong' })).status, 401);
+  // A friend's session must not open the team page.
+  const c = browser(); c.jar.vyabix_team = b.jar.vyabix_reg;
+  assert.equal((await c.team('list')).status, 401);
+  assert.equal((await b.reg('constructor')).status, 404);
+  assert.equal((await b.reg('save', { step: 'constructor', data: {} })).status, 400);
+});
+
+test('bad answers are explained', async () => {
+  const b = browser();
+  for (const [change, words] of [[{ phone: '12345' }, /mobile/], [{ gmail: 'shop' }, /email/], [{ ownerName: ' ' }, /name/]]) {
+    const r = await b.reg('start', { ...who(), ...change });
+    assert.equal(r.status, 400); assert.match(r.body.error, words);
+  }
+  const s = await signedUp();
+  assert.equal((await s.reg('logo', { type: 'image/png', data: Buffer.from('<svg>').toString('base64') })).status, 400);
+  assert.equal((await s.reg('logo', { type: 'image/svg+xml', data: 'aaaa' })).status, 400);
+});
+
+test('test deploys do not share data with the live site', async () => {
+  const live = db({ deploy: { context: 'production' } }), staging = db({ deploy: { context: 'branch-deploy' } });
+  const r = await staging.create({ phone: '9' });
+  assert.equal(await live.get(r.id), null);
+  await staging.putToken(r.id, 'google', { refreshToken: 'abc' });
+  assert.deepEqual(await staging.getToken(r.id, 'google'), { refreshToken: 'abc' });
+});
+
+test('score: what Google refuses is left out, never counted as zero', () => {
+  const now = Date.now(), t = (d) => new Date(now - d * 864e5).toISOString();
+  const info = { metadata: { hasVoiceOfMerchant: true }, categories: { primaryCategory: {}, additionalCategories: [{}] }, profile: { description: 'x' }, regularHours: { periods: [{}] }, serviceItems: [{}], phoneNumbers: { primaryPhone: '1' }, websiteUri: 'x' };
+  const reviews = { averageRating: 5, totalReviewCount: 80, reviews: [{ createTime: t(1), reviewReply: {} }] };
+  const media = { mediaItems: Array.from({ length: 12 }, () => ({ createTime: t(5) })) };
+  const posts = { localPosts: Array.from({ length: 9 }, () => ({ createTime: t(5) })) };
+  assert.equal(scoreProfile({ info, reviews, media, posts }).score, 100);
+  assert.equal(scoreProfile({ info, reviews, media, posts: null }).score, 100);
+  assert.equal(scoreProfile({ info, reviews: null, media, posts }).score, null);
+  assert.equal(scoreProfile({ info: {}, reviews: {}, media: {}, posts: {} }).score, 0);
+});
