@@ -66,10 +66,19 @@ h1 em{font-style:normal;color:var(--plum-l)}
 :focus-visible{outline:2px solid var(--mango);outline-offset:2px}
 
 /* score */
-.rh{font-size:17px;margin:4px 0 12px}
-.issues{display:grid;gap:10px}.issue{padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--line);display:grid;gap:6px;font-size:14.5px;line-height:1.45;color:var(--muted)}.issue b{color:var(--fg);font-size:15.5px}.issue .do{color:var(--fg);border-top:1px solid var(--line);padding-top:8px;margin-top:2px}.issue .do em{font-style:normal;font-weight:600;color:var(--mango)}
+.rh{font-size:17px;margin:0 0 14px}
+.pill{display:inline-block;margin:0 0 12px;padding:6px 12px;border-radius:999px;font-size:13.5px;font-weight:600;background:rgba(255,107,107,.15);color:#ff9a9a}.pill.ok{background:rgba(61,220,132,.13);color:var(--ok)}
+.rtop h1{margin:0 0 8px;text-wrap:balance}.rtop .lead{margin:0}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tiles div{padding:14px 10px;border-radius:16px;background:var(--card);border:1px solid var(--line);text-align:center}.tiles b{display:block;font:700 26px/1.1 var(--f-b);white-space:nowrap}.tiles span{display:block;margin-top:6px;font-size:13px;line-height:1.35;color:var(--muted)}
+.tiles .bad b{color:var(--bad)}.tiles .warn b{color:var(--warn)}.tiles .ok b{color:var(--ok)}
+.rcols,.rcol{display:grid;gap:16px;align-content:start;min-width:0}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 16px;min-width:0}.sec .stat{background:var(--card2)}
+.issues{list-style:none;margin:0;padding:0;counter-reset:f}.issues li{counter-increment:f;display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;padding:16px 0;border-top:1px solid var(--line)}.issues li:first-child{border-top:0;padding-top:0}.issues li:last-child{padding-bottom:0}
+.issues li::before{content:counter(f);width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:700;background:rgba(255,255,255,.08);color:var(--muted)}.issues .high::before{background:rgba(255,107,107,.16);color:var(--bad)}.issues .mid::before{background:rgba(255,182,72,.15);color:var(--warn)}
+.issues b{display:block;font-size:16.5px;line-height:1.35}.issues p{margin:4px 0 0;font-size:15px;line-height:1.5;color:var(--muted)}.issues .do{color:var(--fg)}.issues .do em{font-style:normal;font-weight:600;color:var(--mango)}
+.how{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:15px;margin-bottom:14px}.how b{font-variant-numeric:tabular-nums}.how i{grid-column:1/-1;height:10px;border-radius:10px;background:rgba(255,255,255,.1);overflow:hidden}.how i u{display:block;height:100%;border-radius:inherit;background:var(--plum-l)}.how.new i u{background:var(--mango)}.key{display:flex;gap:16px;margin:0 0 14px;font-size:13.5px;color:var(--muted)}.key span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:var(--plum-l)}.key .k2::before{background:var(--mango)}
+@media (min-width:960px){.app{transition:max-width .3s}.app:has(.scr[data-id="baseline"].on){max-width:1040px}[data-id="baseline"]{padding:16px 40px 32px}.rcols{grid-template-columns:1.1fr 1fr;gap:20px}.rtop{max-width:760px}.rtop h1{font-size:46px}.tiles{gap:16px}.tiles div{padding:22px}.tiles b{font-size:40px}.tiles span{font-size:15px}.sec{padding:22px}[data-id="baseline"] .foot{max-width:420px;width:100%;margin-inline:auto}}
 .ck{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;font-size:14px;color:var(--muted)}.ck li{display:flex;gap:8px}.ck li::before{content:"✓";color:var(--ok);font-weight:700}.ck li.miss{color:var(--fg)}.ck li.miss::before{content:"×";color:var(--bad)}
-.term{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:14.5px}.term span:last-child{color:var(--muted)}
 .score{display:grid;grid-template-columns:120px 1fr;gap:16px;align-items:center}
 .gauge{position:relative;width:120px;height:120px}
 .gauge svg{width:120px;height:120px;transform:rotate(-90deg)}
@@ -377,17 +386,24 @@ a.link{display:block;text-align:center}
 
   <!-- 8 Starting point -->
   <section class="scr" data-id="baseline" data-stage="3">
-    <h1>Your starting point</h1>
-    <div class="card score">
-      <div class="gauge"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="12"/><circle id="gaugeArc" cx="60" cy="60" r="50" fill="none" stroke-width="12" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="314"/></svg><div class="num"><b id="scoreNum"></b><span>out of 100</span></div></div>
-      <div><h3>Presence Health Score</h3><p id="scoreText"></p></div>
+    <div class="rtop"><p class="pill" id="repPill"></p><h1 id="repH"></h1><p class="lead" id="repP"></p></div>
+    <div class="tiles" id="tiles"></div>
+    <div class="rcols">
+      <div class="rcol">
+        <div class="sec"><h2 class="rh">What to fix first</h2><ol class="issues" id="fixes"></ol></div>
+        <div class="sec score">
+          <div class="gauge"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="12"/><circle id="gaugeArc" cx="60" cy="60" r="50" fill="none" stroke-width="12" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="314"/></svg><div class="num"><b id="scoreNum"></b><span>out of 100</span></div></div>
+          <div><h3>Presence Health Score</h3><p id="scoreText"></p></div>
+        </div>
+        <div class="sec"><h2 class="rh">What's going well</h2><div class="facts" id="facts"></div></div>
+      </div>
+      <div class="rcol">
+        <div class="sec"><h2 class="rh">What people searched last month</h2><p class="key"><span class="k1">Your name</span><span class="k2">Anything else</span></p><div id="words"></div><p class="src" id="wordsP"></p></div>
+        <div class="sec"><h2 class="rh">What people did, last 30 days</h2><div class="stats" id="stats"></div></div>
+        <div class="sec"><h2 class="rh" id="listH"></h2><ul class="ck" id="listing"></ul></div>
+      </div>
     </div>
-    <div class="stats" id="stats"></div>
-    <div><h2 class="rh">What to fix, most important first</h2><div class="issues" id="fixes"></div></div>
-    <div><h2 class="rh" id="listH"></h2><ul class="ck" id="listing"></ul></div>
-    <div><h2 class="rh">Words customers searched to find you</h2><div id="words"></div><p class="src">Last month, from your own Google profile.</p></div>
-    <div><h2 class="rh">What's going well</h2><div class="facts" id="facts"></div></div>
-    <p class="src">From your Google Business Profile on <span id="scoreDay"></span>. Your place in Google search results isn't part of this score yet.</p>
+    <p class="src">From your own Google Business Profile on <span id="scoreDay"></span>. Your place in Google search results isn't measured yet.</p>
     <div class="sp"></div>
     <div class="foot"><button class="btn btn-p" type="button" id="toDone">Finish</button></div>
   </section>
@@ -401,7 +417,7 @@ a.link{display:block;text-align:center}
       <div class="card"><span class="ni">📷</span><div><b>Keep a few photos ready</b><span>Your products, your shop, your team at work.</span></div></div>
     </div>
     <div class="sp"></div>
-    <div class="foot"><button class="btn btn-p" type="button" id="doneConnect" hidden>Connect Google</button><a class="btn btn-p wa" id="doneWa" href="#" data-msg="Hi Vyabix! I've finished my registration." target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg>Say hi on WhatsApp</a></div>
+    <div class="foot"><button class="btn btn-p" type="button" id="doneConnect" hidden>Connect Google</button><button class="btn btn-s" type="button" id="doneReport" hidden>See my Google report</button><a class="btn btn-p wa" id="doneWa" href="#" data-msg="Hi Vyabix! I've finished my registration." target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg>Say hi on WhatsApp</a></div>
   </section>
   </main>
 </div>

@@ -226,12 +226,12 @@ test('report: plain fixes, most important first, from the owner\'s own profile',
   assert.ok(r.fixes.some((f) => f.what === 'Your profile doesn\'t mention "birthday cakes"' && f.why.startsWith('120 people')));
   assert.ok(!r.fixes.some((f) => /bakery near me|eggless/.test(f.what)), 'a word already on the profile, or a hidden number, is not a fix');
   assert.ok(r.fixes.length <= 6);
-  assert.deepEqual(r.words, [['bakery near me', '310 people'], ['birthday cakes rs puram', '120 people'], ['eggless cake', 'Fewer than 15 people']]);
+  assert.deepEqual(r.words, [['bakery near me', '310 people', 310, false], ['birthday cakes rs puram', '120 people', 120, false], ['eggless cake', 'Under 15', 15, false]]);
   assert.deepEqual(r.listing.find((l) => l[0] === 'Description'), ['Description', false]);
 });
 
 test('report: parts Google refused are left out, and nothing is made up', () => {
-  assert.deepEqual(buildReport({ info: null, reviews: null, media: null, posts: null, searches: null }), { fixes: [], listing: [], words: [] });
+  assert.deepEqual(buildReport({ info: null, reviews: null, media: null, posts: null, searches: null }), { headline: '', tiles: [], fixes: [], listing: [], words: [], moreWords: 0 });
   const r = buildReport({ info: { title: 'A', regularHours: { periods: ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'].map((openDay) => ({ openDay })) } }, reviews: null, media: null, posts: null, searches: null });
   assert.ok(!r.fixes.some((f) => /review|photo|post/.test(f.what)));
   assert.ok(!r.listing.some((l) => /photo|Logo/.test(l[0])));
@@ -241,4 +241,18 @@ test('report: services by type name and Tamil words count as mentioned', () => {
   const info = { title: 'ரவி பேக்கரி', categories: { primaryCategory: { displayName: 'Bakery', serviceTypes: [{ serviceTypeId: 'job_type_id:cake', displayName: 'Birthday cakes' }] } }, serviceItems: [{ structuredServiceItem: { serviceTypeId: 'job_type_id:cake' } }, { freeFormServiceItem: { label: { displayName: 'Puffs' } } }] };
   const s = (word) => ({ word, exact: true, people: 20 });
   assert.deepEqual(missingWords(info, [s('birthday cake'), s('puff shop near me'), s('பேக்கரி'), s('pizza'), s('near me')]).map((x) => x.word), ['pizza']);
+});
+
+test('report: says so when only the shop\'s name brings people in, without adding up rare searches', () => {
+  const info = { title: 'Universal Associates', categories: { primaryCategory: { displayName: 'Interior designer' } }, metadata: { hasVoiceOfMerchant: true } };
+  const searches = [{ word: 'universal associates', exact: true, people: 48 }, { word: 'universal', exact: true, people: 29 }, { word: 'false ceiling tirupur', exact: false, people: 15 }];
+  const r = buildReport({ info, reviews: { totalReviewCount: 1, reviews: [{ starRating: 'FIVE', createTime: '2020-01-01T00:00:00Z', reviewReply: {} }] }, media: null, posts: null, searches });
+  assert.match(r.headline, /Your name brings people in/);
+  assert.match(r.fixes[0].why, /48 people searched "universal associates".*No other search brought 15 people or more/);
+  assert.deepEqual(r.words.map((w) => w[3]), [true, true, false]);
+  assert.equal(r.fixes[0].level, 'high');
+  assert.match(r.fixes[0].fix, /Interior designer/);
+  assert.deepEqual(r.tiles[1], ['0', 'new reviews in the last 3 months', 'bad']);
+  const busy = buildReport({ info, reviews: null, media: null, posts: null, searches: [...searches, { word: 'interior designer near me', exact: true, people: 400 }] });
+  assert.doesNotMatch(busy.headline, /Your name brings/);
 });
