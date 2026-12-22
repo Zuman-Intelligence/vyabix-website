@@ -120,6 +120,29 @@ export function addSnapshot(r, result) {
   r.snapshots = [...(r.snapshots || []).filter((s) => s.day !== day), snap];
 }
 
+const KEEP_GOOGLE = 30 * 864e5;
+const LISTING = ['title', 'area', 'category', 'phone', 'website', 'verified', 'mapsUri'];
+
+/**
+ * Google allows its content to be stored for 30 days at most. After that only the IDs and Vyabix's own score stay.
+ * Returns whether anything was removed.
+ */
+export function dropOldGoogle(r, now = Date.now()) {
+  const old = (at) => !at || now - Date.parse(at) >= KEEP_GOOGLE;
+  let changed = false;
+  if (r.google && !r.google.location && old(r.google.connectedAt)) { delete r.google; changed = true; }
+  if (r.google?.businesses && old(r.google.connectedAt)) { delete r.google.businesses; changed = true; }
+  if (r.google && old(r.google.readAt || r.google.connectedAt)) {
+    for (const k of LISTING) if (k in r.google) { delete r.google[k]; changed = true; }
+  }
+  r.snapshots = r.snapshots?.map((s) => {
+    if (!old(s.at) || !('stats' in s)) return s;
+    changed = true;
+    return { day: s.day, at: s.at, score: s.score };
+  });
+  return changed;
+}
+
 /** What the owner's own browser may see. */
 export function ownerView(r, testers) {
   const status = googleStatus(r, testers);
@@ -129,7 +152,7 @@ export function ownerView(r, testers) {
     details: r.details || null, team: r.team || null, social: r.social || null, hasLogo: Boolean(r.logoAt),
     google: { status, email: r.google?.email || '', business: r.google?.location ? r.google : null, businesses: status === 'choose' ? r.google.businesses : [] },
     meta: { page: r.meta?.page || null, pages: r.meta?.page ? [] : r.meta?.pages || [] },
-    score: last ? { score: last.score, good: last.good, gaps: last.gaps, stats: last.stats, at: last.at } : null,
+    score: last?.stats ? { score: last.score, good: last.good, gaps: last.gaps, stats: last.stats, at: last.at } : null,
     next: nextStep(r, status),
   };
 }

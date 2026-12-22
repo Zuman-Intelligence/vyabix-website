@@ -34,6 +34,8 @@ Stored in Netlify Blobs: `register-live` for the live site, `register-test` for 
 
 The score follows spec v2.4 §6.1 for the parts that are measured (profile, reviews, activity, website link). Local visibility and social are not measured yet. How points are shared out inside each part is in `netlify/lib/score.mjs`.
 
+Google allows its content to be stored for 30 days at most. The list of businesses is deleted once one is picked. `netlify/functions/register-tidy.mjs` runs daily on the live site and removes listing details and score details older than 30 days, so only the IDs and the score itself stay. Staging has no daily run. Anything new that is stored from Google needs a rule in `dropOldGoogle`.
+
 ## Not built yet
 
 WhatsApp code to confirm the number, plan and AutoPay, search for a business before signing in, automatic daily scores.

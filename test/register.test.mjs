@@ -6,6 +6,7 @@ const { default: register } = await import('../netlify/functions/register.mjs');
 const { default: team } = await import('../netlify/functions/register-team.mjs');
 const { readProfile } = await import('../netlify/lib/google.mjs');
 const { scoreProfile } = await import('../netlify/lib/score.mjs');
+const { tidy } = await import('../netlify/functions/register-tidy.mjs');
 const { db } = await import('../netlify/lib/store.mjs');
 
 const ORIGIN = 'https://vyabix.ai';
@@ -54,6 +55,7 @@ test('a friend registers from invite to first score', async () => {
   assert.equal(r.google.businesses.length, 2, 'a listing seen under two accounts is shown once');
   r = (await b.reg('google-pick', { location: 'locations/11' })).body.registration;
   assert.equal(r.google.status, 'connected');
+  assert.equal('businesses' in r.google.business, false, 'the other listings are not kept');
   await b.reg('save', { step: 'social', data: { instagram: 'https://instagram.com/testbakery/?x=1', facebook: '' } });
   await b.reg('save', { step: 'details', data: { items: [{ name: 'Cake', price: '650' }, {}], language: 'Tamil', website: 'bakery.example' } });
   await b.reg('save', { step: 'team', data: { approver: '', ideaTime: '9:00 AM' } });
@@ -193,4 +195,20 @@ test('without the v4 API, reviews come from the newer Reviews API in the same sh
   world.reviewsFail = true;
   assert.equal((await readProfile('at', which)).reviews, null);
   resetWorld();
+});
+
+test('Google content is removed after 30 days, but the IDs and the score stay', async () => {
+  const store = db({ deploy: { context: 'deploy-preview' } });
+  const at = new Date().toISOString(), later = Date.now() + 31 * 864e5;
+  const google = { email: 'a@gmail.com', connectedAt: at, account: 'accounts/1', location: 'locations/11', placeId: 'p', title: 'Shop', phone: '1' };
+  const snapshots = [{ day: '2026-01-01', at, score: 70, good: ['x'], gaps: [], stats: { views: 9 }, parts: {}, problems: [] }];
+  const picked = await store.create({ google, snapshots });
+  const undecided = await store.create({ google: { email: 'b@gmail.com', connectedAt: at, businesses: [{ title: 'Shop' }] } });
+  assert.equal(await tidy(store), 0);
+  assert.equal(await tidy(store, later), 2);
+  assert.equal(await tidy(store, later), 0);
+  const kept = await store.get(picked.id);
+  assert.deepEqual(kept.google, { email: 'a@gmail.com', connectedAt: at, account: 'accounts/1', location: 'locations/11', placeId: 'p' });
+  assert.deepEqual(kept.snapshots, [{ day: '2026-01-01', at, score: 70 }]);
+  assert.equal((await store.get(undecided.id)).google, undefined);
 });

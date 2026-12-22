@@ -65,7 +65,7 @@ const gets = {
         // Signing in again after the 7 days keeps the business that was picked before.
         const before = businesses.find((b) => b.location === r.google?.location);
         const pick = before || (businesses.length === 1 ? businesses[0] : null);
-        r.google = { email: got.email, sub: got.sub, connectedAt: new Date().toISOString(), expiresAt: connectExpiry(), businesses, ...pick };
+        r.google = { email: got.email, sub: got.sub, connectedAt: new Date().toISOString(), expiresAt: connectExpiry(), ...(pick || { businesses }) };
         if (pick) finishStep(r, 'google');
       });
       return back(businesses.length ? '' : 'nobusiness');
@@ -132,7 +132,7 @@ const posts = {
   async 'google-pick'({ body, reg, store }) {
     const pick = reg.google?.businesses?.find((b) => b.location === body.location);
     if (!pick) throw new InputError('Please pick a business from the list.');
-    return changed(store, reg, (r) => { Object.assign(r.google, pick); finishStep(r, 'google'); });
+    return changed(store, reg, (r) => { Object.assign(r.google, pick); delete r.google.businesses; finishStep(r, 'google'); });
   },
 
   async 'meta-pick'({ body, reg, store }) {
