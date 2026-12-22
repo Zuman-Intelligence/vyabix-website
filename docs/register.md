@@ -5,6 +5,7 @@
 | `/register/?invite=CODE` | Registration for invited friends. Free, no payment step. |
 | `/register/` | Without an invite: a waiting list form. With a registration already open in that browser: continues it. |
 | `/register/team/` | Private list of registrations, scores and personal links. Needs `TEAM_KEY`. |
+| `/register/trial/` | Clickable screens for the trial flow, with sample data only (`sample.js`). Not connected to anything yet. |
 | `/register/demo/` | The earlier clickable design with sample data (`?team=1` for the notes). |
 
 ## Settings (Netlify, Project configuration, Environment variables)

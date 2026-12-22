@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vyabix trial registration</title>
+<meta name="claude:search" content="Clickable preview of the Vyabix trial registration, a phone-style sign-up with sample data. Click through logging in with a WhatsApp code, Google sign-in, a live listing check and score, agreeing, manager access and set-up. Dark purple with mango buttons. Also called an onboarding flow or sign-up prototype.">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0f0a14">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Sora:wght@700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0f0a14;--card:#18111f;--card2:#201728;--field:#231a2c;--line:rgba(214,190,232,.14);--line2:rgba(214,190,232,.24);
+  --fg:#f6f1fa;--muted:#b9adc6;--dim:#8f829c;--mango:#ffc233;--mango-ink:#2a1700;--plum:#9b5fc6;--plum-l:#c9a2e6;--ok:#3ddc84;--warn:#ffb648;--bad:#ff6b6b;
+  --f-d:"Instrument Serif","Times New Roman",serif;--f-b:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;background:#07050a;color:var(--fg);font:400 16px/1.5 var(--f-b)}
+button,input,select{font:inherit;color:inherit}
+.app{position:relative;max-width:440px;min-height:100dvh;margin:0 auto;background:radial-gradient(120% 50% at 50% 0%,rgba(106,44,145,.28),transparent 60%),var(--bg);display:flex;flex-direction:column}
+@media (min-width:600px){body{padding:24px 0;background:radial-gradient(60% 60% at 50% 20%,#1c1226,#07050a)}.app{min-height:calc(100dvh - 48px);border-radius:28px;box-shadow:0 40px 120px -40px #000,0 0 0 1px var(--line);overflow:hidden}}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:5;padding:14px 18px 10px;background:linear-gradient(var(--bg) 70%,rgba(15,10,20,0));display:grid;gap:12px}
+.top-r{display:flex;align-items:center;gap:12px}
+.back{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:transparent;display:grid;place-items:center;cursor:pointer}
+.back[hidden]{display:grid!important;visibility:hidden}
+.back svg{width:18px;height:18px}
+.brand{display:inline-flex;align-items:center;gap:8px;margin-right:auto}
+.brand .mark{width:28px;height:28px}.wm{font:700 19px/1 Sora,var(--f-b);letter-spacing:-.02em}.si{position:relative;display:inline-block}.si svg{position:absolute;width:8px;height:8px;left:50%;top:-5px;transform:translateX(-50%);color:var(--mango)}
+.help{font-size:13.5px;font-weight:600;color:var(--muted);text-decoration:none;display:inline-flex;align-items:center;gap:6px;padding:8px 10px;border-radius:10px;border:1px solid var(--line)}
+.help svg{width:15px;height:15px;fill:#25d366}
+.stages{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.stages i{height:4px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden;position:relative}
+.stages i b{position:absolute;inset:0;width:0;background:var(--mango);border-radius:inherit;transition:width .45s ease}
+.stage-lab{font-size:12.5px;color:var(--dim);display:flex;justify-content:space-between}
+.stage-lab b{color:var(--fg);font-weight:600}
+
+/* screens */
+main{flex:1;display:flex;flex-direction:column}
+.scr{display:none;flex:1;flex-direction:column;padding:8px 20px 24px;gap:18px;animation:in .35s ease}
+.scr.on{display:flex}
+@keyframes in{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.scr{animation:none}.stages i b{transition:none}}
+h1{font:400 34px/1.08 var(--f-d);letter-spacing:-.01em;margin:6px 0 0}
+h1 em{font-style:normal;color:var(--plum-l)}
+.lead{margin:-6px 0 0;color:var(--muted);font-size:15.5px}
+.sp{flex:1;min-height:8px}
+.foot{display:grid;gap:10px;position:sticky;bottom:0;padding-top:12px;background:linear-gradient(rgba(15,10,20,0),var(--bg) 30%)}
+.btn{appearance:none;border:0;border-radius:14px;min-height:54px;padding:14px 18px;font-weight:700;font-size:16.5px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:10px;text-decoration:none;width:100%}
+.btn-p{background:var(--mango);color:var(--mango-ink);box-shadow:0 10px 30px -12px rgba(255,194,51,.6)}
+.btn-p:disabled{background:#3d3226;color:rgba(255,255,255,.45);box-shadow:none;cursor:not-allowed}
+.btn-s{background:transparent;color:var(--fg);border:1px solid var(--line2)}
+.btn-w{background:#fff;color:#1d1d1f}
+.btn svg{width:20px;height:20px;fill:currentColor}
+.btn-s svg{fill:#25d366}
+.link{background:none;border:0;color:var(--plum-l);font-weight:600;font-size:14.5px;cursor:pointer;padding:6px;text-decoration:underline;text-underline-offset:3px}
+.fine{font-size:12.5px;color:var(--dim);text-align:center;margin:0}
+.fine a{color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.row{display:flex;align-items:center;gap:12px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.07);color:var(--muted)}
+.chip.ok{background:rgba(61,220,132,.12);color:var(--ok)}
+.chip.warn{background:rgba(255,182,72,.13);color:var(--warn)}
+:focus-visible{outline:2px solid var(--mango);outline-offset:2px}
+
+/* score */
+.score{display:grid;grid-template-columns:120px 1fr;gap:16px;align-items:center}
+.gauge{position:relative;width:120px;height:120px}
+.gauge svg{width:120px;height:120px;transform:rotate(-90deg)}
+.gauge .num{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.gauge .num b{font:400 44px/1 var(--f-d)}.gauge .num span{font-size:11.5px;color:var(--dim)}
+.score h3{margin:0 0 4px;font-size:17px}.score p{margin:0;color:var(--muted);font-size:14px}
+.facts{display:grid;gap:10px}
+.fact{display:grid;grid-template-columns:28px 1fr;gap:10px;font-size:14.5px;line-height:1.45;color:var(--muted)}
+.fact b{color:var(--fg);font-weight:600}
+.fact .ic{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;font-size:14px;font-weight:700}
+.ic.bad{background:rgba(255,107,107,.14);color:var(--bad)}.ic.good{background:rgba(61,220,132,.13);color:var(--ok)}.ic.fix{background:rgba(255,194,51,.14);color:var(--mango)}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:12px;background:rgba(0,0,0,.3);border:1px solid var(--line)}
+.tabs button{border:0;background:none;padding:9px 6px;border-radius:9px;font-size:13.5px;font-weight:600;color:var(--muted);cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--card2);color:var(--fg)}
+.src{font-size:12px;color:var(--dim)}
+
+/* fields */
+.field{display:grid;gap:7px;grid-template-columns:minmax(0,1fr);min-width:0}
+.scr>*{min-width:0}
+.field label,.lab{font-size:13.5px;font-weight:600;color:var(--muted)}
+.inp{display:flex;align-items:center;gap:10px;min-height:54px;padding:0 14px;border-radius:14px;background:var(--field);border:1px solid var(--line2)}
+.inp:focus-within{border-color:var(--plum-l)}
+.inp input,.inp select{flex:1;min-width:0;width:100%;border:0;background:none;outline:0;font-size:16.5px;padding:14px 0}
+.inp select option{color:#111}
+.inp .pre{color:var(--muted);font-weight:600}
+.inp .ok{color:var(--ok);font-weight:700}
+.hint{font-size:12.5px;color:var(--dim)}
+.otp{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.otp input{width:100%;height:58px;border-radius:14px;border:1px solid var(--line2);background:var(--field);text-align:center;font-size:24px;font-weight:700;outline:0}
+.otp input:focus{border-color:var(--mango)}
+
+/* lists */
+.biz{display:grid;gap:8px}
+.biz button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px;border-radius:14px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+.biz button[aria-pressed="true"]{border-color:var(--mango);background:rgba(255,194,51,.07)}
+.av{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-weight:700;flex:none}
+.biz small{display:block;color:var(--dim);font-size:12.5px}
+.trust{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.trust div{display:grid;justify-items:center;text-align:center;gap:6px;padding:12px 6px;border-radius:14px;background:rgba(255,255,255,.04);font-size:11.5px;color:var(--muted);line-height:1.35}
+.trust svg{width:20px;height:20px;color:var(--ok)}
+
+.conn{display:grid;gap:10px}
+.cn{display:grid;grid-template-columns:40px 1fr auto;align-items:center;gap:12px;padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.cn .logo{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#fff}
+.cn .logo svg{width:22px;height:22px}
+.cn b{display:block;font-size:15px}.cn small{color:var(--dim);font-size:12.5px}
+.cn .act{display:grid;justify-items:end;gap:4px}
+.mini{border:0;border-radius:10px;padding:9px 14px;font-weight:700;font-size:13.5px;cursor:pointer;background:var(--mango);color:var(--mango-ink)}
+.mini.ghost{background:transparent;color:var(--plum-l);border:1px solid var(--line2)}
+.guide-l{background:none;border:0;color:var(--plum-l);font-size:12.5px;font-weight:600;cursor:pointer;padding:0}
+.tag{font-size:11px;font-weight:700;color:var(--dim);letter-spacing:.02em}
+
+.items{display:flex;flex-wrap:wrap;gap:8px}
+.item{display:inline-flex;align-items:center;gap:8px;padding:9px 12px;border-radius:12px;background:var(--card2);border:1px solid var(--line);font-size:14px}
+.item input{width:70px;border:0;border-bottom:1px dashed var(--line2);background:none;outline:0;font-size:14px;color:var(--fg)}
+.item button{border:0;background:none;color:var(--dim);cursor:pointer;padding:0 2px;font-size:16px}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+.seg button{border:1px solid var(--line2);background:var(--card);border-radius:12px;padding:12px 6px;font-weight:600;font-size:14px;cursor:pointer}
+.seg button[aria-pressed="true"]{border-color:var(--mango);background:rgba(255,194,51,.09);color:#fff}
+.prog{display:grid;gap:6px}.prog .bar{height:6px;border-radius:6px;background:rgba(255,255,255,.1);overflow:hidden}.prog .bar b{display:block;height:100%;background:var(--ok);border-radius:inherit;transition:width .4s}
+.prog .row{justify-content:space-between;font-size:13px;color:var(--muted)}
+.logo-up{display:flex;align-items:center;gap:14px}
+.logo-up .ph{width:56px;height:56px;border-radius:16px;border:1.5px dashed var(--line2);display:grid;place-items:center;color:var(--dim);font-size:22px;background:var(--field)}
+
+/* study */
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.steps li{display:grid;grid-template-columns:26px 1fr;gap:12px;align-items:center;color:var(--dim);font-size:15px;transition:color .3s}
+.steps li .d{width:26px;height:26px;border-radius:50%;border:2px solid var(--line2);display:grid;place-items:center;font-size:13px}
+.steps li.doing{color:var(--fg)}.steps li.doing .d{border-color:var(--mango);border-top-color:transparent;animation:spin .8s linear infinite}
+.steps li.done{color:var(--muted)}.steps li.done .d{border-color:var(--ok);background:var(--ok);color:#06210f}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* baseline */
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat{padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.stat b{display:block;font:400 30px/1 var(--f-d)}.stat span{font-size:12.5px;color:var(--dim)}
+.gchart{display:grid;gap:10px}.gchart svg{width:100%;height:auto;display:block}
+.stamp{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted)}
+
+/* expect */
+.tl{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.tl li{position:relative;padding:0 0 20px 30px}
+.tl li::before{content:"";position:absolute;left:6px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 2px var(--plum-l)}
+.tl li:first-child::before{background:var(--ok);box-shadow:0 0 0 4px rgba(61,220,132,.15)}
+.tl li:not(:last-child)::after{content:"";position:absolute;left:11.5px;top:22px;bottom:0;width:1px;background:var(--line2)}
+.tl b{display:block;font-size:15px}.tl span{font-size:14px;color:var(--muted)}
+.note{padding:14px 16px;border-radius:16px;background:rgba(255,194,51,.07);border:1px solid rgba(255,194,51,.25);font-size:14px;color:#ffe2a0;line-height:1.5}
+.note b{color:#fff}
+
+/* consent */
+.cons{display:grid;gap:10px}
+.cb{display:grid;grid-template-columns:24px 1fr;gap:12px;align-items:start;font-size:14px;color:var(--muted);line-height:1.45;cursor:pointer}
+.cb input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--mango)}
+.cb b{color:var(--fg);font-weight:600}
+.cb a{color:var(--plum-l)}
+
+/* done */
+.hero-ok{display:grid;justify-items:center;text-align:center;gap:12px;padding-top:12px}
+.tick{width:84px;height:84px;border-radius:50%;background:rgba(61,220,132,.13);display:grid;place-items:center;box-shadow:0 0 0 10px rgba(61,220,132,.06)}
+.tick svg{width:40px;height:40px;color:var(--ok)}
+.next{display:grid;gap:12px}
+.next .card{display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:center}
+.next .ni{width:40px;height:40px;border-radius:12px;background:var(--card2);display:grid;place-items:center;font-size:18px}
+.next b{display:block;font-size:15px}.next span{font-size:13.5px;color:var(--muted)}
+
+/* sheets */
+.veil{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:20;display:none}
+.sheet{position:fixed;left:50%;bottom:0;transform:translate(-50%,100%);width:100%;max-width:440px;max-height:88dvh;overflow:auto;z-index:21;background:var(--card);border-radius:24px 24px 0 0;border:1px solid var(--line);padding:10px 20px 24px;transition:transform .3s ease;display:grid;gap:14px}
+.sheet.open{transform:translate(-50%,0)}.veil.open{display:block}
+.grab{width:40px;height:4px;border-radius:4px;background:var(--line2);margin:0 auto}
+.sheet h2{font:400 26px/1.1 var(--f-d);margin:4px 0 0}
+.gsteps{list-style:none;margin:0;padding:0;display:grid;gap:12px;counter-reset:g}
+.gsteps li{counter-increment:g;display:grid;grid-template-columns:30px 1fr;gap:12px;font-size:14.5px;color:var(--muted);line-height:1.45}
+.gsteps li::before{content:counter(g);width:30px;height:30px;border-radius:50%;background:var(--card2);border:1px solid var(--line2);display:grid;place-items:center;font-weight:700;color:var(--fg);font-size:13px}
+.gsteps b{color:var(--fg)}
+.shot{border-radius:14px;background:#fff;color:#222;padding:12px;font-size:13px;display:grid;gap:8px}
+.shot .tg{display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border-radius:10px;background:#f3f1f6}
+.shot .sw{width:34px;height:20px;border-radius:999px;background:#3ddc84;position:relative}.shot .sw::after{content:"";position:absolute;right:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff}
+.gacct{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--card2);font-size:14px}
+.gacct .av{width:32px;height:32px;border-radius:50%;background:#3b6fd9;color:#fff;font-size:14px}
+
+
+/* register: live form */
+.form{display:flex;flex-direction:column;flex:1;gap:18px}
+.opt{font-weight:400;color:var(--dim)}
+.brand{color:inherit;text-decoration:none}
+.alert{margin:4px 20px 8px;padding:12px 14px;border-radius:14px;background:rgba(255,107,107,.12);border:1px solid rgba(255,107,107,.4);color:#ffd0d0;font-size:14.5px}
+.inp.bad{border-color:var(--bad)}
+.glogo{width:44px;height:44px;border-radius:12px;background:#fff;display:grid;place-items:center;flex:none}.glogo svg{width:24px;height:24px}
+.biz button>span:last-child{min-width:0}
+.itemrows{display:grid;gap:8px}.itemrow{display:grid;grid-template-columns:1fr 110px 40px;gap:8px}
+.itemrow .inp{min-height:48px;padding:0 12px}.itemrow .inp input{padding:10px 0;font-size:16px;width:100%}
+.itemrow>button{border:0;background:none;color:var(--dim);font-size:20px;cursor:pointer}
+.logo-up .ph{overflow:hidden}.logo-up .ph img{width:100%;height:100%;object-fit:contain;background:#fff}
+.logo-up label{display:inline-block}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+a.link{display:block;text-align:center}
+.trust svg,.si svg{fill:currentColor}
+.sheet{visibility:hidden}.sheet.open{visibility:visible}
+.btn[aria-busy=true]{opacity:.6;pointer-events:none}
+
+/* trial flow */
+.otp1 input{font-size:26px;letter-spacing:.4em;font-weight:600;text-align:center}
+.link:disabled{color:var(--dim);text-decoration:none;cursor:default}
+.scr h2{font:600 17px/1.3 var(--f-b);margin:0 0 12px}
+.gsteps b{font-weight:600}
+.chk li{align-items:start}.chk li span:last-child{display:grid}.chk li small{color:var(--dim);font-size:13.5px}
+.chk li.done span:last-child{color:var(--fg)}.steps li.skip .d{border-color:var(--warn);color:var(--warn)}.steps li.skip{color:var(--muted)}
+.prog .bar b{background:var(--mango)}
+.meter{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;font-size:14.5px;margin-bottom:12px}
+.meter i{grid-column:1/-1;height:8px;border-radius:8px;background:rgba(255,255,255,.1);overflow:hidden}
+.meter i b{display:block;height:100%;border-radius:inherit;background:var(--plum-l)}
+.meter.me i b{background:var(--mango)}.meter span:nth-child(2){color:var(--muted);font-variant-numeric:tabular-nums}
+.cando{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.cando ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px;font-size:14.5px;color:var(--muted);line-height:1.35}
+.cando li{padding-left:22px;position:relative}.cando li::before{position:absolute;left:0;font-weight:700}
+.yes li::before{content:"✓";color:var(--ok)}.no li::before{content:"×";color:var(--bad)}
+.cols{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;align-items:end}
+.cols div{display:grid;gap:6px;text-align:center;font-size:12.5px;color:var(--muted)}.cols i{display:block;border-radius:6px 6px 0 0;background:var(--plum)}
+.cols div:last-child i{background:var(--mango)}
+.term{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:14.5px}.term span:last-child{color:var(--muted)}
+.tl{margin-top:4px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="mark-inv" viewBox="0 0 64 64"><path d="M32 4C16.5 4 5 15 5 29.5c0 6.3 2.3 12 6.2 16.4L8 59l13.6-5.2c3.2 1.2 6.7 1.9 10.4 1.9 15.5 0 27-11 27-26.2S47.5 4 32 4z" fill="#fff"/><path d="M20 23 L30.5 40 L41.6 20.8" fill="none" stroke="#6a2c91" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><polygon points="47.5,10.5 47,23.2 36.6,17.1" fill="#ffc233"/></symbol><symbol id="spark" viewBox="0 0 24 24"><path d="M12 0C13 7.5 16.5 11 24 12 16.5 13 13 16.5 12 24 11 16.5 7.5 13 0 12 7.5 11 11 7.5 12 0Z"/></symbol><symbol id="shield" viewBox="0 0 24 24"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3zm-1.2 14.2-3.5-3.5 1.4-1.4 2.1 2.1 4.9-4.9 1.4 1.4-6.3 6.3z"/></symbol><symbol id="i-g" viewBox="0 0 24 24"><path d="M21.8 12.2c0-.7-.1-1.4-.2-2H12v3.9h5.5a4.7 4.7 0 0 1-2 3.1v2.5h3.3c1.9-1.8 3-4.4 3-7.5zM12 22c2.7 0 5-.9 6.7-2.4l-3.3-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3v2.6A10 10 0 0 0 12 22zM6.4 14a6 6 0 0 1 0-3.9V7.5H3a10 10 0 0 0 0 9.1L6.4 14zM12 5.9c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3 7.5L6.4 10C7.2 7.7 9.4 5.9 12 5.9z"/></symbol><symbol id="i-ig" viewBox="0 0 24 24"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 8.2a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4zM17.3 5.5a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4zM21.9 7.9c-.1-1.6-.4-3-1.6-4.2S17.7 2.2 16.1 2.1C14.5 2 9.5 2 7.9 2.1 6.3 2.2 4.9 2.5 3.7 3.7S2.2 6.3 2.1 7.9C2 9.5 2 14.5 2.1 16.1c.1 1.6.4 3 1.6 4.2s2.6 1.5 4.2 1.6c1.6.1 6.6.1 8.2 0 1.6-.1 3-.4 4.2-1.6s1.5-2.6 1.6-4.2c.1-1.6.1-6.6 0-8.2zm-2.1 9.9a3.3 3.3 0 0 1-1.9 1.9c-1.3.5-4.4.4-5.9.4s-4.6.1-5.9-.4a3.3 3.3 0 0 1-1.9-1.9c-.5-1.3-.4-4.4-.4-5.8s-.1-4.6.4-5.9a3.300 3.300 0 0 1 1.9-1.9C7.4 3.7 10.5 3.8 12 3.8s4.6-.1 5.9.4a3.3 3.3 0 0 1 1.9 1.9c.5 1.3.4 4.4.4 5.9s.1 4.5-.4 5.8z"/></symbol><symbol id="i-fb" viewBox="0 0 24 24"><path d="M24 12a12 12 0 1 0-13.9 11.9v-8.4h-3V12h3V9.4c0-3 1.8-4.7 4.5-4.7 1.3 0 2.7.2 2.7.2v2.9h-1.5c-1.5 0-2 .9-2 1.9V12h3.3l-.5 3.5h-2.8v8.4A12 12 0 0 0 24 12z"/></symbol><symbol id="i-li" viewBox="0 0 24 24"><path d="M20.4 20.5h-3.6v-5.6c0-1.3 0-3-1.8-3s-2.1 1.4-2.1 2.9v5.7H9.4V9h3.4v1.6c.5-.9 1.6-1.8 3.4-1.8 3.6 0 4.3 2.4 4.3 5.5v6.2zM5.3 7.4a2.1 2.1 0 1 1 0-4.1 2.1 2.1 0 0 1 0 4.1zM7.1 20.5H3.6V9h3.5v11.5zM22.2 0H1.8C.8 0 0 .8 0 1.7v20.6c0 .9.8 1.7 1.8 1.7h20.4c1 0 1.8-.8 1.8-1.7V1.7C24 .8 23.2 0 22.2 0z"/></symbol><symbol id="i-x" viewBox="0 0 24 24"><path d="M18.9 1.2h3.7l-8 9.2L24 22.8h-7.4l-5.8-7.6-6.6 7.6H.5L9 13 0 1.2h7.6l5.2 6.9 6.1-6.9zm-1.3 19.4h2L6.5 3.2H4.3l13.3 17.4z"/></symbol><symbol id="i-wa" viewBox="0 0 24 24"><path d="M17.5 14.4c-.3-.1-1.8-.9-2-1-.3-.1-.5-.1-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.1-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.4-.5c.2-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.1-.3-.2-.6-.3zM12 21.8c-1.8 0-3.5-.5-5-1.4l-.4-.2-3.7 1 1-3.6-.2-.4A9.8 9.8 0 1 1 12 21.8zM20.5 3.5A11.8 11.8 0 0 0 1.9 17.7L.2 24l6.4-1.7A11.800 11.800 0 0 0 24 12c0-3.2-1.2-6.2-3.5-8.5z"/></symbol>
+<symbol id="chev" viewBox="0 0 20 20"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="tickm" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+<symbol id="eye-off" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M6.6 6.7C4.6 8 3.2 10 2.5 12c1.6 4 5.3 7 9.5 7 1.8 0 3.5-.5 5-1.4M9.9 5.2A9.6 9.6 0 0 1 12 5c4.2 0 7.9 3 9.5 7-.5 1.2-1.1 2.3-1.9 3.3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+<symbol id="unlink" viewBox="0 0 24 24"><path d="M9.5 14.5l5-5M8 11l-2.5 2.5a3.5 3.5 0 0 0 5 5L13 16M16 13l2.5-2.5a3.5 3.5 0 0 0-5-5L11 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+<symbol id="g-color" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></symbol>
+</svg>
+
+<div class="app">
+  <header class="top">
+    <div class="top-r">
+      <button class="back" id="back" type="button" aria-label="Back" hidden><svg><use href="#chev"/></svg></button>
+      <a class="brand" href="https://vyabix.ai/"><svg class="mark"><use href="#mark-inv"/></svg><span class="wm">vyab<span class="si">ı<svg viewBox="0 0 24 24"><use href="#spark"/></svg></span>x</span></a>
+      <a class="help wa" href="#" data-msg="Hi Vyabix, I need help with my registration." target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg>Help</a>
+    </div>
+    <div id="progress" hidden>
+      <div class="stages" aria-hidden="true"><i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i></div>
+      <div class="stage-lab"><b id="stageName"></b><span id="stageNum"></span></div>
+    </div>
+  </header>
+
+  <main>
+  <div class="alert" id="alert" role="alert" hidden></div>
+
+  <!-- Step 2: link opened -->
+  <section class="scr on" data-id="opening"><p class="lead" style="margin:40px 0;text-align:center">Opening your invite…</p></section>
+  <section class="scr" data-id="expired">
+    <h1>This link has expired</h1>
+    <p class="lead">A new one is on its way to your WhatsApp. Open that message and tap the button again.</p>
+    <div class="note"><b>Didn't get it in 5 minutes?</b> Message us and we'll send it again.</div>
+    <div class="sp"></div>
+    <div class="foot"><a class="btn btn-p wa" href="#" data-msg="Hi Vyabix, my registration link expired and I need a new one." target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg>Message us on WhatsApp</a></div>
+  </section>
+  <section class="scr" data-id="invalid">
+    <h1>We don't recognise this link</h1>
+    <p class="lead">Open the newest message from Vyabix on WhatsApp and tap the button there. If you copied the link, part of it may be missing.</p>
+    <div class="sp"></div>
+    <div class="foot"><a class="btn btn-p wa" href="#" data-msg="Hi Vyabix, my registration link isn't working." target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg>Message us on WhatsApp</a></div>
+  </section>
+
+  <!-- Step 3a: WhatsApp number -->
+  <section class="scr" data-id="number" data-stage="0">
+    <h1 id="numH"></h1>
+    <p class="lead" id="numP"></p>
+    <form id="numberForm" class="form" novalidate>
+      <div class="field"><label for="wa">Your WhatsApp number</label><div class="inp"><span class="pre">+91</span><input id="wa" inputmode="numeric" autocomplete="tel-national" placeholder="98765 43210" aria-describedby="waH"></div><span class="hint" id="waH"></span></div>
+      <ul class="tl" id="plan">
+        <li><b>Log in with a WhatsApp code</b><span>No password to remember.</span></li>
+        <li><b>Check your Google listing</b><span>See your score and what to fix first.</span></li>
+        <li><b>Say yes, and set up your posts</b><span>Nothing goes out without your approval.</span></li>
+      </ul>
+      <div class="sp"></div>
+      <div class="foot"><button class="btn btn-p">Send code</button><p class="fine">Free for our first businesses. Takes about 5 minutes.</p></div>
+    </form>
+  </section>
+
+  <!-- Step 3b: code -->
+  <section class="scr" data-id="code" data-stage="0">
+    <h1>Enter your code</h1>
+    <p class="lead">We sent a 6-digit code on WhatsApp to <b id="codeTo" style="color:var(--fg);white-space:nowrap"></b>. It works for 10 minutes.</p>
+    <form id="codeForm" class="form" novalidate>
+      <div class="field"><label for="otp">6-digit code</label><div class="inp otp1"><input id="otp" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••"></div>
+        <span class="hint">Tap "Copy code" in the message, then paste it here.</span></div>
+      <div class="row" style="justify-content:space-between"><button class="link" type="button" id="resend"></button><button class="link" type="button" id="wrongNum">Change number</button></div>
+      <div class="sp"></div>
+      <div class="foot"><button class="btn btn-p">Log in</button></div>
+    </form>
+  </section>
+
+  <!-- Step 4: Google sign-in -->
+  <section class="scr" data-id="google" data-stage="1">
+    <h1>Sign in with the <em>Google</em> account of your business</h1>
+    <p class="lead">Use the Gmail you use to manage your shop on Google Maps.</p>
+    <div class="trust">
+      <div><svg><use href="#shield"/></svg>We only read your listing for now</div>
+      <div><svg><use href="#eye-off"/></svg>We can't see your email or Drive</div>
+      <div><svg><use href="#unlink"/></svg>Disconnect any time from Google</div>
+    </div>
+    <div class="card" style="display:grid;gap:12px"><b>What Google will show you</b>
+      <ol class="gsteps"><li><span>Choose your <b>business Gmail</b>.</span></li><li><span>If you see <b>"Google hasn't verified this app"</b>, tap Continue. It shows while Vyabix is new.</span></li><li><span><b>Tick the box</b> for your Business Profile, then tap Continue.</span></li></ol></div>
+    <div class="sp"></div>
+    <div class="foot"><button class="btn btn-w" type="button" id="gBtn"><svg><use href="#g-color"/></svg>Sign in with Google</button>
+      <p class="fine">Signing in lets us check your listing and score it. We change nothing until you agree. <a href="https://vyabix.ai/privacy/" target="_blank" rel="noopener">Privacy Policy</a></p></div>
+  </section>
+
+  <!-- Step 5: business detected -->
+  <section class="scr" data-id="business" data-stage="1">
+    <h1 id="bizH"></h1>
+    <p class="lead" id="bizP"></p>
+    <div class="biz" id="bizList"></div>
+    <div class="note" id="bizNote" hidden></div>
+    <div class="sp"></div>
+    <div class="foot">
+      <button class="btn btn-p" type="button" id="bizGo">Check my listing</button>
+      <a class="btn btn-p wa" id="bizHelp" href="#" target="_blank" rel="noopener" hidden><svg><use href="#i-wa"/></svg><span></span></a>
+      <button class="link" type="button" id="bizOther">Try another Google account</button>
+    </div>
+  </section>
+
+  <!-- Step 6: live check -->
+  <section class="scr" data-id="checking" data-stage="1">
+    <h1>Checking <span id="chkName"></span></h1>
+    <p class="lead">This takes less than a minute. Keep this page open.</p>
+    <div class="prog"><div class="bar"><b id="chkBar" style="width:0"></b></div></div>
+    <ul class="steps chk" id="chkList" aria-live="polite"></ul>
+    <div class="sp"></div>
+    <div class="foot" id="chkFoot" hidden><button class="btn btn-p" type="button" id="toScore">See my score</button></div>
+  </section>
+
+  <!-- Step 6c: score -->
+  <section class="scr" data-id="score" data-stage="1">
+    <h1>Your Presence Health Score</h1>
+    <div class="card score">
+      <div class="gauge"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="12"/><circle class="arc" cx="60" cy="60" r="50" fill="none" stroke-width="12" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="314"/></svg><div class="num"><b class="val"></b><span>out of 100</span></div></div>
+      <div><h3 id="scH"></h3><p id="scP"></p></div>
+    </div>
+    <div class="near"><h2>You and nearby shops</h2><div id="near"></div><p class="src">Average of the 5 nearest shops of the same kind.</p></div>
+    <div class="near"><h2>What makes up your score</h2><div id="comps"></div></div>
+    <div class="sect"><h2>Fix these first</h2><ol class="gsteps" id="fixes"></ol></div>
+    <div class="sect"><h2>What's holding you back</h2><div class="facts" id="gaps"></div></div>
+    <div class="sect"><h2>What's going well</h2><div class="facts" id="strengths"></div></div>
+    <div class="sp"></div>
+    <div class="foot"><button class="btn btn-p" type="button" id="toAgree">Let Vyabix fix this</button></div>
+  </section>
+
+  <!-- Step 7: I agree -->
+  <section class="scr" data-id="agree" data-stage="2">
+    <h1>What you say yes to</h1>
+    <div class="facts">
+      <div class="fact"><span class="ic good">✓</span><span><b>Daily post ideas</b> on WhatsApp, made from your real photos.</span></div>
+      <div class="fact"><span class="ic good">✓</span><span><b>You approve first.</b> Every post and every change to your listing waits for your tap.</span></div>
+      <div class="fact"><span class="ic good">✓</span><span><b>Free for 30 days.</b> No payment details needed.</span></div>
+    </div>
+    <form id="agreeForm" class="form" novalidate>
+      <div class="field"><span class="lab">Language for messages and posts</span><div class="seg" id="lang"></div></div>
+      <div class="cons" id="cons"></div>
+      <div class="sp"></div>
+      <div class="foot"><button class="btn btn-p" id="agreeBtn" disabled>I agree</button></div>
+    </form>
+  </section>
+
+  <!-- Step 8: manager access -->
+  <section class="scr" data-id="manager" data-stage="2">
+    <h1 id="mgH">Make Vyabix a manager of your listing</h1>
+    <p class="lead" id="mgP">You stay the owner. One tap here, and we do the rest with Google.</p>
+    <div class="card cando" id="mgCan">
+      <div><b>We can</b><ul class="yes"><li>Post what you approve</li><li>Reply to reviews</li><li>Read your calls and views</li></ul></div>
+      <div><b>We can't</b><ul class="no"><li>Remove you as owner</li><li>Delete your listing</li><li>Add other people</li></ul></div>
+    </div>
+    <ul class="steps" id="mgSteps" hidden></ul>
+    <div class="note" id="mgNote" hidden></div>
+    <div class="sp"></div>
+    <div class="foot"><button class="btn btn-p" type="button" id="mgBtn">Make Vyabix a manager of my listing</button>
+      <button class="btn btn-p" type="button" id="mgNext" hidden>Continue</button>
+      <button class="link" type="button" id="mgSkip" hidden>Finish the other steps first</button>
+      <p class="fine" id="mgFine">You can remove us any time in your Google Business Profile.</p></div>
+  </section>
+
+  <!-- Profile set-up -->
+  <section class="scr" data-id="posts" data-stage="3">
+    <h1>Make the posts yours</h1>
+    <p class="lead">Add what you have now. You can send the rest on WhatsApp.</p>
+    <form id="postsForm" class="form" novalidate>
+      <div class="field"><span class="lab">Logo <span class="opt">(optional)</span></span>
+        <div class="logo-up"><span class="ph" id="logoPh">+</span><div><label class="mini ghost" for="logoFile" id="logoLab">Add logo</label><input type="file" id="logoFile" accept="image/*" class="vh"></div></div></div>
+      <div class="field"><span class="lab">What you sell most, with prices</span><div id="items" class="itemrows"></div><div><button class="mini ghost" type="button" id="addItem">+ Add another</button></div></div>
+      <div class="field"><label for="si">Instagram name <span class="opt">(optional)</span></label><div class="inp"><span class="pre">@</span><input id="si" autocapitalize="none" autocomplete="off" placeholder="yourshop"></div></div>
+      <div class="field"><label for="sf">Facebook Page <span class="opt">(optional)</span></label><div class="inp"><input id="sf" autocomplete="off" placeholder="Page name or link"></div></div>
+      <div class="sp"></div>
+      <div class="foot"><button class="btn btn-p">Continue</button></div>
+    </form>
+  </section>
+  <section class="scr" data-id="daily" data-stage="3">
+    <h1>Your daily 2 minutes</h1>
+    <p class="lead">We send one idea a day. You reply with a photo, then tap Approve.</p>
+    <form id="dailyForm" class="form" novalidate>
+      <div class="field"><span class="lab">When should the idea arrive?</span><div class="seg" id="time"></div></div>
+      <div class="card row"><span class="av" style="background:var(--card2);font-size:13px">You</span><div style="flex:1"><b id="tPhone" style="white-space:nowrap"></b><div class="hint">Owner</div></div><span class="chip ok">Approver</span></div>
+      <div class="field"><label for="ta">One more person who can approve <span class="opt">(optional)</span></label><div class="inp"><span class="pre">+91</span><input id="ta" inputmode="numeric" placeholder="Manager or family member"></div><span class="hint">Others can send photos, but only approvers can publish.</span></div>
+      <div class="sp"></div>
+      <div class="foot"><button class="btn btn-p">See my starting point</button></div>
+    </form>
+  </section>
+
+  <!-- Step 9: baseline -->
+  <section class="scr" data-id="start" data-stage="3">
+    <h1>Your starting point</h1>
+    <p class="lead">We measure every month against today, <span id="stDay"></span>.</p>
+    <div class="card score">
+      <div class="gauge"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="12"/><circle class="arc" cx="60" cy="60" r="50" fill="none" stroke-width="12" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="314"/></svg><div class="num"><b class="val"></b><span>out of 100</span></div></div>
+      <div><h3>Month 1</h3><p>Your next score comes with your first monthly report.</p></div>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="near"><h2>Views on Google, month by month</h2><div class="cols" id="months"></div></div>
+    <div class="near"><h2>What people searched to find you</h2><div id="terms"></div></div>
+    <div class="sp"></div>
+    <div class="foot"><button class="btn btn-p" type="button" id="toDone">Finish</button></div>
+  </section>
+
+  <section class="scr" data-id="done">
+    <div class="hero-ok"><span class="tick"><svg><use href="#tickm"/></svg></span><h1 id="doneH"></h1><p class="lead" style="margin:0" id="doneP"></p></div>
+    <ul class="tl"><li><b>Today</b><span>Your starting point arrives on WhatsApp.</span></li><li><b id="doneT"></b><span>Your first post idea. Reply with a photo.</span></li><li><b>When you tap Approve</b><span>Your post goes live on Google, and we send you the link.</span></li></ul>
+    <div class="note" id="doneMg" hidden><b>One step is waiting: manager access.</b> We can't post for you until it's done.</div>
+    <div class="sp"></div>
+    <div class="foot"><button class="btn btn-p" type="button" id="doneMgBtn" hidden>Finish manager access</button><a class="btn btn-p wa" id="doneWa" href="#" data-msg="Hi Vyabix! I've finished my registration." target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg>Open WhatsApp</a></div>
+  </section>
+  </main>
+</div>
+<script src="./flow.js"></script>
+<script src="./sample.js"></script>
+</body>
+</html>
