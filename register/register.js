@@ -33,6 +33,14 @@
         if(d.registration) reg = d.registration;
         return d; }); });
   }
+  // Logging in has its own service. See docs/login.md.
+  function customer(action, body){
+    return fetch('/api/customer/' + action, body ? { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify(body) } : {})
+      .catch(function(){ throw new Error('No internet connection. Please check and try again.'); })
+      .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(d){
+        if(!r.ok) throw Object.assign(new Error(d.error || 'Something went wrong. Please try again.'), { code:d.code });
+        return d; }); }); }
+  function note(msg){ $('pwNote').textContent = msg || '8 characters or more'; $('pwNote').classList.toggle('bad', Boolean(msg)); }
   function alertBox(msg, code){
     $('alert').hidden = !msg; $('alert').textContent = msg || '';
     if(code === 'registered') $('alert').append(el('a', { className:'btn btn-p', href:'/login/', textContent:'Log in' }));
@@ -151,7 +159,10 @@
       $('doneH').textContent = ok ? 'You\'re all set, ' + reg.businessName + '!' : 'Your details are saved';
       $('doneP').textContent = ok ? 'Your registration is complete.' : 'Thank you, ' + reg.ownerName + '.';
       $('doneReport').hidden = !(reg.score && reg.score.score !== null);
-      $('doneGoogle').hidden = ok; $('doneConnect').hidden = ok || !can; $('doneNew').hidden = !ok; $('doneWa').className = 'btn wa ' + (ok || !can ? 'btn-p' : 'btn-s');
+      $('doneGoogle').hidden = ok; $('doneConnect').hidden = ok || !can; $('doneNew').hidden = !ok;
+      var waClass = function(main){ $('doneWa').className = 'btn wa ' + (main ? 'btn-p' : 'btn-s'); }, main = ok || !can, who = reg;
+      waClass(main); $('pwForm').hidden = true; $('pwDone').hidden = true;
+      customer('start').then(function(d){ if(d.needsPassword && cur === 'done' && reg === who){ $('pwUser').value = who.phone; $('pw').value = ''; note(''); $('pwForm').hidden = false; waClass(false); } }).catch(function(){});
       $('doneGoogleT').textContent = can ? 'We need this before we can post for you.' : 'We\'ll message you on WhatsApp when you can connect.';
     }
   };
@@ -171,6 +182,12 @@
     var items = all('.itemrow').map(function(r){ var i = all('input', r); return { name:i[0].value, price:i[1].value }; });
     return api('save', { step:'details', data:{ items:items, language:picked('lang'), website:$('web').value } }).then(after('team')); });
   onSubmit('teamForm', function(){ return api('save', { step:'team', data:{ approver:$('ta').value, ideaTime:picked('time') } }).then(function(){ show('study'); }); });
+  $('pwShow').addEventListener('click', function(){ var hide = $('pw').type === 'text'; $('pw').type = hide ? 'password' : 'text'; this.textContent = hide ? 'Show' : 'Hide'; });
+  $('pwForm').addEventListener('submit', function(e){
+    e.preventDefault(); var btn = this.querySelector('.btn-p'); note(''); busy(btn, true);
+    customer('first-password', { password:$('pw').value }).then(function(){ $('pw').value = ''; $('pwForm').hidden = true; $('pwDone').hidden = false; })
+      .catch(function(err){ if(err.code === 'exists'){ $('pwForm').hidden = true; alertBox(err.message, 'registered'); } else note(err.message); })
+      .then(function(){ busy(btn, false); }); });
   $('toDone').addEventListener('click', after('done')); $('doneReport').addEventListener('click', function(){ show('baseline'); });
   $('doneConnect').addEventListener('click', after('google'));
   $('retry').addEventListener('click', start);
