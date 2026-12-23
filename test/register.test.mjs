@@ -80,7 +80,9 @@ test('no invite, or a wrong one, cannot register but can join the waiting list',
   const b = browser();
   assert.equal((await b.reg('start', { ...who(), invite: 'nope' })).status, 400);
   assert.equal((await b.reg('state')).body.invited, false);
-  assert.equal((await b.reg('waitlist', { name: 'Ravi', phone: '9843011111' })).status, 200);
+  const noShop = await b.reg('waitlist', { name: 'Ravi', phone: '9843011111', business: ' ' });
+  assert.equal(noShop.status, 400); assert.match(noShop.body.error, /business name/);
+  assert.equal((await b.reg('waitlist', { name: 'Ravi', phone: '9843011111', business: 'Ravi Stores' })).status, 200);
 });
 
 test('Google sign-in waits until the Gmail is on the test user list', async () => {

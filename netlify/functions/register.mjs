@@ -2,7 +2,7 @@
 import { exchangeCode, googleReady, listBusinesses, signInUrl } from '../lib/google.mjs';
 import { exchangeMetaCode, metaReady, metaSignInUrl } from '../lib/meta.mjs';
 import { runCheck } from '../lib/check.mjs';
-import { CONSENTS, InputError, basics, connectExpiry, finishStep, googleStatus, ownerView, phone, saves } from '../lib/registration.mjs';
+import { CONSENTS, InputError, basics, connectExpiry, finishStep, googleStatus, ownerView, saves, waiting } from '../lib/registration.mjs';
 import { cookie, newId, readCookie, safeEqual, sign, verify } from '../lib/security.mjs';
 import { db } from '../lib/store.mjs';
 
@@ -108,9 +108,8 @@ const posts = {
   },
 
   async waitlist({ body, store }) {
-    const name = String(body.name || '').trim().slice(0, 80);
-    if (!name) throw new InputError('Please enter your name.');
-    await store.addWaitlist({ name, phone: phone(body.phone), business: String(body.business || '').trim().slice(0, 120), at: new Date().toISOString() });
+    const entry = waiting(body);
+    await store.addWaitlist({ ...entry, at: new Date().toISOString() });
     return json({ ok: true });
   },
 
