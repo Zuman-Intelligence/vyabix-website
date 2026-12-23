@@ -34,7 +34,7 @@ class RegisteredError extends Error {}
 const gets = {
   async state({ url, store, reg }) {
     return json({
-      invited: Boolean(reg) || invited(url.searchParams.get('invite')),
+      invited: invited(url.searchParams.get('invite')) || invited(reg?.invite),
       consents: CONSENTS.items,
       googleReady: googleReady(), metaReady: metaReady(),
       registration: reg ? ownerView(reg, await store.testers()) : null,
@@ -45,7 +45,7 @@ const gets = {
   async open({ url, store }) {
     const id = verify('link', url.searchParams.get('t'))?.id;
     if (!id || !(await store.get(id))) return goTo('/register/?problem=link');
-    return goTo('/register/', { 'set-cookie': session(id) });
+    return goTo('/register/?at=mine', { 'set-cookie': session(id) });
   },
 
   async 'google-start'({ url, reg, store }) {
@@ -107,12 +107,14 @@ const gets = {
 const LOGO_TYPES = { 'image/png': [0x89, 0x50, 0x4e, 0x47], 'image/jpeg': [0xff, 0xd8, 0xff] };
 
 const posts = {
-  async start({ body, store }) {
-    if (!invited(body.invite)) throw new InputError('This link needs a valid invite. Please ask us for a new one.');
+  async start({ body, reg, store }) {
+    // A browser that finished one registration can start another without the invite link.
+    const invite = invited(body.invite) ? body.invite : reg?.invite;
+    if (!invited(invite)) throw new InputError('This link needs a valid invite. Please ask us for a new one.');
     const details = basics(body);
     await refuseTaken(store, details.phone);
-    const reg = await store.create({ ...details, invite: String(body.invite), done: [] });
-    return json({ registration: ownerView(reg, await store.testers()) }, 200, { 'set-cookie': session(reg.id) });
+    const made = await store.create({ ...details, invite: String(invite), done: [] });
+    return json({ registration: ownerView(made, await store.testers()) }, 200, { 'set-cookie': session(made.id) });
   },
 
   async waitlist({ body, store }) {

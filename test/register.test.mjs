@@ -125,7 +125,7 @@ test('a personal link opens the registration on another phone', async () => {
   const phone = (await b.reg('state')).body.registration.phone;
   const link = (await t.team('list')).body.registrations.find((r) => r.phone === phone).link;
   const other = browser();
-  assert.equal((await other.reg(link.split('/api/register/')[1])).to, '/register/');
+  assert.equal((await other.reg(link.split('/api/register/')[1])).to, '/register/?at=mine');
   assert.equal((await other.reg('state')).body.registration.phone, phone);
   assert.match((await other.reg('open?t=abc.def')).to, /problem=link/);
 });
@@ -177,6 +177,16 @@ test('a number that is already registered is sent to log in', async () => {
   const other = await signedUp();
   assert.equal((await other.reg('save', { step: 'basics', data: mine })).status, 409, 'cannot switch to a taken number');
   assert.equal((await first.reg('save', { step: 'basics', data: { ...mine, area: 'Tiruppur' } })).status, 200, 'the owner can still edit');
+});
+
+test('a browser with a registration can start another one, with its own invite', async () => {
+  const b = await signedUp();
+  const { invite, ...next } = who();
+  const old = (await b.reg('state')).body.registration.phone;
+  const r = await b.reg('start', next);
+  assert.equal(r.status, 200);
+  assert.notEqual(r.body.registration.phone, old);
+  assert.equal((await browser().reg('start', next)).status, 400, 'a new browser still needs the invite');
 });
 
 test('test deploys do not share data with the live site', async () => {
