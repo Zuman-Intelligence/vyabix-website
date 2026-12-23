@@ -1,2 +1,4 @@
 /onboarding    /register/  301
 /onboarding/*  /register/  301
+# Works once customer.vyabix.ai is added to this site in Netlify: its front page goes to the login.
+https://customer.vyabix.ai/  /login/  302!

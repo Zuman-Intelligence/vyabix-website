@@ -129,18 +129,24 @@ const METRICS = {
   calls: ['CALL_CLICKS'], directions: ['BUSINESS_DIRECTION_REQUESTS'], websiteClicks: ['WEBSITE_CLICKS'],
 };
 
-async function last30Days(token, location) {
+const GOOGLE_LAG = 6;
+
+async function dailyMetrics(token, location, back) {
   const q = new URLSearchParams();
   Object.values(METRICS).flat().forEach((m) => q.append('dailyMetrics', m));
   const day = (back) => new Date(Date.now() - back * 864e5);
-  for (const [name, d] of [['start_date', day(30)], ['end_date', day(1)]]) {
+  for (const [name, d] of [['start_date', day(back)], ['end_date', day(1)]]) {
     q.set(`dailyRange.${name}.year`, d.getUTCFullYear());
     q.set(`dailyRange.${name}.month`, d.getUTCMonth() + 1);
     q.set(`dailyRange.${name}.day`, d.getUTCDate());
   }
   const body = await get(`https://businessprofileperformance.googleapis.com/v1/${location}:fetchMultiDailyMetricsTimeSeries?${q}`, token);
+  return body.multiDailyMetricTimeSeries || [];
+}
+
+async function last30Days(token, location) {
   const totals = {};
-  for (const group of body.multiDailyMetricTimeSeries || []) {
+  for (const group of await dailyMetrics(token, location, 30)) {
     for (const s of group.dailyMetricTimeSeries || []) {
       totals[s.dailyMetric] = (s.timeSeries?.datedValues || []).reduce((sum, v) => sum + Number(v.value || 0), 0);
     }
@@ -160,4 +166,37 @@ async function lastMonthSearches(token, location) {
   const list = await pages(`https://businessprofileperformance.googleapis.com/v1/${location}/searchkeywords/impressions/monthly?${q}`, token, 'searchKeywordsCounts', 3);
   return list.map((k) => ({ word: k.searchKeyword, exact: k.insightsValue?.value !== undefined, people: Number(k.insightsValue?.value ?? k.insightsValue?.threshold ?? 0) }))
     .filter((k) => k.word && k.people).sort((a, b) => b.exact - a.exact || b.people - a.people);
+}
+
+/**
+ * Day-by-day figures for the dashboard: { views: { '2026-12-01': 12, … }, calls: … } and the last day Google has figures for.
+ * Google is a few days behind, and leaves a day it doesn't have yet empty, just like a day with nothing on it.
+ * So up to six empty days at the end are taken as "not in yet".
+ */
+export async function readDaily(token, location, days) {
+  const byDay = Object.fromEntries(Object.keys(METRICS).map((k) => [k, {}]));
+  let to = '';
+  for (const group of await dailyMetrics(token, location, days + GOOGLE_LAG)) {
+    for (const s of group.dailyMetricTimeSeries || []) {
+      const key = Object.keys(METRICS).find((k) => METRICS[k].includes(s.dailyMetric));
+      for (const { date: d, value } of s.timeSeries?.datedValues || []) {
+        if (!d || !key) continue;
+        const day = [d.year, String(d.month).padStart(2, '0'), String(d.day).padStart(2, '0')].join('-');
+        byDay[key][day] = (byDay[key][day] || 0) + Number(value || 0);
+        if (Number(value) && day > to) to = day;
+      }
+    }
+  }
+  const earliest = new Date(Date.now() - GOOGLE_LAG * 864e5).toISOString().slice(0, 10);
+  return { byDay, to: to > earliest ? to : earliest };
+}
+
+/** Posts and reviews, newest first as Google gives them. `more` says that older ones were left out. */
+export async function readPosts(token, { account, location }) {
+  const r = await get(`https://mybusiness.googleapis.com/v4/${account}/${location}/localPosts?pageSize=100`, token);
+  return { posts: r.localPosts || [], more: Boolean(r.nextPageToken) };
+}
+export async function readReviewList(token, { account, location }) {
+  const r = await readReviews(token, `https://mybusiness.googleapis.com/v4/${account}/${location}`, location);
+  return { reviews: r.reviews || [], total: r.totalReviewCount || 0, average: r.averageRating || null, more: (r.totalReviewCount || 0) > (r.reviews || []).length };
 }

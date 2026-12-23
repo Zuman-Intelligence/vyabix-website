@@ -2,6 +2,7 @@
 import { runCheck } from '../lib/check.mjs';
 import { googleTesting } from '../lib/google.mjs';
 import { InputError, STEPS, email, googleStatus } from '../lib/registration.mjs';
+import { waitingCodes } from '../lib/login.mjs';
 import { cookie, readCookie, safeEqual, sign, verify } from '../lib/security.mjs';
 import { db } from '../lib/store.mjs';
 
@@ -37,10 +38,10 @@ function row(r, testers, origin) {
 
 const actions = {
   async 'GET list'({ store, url }) {
-    const [regs, testers, waitlist] = await Promise.all([store.registrations(), store.testers(), store.waitlist()]);
+    const [regs, testers, waitlist, codes] = await Promise.all([store.registrations(), store.testers(), store.waitlist(), waitingCodes(store)]);
     regs.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     waitlist.sort((a, b) => b.at.localeCompare(a.at));
-    return json({ testing: googleTesting(), testers, waitlist, registrations: regs.map((r) => row(r, testers, url.origin)) });
+    return json({ testing: googleTesting(), testers, waitlist, codes, registrations: regs.map((r) => row(r, testers, url.origin)) });
   },
   async 'GET logo'({ store, url }) {
     const hit = await store.getLogo(url.searchParams.get('id'));

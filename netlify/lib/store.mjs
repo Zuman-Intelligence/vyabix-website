@@ -37,6 +37,23 @@ export function db(context) {
     get: (id) => s.get(`reg/${id}`, { type: 'json' }),
     update,
     registrations: () => all('reg/'),
+    // Reads every registration. Fine for hundreds; add a phone index before thousands.
+    byPhone: async (phone) => (await all('reg/')).filter((r) => r.phone === phone),
+
+    // Login records, one per phone number: `code` holds the one-time code, `password` the scrambled password.
+    // `change` gets the current record or null and returns the new one.
+    async changeLogin(kind, phone, change) {
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const hit = await s.getWithMetadata(`${kind}/${phone}`, { type: 'json' });
+        const next = { ...change(hit ? structuredClone(hit.data) : null), phone, at: Date.now() };
+        const { modified } = await s.setJSON(`${kind}/${phone}`, next, hit ? { onlyIfMatch: hit.etag } : { onlyIfNew: true });
+        if (modified) return next;
+      }
+      throw new Error('Could not save the login: too many changes at once');
+    },
+    getLogin: (kind, phone) => s.get(`${kind}/${phone}`, { type: 'json' }),
+    logins: (kind) => all(`${kind}/`),
+    dropLogin: (kind, phone) => s.delete(`${kind}/${phone}`),
 
     // Access tokens are encrypted and kept apart from the registration record.
     putToken: (id, kind, value) => s.set(`token/${kind}/${id}`, encrypt(value)),
