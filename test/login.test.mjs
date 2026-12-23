@@ -109,8 +109,11 @@ test('without WhatsApp, staging shows codes on the team page and live only takes
   assert.equal(world.sent.length, 0);
   assert.equal((await b.team('list')).status, 401);
   await b.team('login', { key: 'local-team-key' });
-  const shown = (await b.team('list')).body.codes.find((c) => c.phone === phone);
+  const shown = (await b.team('codes')).body.codes.find((c) => c.phone === phone);
   assert.equal((await b.me('verify', { phone, code: shown.code })).status, 200);
+  await b.me('code', { phone: '9000033333' });
+  assert.deepEqual((await b.team('codes')).body.codes.map((c) => [c.phone, c.code]), [['9000033333', '']], 'a used code is gone, and an unknown number is pointed out');
+  assert.equal((await browser(STAGING).team('codes')).status, 401);
   const live = await registered();
   assert.equal((await live.b.me('start')).body.delivery, 'off');
   assert.equal((await live.b.me('code', { phone: live.phone })).status, 503);

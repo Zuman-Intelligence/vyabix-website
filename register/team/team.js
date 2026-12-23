@@ -35,12 +35,17 @@
     var need = rs.filter(function(r){ return r.google === 'waiting'; }).map(function(r){ return r.gmail; });
     $('missing').textContent = need.length ? 'Waiting for you to add: ' + need.join(', ') : '';
     $('list').replaceChildren.apply($('list'), rs.map(card));
-    $('codes').hidden = !data.codes.length;
-    $('cl').replaceChildren.apply($('cl'), data.codes.map(function(c){ return el('p', {}, [el('b', { textContent:c.code }), ' for +91 ' + c.phone]); }));
     $('wait').hidden = !data.waitlist.length;
     $('wl').replaceChildren.apply($('wl'), data.waitlist.map(function(w){ return el('p', { textContent:[w.name, '+91 ' + w.phone, w.business, day(w.at)].filter(Boolean).join(' · ') }); }));
   }
-  function load(){ return api('list').then(function(d){ data = d; $('login').hidden = true; $('app').hidden = false; render(); }, function(e){ if(e.status === 401){ $('login').hidden = false; $('app').hidden = true; } else msg(e.message); }); }
+  function codes(){
+    if($('app').hidden || document.hidden) return Promise.resolve();
+    return api('codes').then(function(d){
+      $('codes').hidden = !d.here;
+      $('cl').replaceChildren.apply($('cl'), d.codes.length ? d.codes.map(function(c){ return el('p', {}, c.code ? [el('b', { textContent:c.code }), ' for +91 ' + c.phone] : ['+91 ' + c.phone + ' asked for a code, but no registration here has that number.']); }) : [el('p', { textContent:'No code is waiting.' })]);
+    }, function(){}); }
+  setInterval(codes, 5000); document.addEventListener('visibilitychange', codes);
+  function load(){ return api('list').then(function(d){ data = d; $('login').hidden = true; $('app').hidden = false; render(); return codes(); }, function(e){ if(e.status === 401){ $('login').hidden = false; $('app').hidden = true; } else msg(e.message); }); }
 
   $('login').addEventListener('submit', function(e){ e.preventDefault(); msg(''); api('login', { key:$('key').value }).then(function(){ $('key').value = ''; return load(); }).then(function(){ msg(''); }).catch(function(x){ msg(x.message); }); });
   $('reload').addEventListener('click', function(){ msg(''); load(); });
