@@ -2,7 +2,7 @@
 import { runCheck } from '../lib/check.mjs';
 import { googleTesting } from '../lib/google.mjs';
 import { InputError, STEPS, email, googleStatus } from '../lib/registration.mjs';
-import { waitingCodes } from '../lib/login.mjs';
+import { delivery, waitingCodes } from '../lib/login.mjs';
 import { cookie, readCookie, safeEqual, sign, verify } from '../lib/security.mjs';
 import { db } from '../lib/store.mjs';
 
@@ -38,10 +38,14 @@ function row(r, testers, origin) {
 
 const actions = {
   async 'GET list'({ store, url }) {
-    const [regs, testers, waitlist, codes] = await Promise.all([store.registrations(), store.testers(), store.waitlist(), waitingCodes(store)]);
+    const [regs, testers, waitlist] = await Promise.all([store.registrations(), store.testers(), store.waitlist()]);
     regs.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     waitlist.sort((a, b) => b.at.localeCompare(a.at));
-    return json({ testing: googleTesting(), testers, waitlist, codes, registrations: regs.map((r) => row(r, testers, url.origin)) });
+    return json({ testing: googleTesting(), testers, waitlist, registrations: regs.map((r) => row(r, testers, url.origin)) });
+  },
+  // The page asks again every few seconds, so a new code shows up by itself.
+  async 'GET codes'({ store, context }) {
+    return json({ here: delivery(context) === 'team', codes: await waitingCodes(store) });
   },
   async 'GET logo'({ store, url }) {
     const hit = await store.getLogo(url.searchParams.get('id'));
@@ -76,7 +80,7 @@ export default async function handler(req, context) {
     }
     if (!verify('team', readCookie(req, SESSION))) return json({ error: 'Please sign in.' }, 401);
     const run = Object.hasOwn(actions, `${req.method} ${action}`) && actions[`${req.method} ${action}`];
-    return run ? await run({ store: db(context), url, body }) : json({ error: 'Not found' }, 404);
+    return run ? await run({ store: db(context), url, body, context }) : json({ error: 'Not found' }, 404);
   } catch (e) {
     if (e instanceof InputError) return json({ error: e.message }, 400);
     console.error('register-team', action, e);

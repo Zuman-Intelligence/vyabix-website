@@ -27,7 +27,7 @@ export async function requestCode(store, phone, how) {
     const sends = (old?.sends || []).filter((t) => now - t < HOUR);
     if (sends.length && now - Math.max(...sends) < WAIT) throw new InputError('Please wait a minute before asking for another code.');
     if (sends.length >= SENDS_PER_HOUR) throw new InputError('Too many codes for this number. Please try again in an hour.');
-    return { sends: [...sends, now], tries: 0, until: now + VALID, how, code: known ? encrypt(code) : null };
+    return { sends: [...sends, now], tries: 0, until: now + VALID, how, code: known ? encrypt(code) : null, unknown: !known };
   });
   if (known && how === 'whatsapp') await sendCode(phone, code);
 }
@@ -45,10 +45,10 @@ export async function checkCode(store, phone, typed) {
   return right;
 }
 
-/** For the team page: codes that were not sent on WhatsApp and still work. */
+/** For the team page: codes that were not sent on WhatsApp and still work, and numbers that asked but aren't registered. */
 export async function waitingCodes(store) {
-  return (await store.logins('code')).filter((c) => c.code && c.how === 'team' && c.until > Date.now() && c.tries < TRIES)
-    .map((c) => ({ phone: c.phone, code: decrypt(c.code), until: c.until }));
+  return (await store.logins('code')).filter((c) => (c.code || c.unknown) && c.how === 'team' && c.until > Date.now() && c.tries < TRIES)
+    .sort((x, y) => y.until - x.until).map((c) => ({ phone: c.phone, code: c.code ? decrypt(c.code) : '', until: c.until }));
 }
 
 const scramble = async (password, salt) => (await promisify(scrypt)(password, salt, 32)).toString('base64');
