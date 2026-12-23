@@ -25,6 +25,12 @@ const invited = (code) => {
   return Boolean(code) && codes.some((c) => safeEqual(c, code));
 };
 
+/** One registration per WhatsApp number: the owner of a number that is already there logs in instead. */
+async function refuseTaken(store, phone, ownId) {
+  if ((await store.registrations()).some((r) => r.phone === phone && r.id !== ownId)) throw new RegisteredError();
+}
+class RegisteredError extends Error {}
+
 const gets = {
   async state({ url, store, reg }) {
     return json({
@@ -103,12 +109,15 @@ const LOGO_TYPES = { 'image/png': [0x89, 0x50, 0x4e, 0x47], 'image/jpeg': [0xff,
 const posts = {
   async start({ body, store }) {
     if (!invited(body.invite)) throw new InputError('This link needs a valid invite. Please ask us for a new one.');
-    const reg = await store.create({ ...basics(body), invite: String(body.invite), done: [] });
+    const details = basics(body);
+    await refuseTaken(store, details.phone);
+    const reg = await store.create({ ...details, invite: String(body.invite), done: [] });
     return json({ registration: ownerView(reg, await store.testers()) }, 200, { 'set-cookie': session(reg.id) });
   },
 
   async waitlist({ body, store }) {
     const entry = waiting(body);
+    await refuseTaken(store, entry.phone);
     await store.addWaitlist({ ...entry, at: new Date().toISOString() });
     return json({ ok: true });
   },
@@ -117,6 +126,7 @@ const posts = {
     const check = Object.hasOwn(saves, body.step) && saves[body.step];
     if (!check) throw new InputError('Unknown step.');
     const change = check(body.data || {});
+    if (body.step === 'basics') await refuseTaken(store, basics(body.data || {}).phone, reg.id);
     return changed(store, reg, (r) => { change(r); if (body.step !== 'basics') finishStep(r, body.step); });
   },
 
@@ -168,6 +178,7 @@ export default async function handler(req, context) {
     return await posts[action]({ body, store, reg });
   } catch (e) {
     if (e instanceof InputError) return json({ error: e.message }, 400);
+    if (e instanceof RegisteredError) return json({ error: 'This number is already registered. Please log in.', code: 'registered' }, 409);
     console.error('register', action, e);
     return json({ error: 'Something went wrong on our side. Please try again in a minute.' }, 500);
   }

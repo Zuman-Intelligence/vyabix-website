@@ -164,6 +164,21 @@ test('bad answers are explained', async () => {
   assert.equal((await s.reg('logo', { type: 'image/svg+xml', data: 'aaaa' })).status, 400);
 });
 
+test('a number that is already registered is sent to log in', async () => {
+  const mine = who();
+  const first = browser();
+  assert.equal((await first.reg('start', mine)).status, 200);
+  const again = browser();
+  for (const [action, body] of [['start', { ...mine, phone: `+91 ${mine.phone}` }], ['waitlist', { name: 'Priya', phone: mine.phone, business: 'Test Bakery' }]]) {
+    const r = await again.reg(action, body);
+    assert.equal(r.status, 409); assert.equal(r.body.code, 'registered'); assert.match(r.body.error, /already registered/);
+    assert.equal(r.set, null, 'the number alone never opens the registration');
+  }
+  const other = await signedUp();
+  assert.equal((await other.reg('save', { step: 'basics', data: mine })).status, 409, 'cannot switch to a taken number');
+  assert.equal((await first.reg('save', { step: 'basics', data: { ...mine, area: 'Tiruppur' } })).status, 200, 'the owner can still edit');
+});
+
 test('test deploys do not share data with the live site', async () => {
   const live = db({ deploy: { context: 'production' } }), staging = db({ deploy: { context: 'branch-deploy' } });
   const r = await staging.create({ phone: '9' });

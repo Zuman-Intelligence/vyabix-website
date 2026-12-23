@@ -29,13 +29,16 @@
     return fetch('/api/register/' + action, body ? { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify(body) } : {})
       .catch(function(){ throw new Error('No internet connection. Please check and try again.'); })
       .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(d){
-        if(!r.ok) throw new Error(r.status === 429 ? 'Too many tries. Please wait a minute.' : d.error || 'Something went wrong. Please try again.');
+        if(!r.ok) throw Object.assign(new Error(r.status === 429 ? 'Too many tries. Please wait a minute.' : d.error || 'Something went wrong. Please try again.'), { code:d.code });
         if(d.registration) reg = d.registration;
         return d; }); });
   }
-  function alertBox(msg){ $('alert').hidden = !msg; $('alert').textContent = msg || ''; if(msg) window.scrollTo(0,0); }
+  function alertBox(msg, code){
+    $('alert').hidden = !msg; $('alert').textContent = msg || '';
+    if(code === 'registered') $('alert').append(el('a', { className:'btn btn-p', href:'/login/', textContent:'Log in' }));
+    if(msg) window.scrollTo(0,0); }
   function busy(btn, on){ btn.setAttribute('aria-busy', on ? 'true' : 'false'); btn.disabled = on; }
-  function run(btn, work){ alertBox(''); busy(btn, true); return work().catch(function(e){ alertBox(e.message); }).then(function(){ busy(btn, false); }); }
+  function run(btn, work){ alertBox(''); busy(btn, true); return work().catch(function(e){ alertBox(e.message, e.code); }).then(function(){ busy(btn, false); }); }
   function onSubmit(id, work){ $(id).addEventListener('submit', function(e){ e.preventDefault(); run(e.target.querySelector('.foot .btn-p'), work); }); }
   function pretty(p){ return '+91 ' + p.slice(0,5) + ' ' + p.slice(5); }
   function seg(id, options){

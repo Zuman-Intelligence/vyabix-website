@@ -3,7 +3,7 @@
 | Address | What it is |
 |---|---|
 | `/register/?invite=CODE` | Registration for invited friends. Free, no payment step. |
-| `/register/` | Without an invite: a waiting list form. With a registration already open in that browser: continues it. |
+| `/register/` | Without an invite: a waiting list form. With a registration already open in that browser: continues it. A WhatsApp number that is already registered gets a link to `/login/` instead of a second registration. |
 | `/register/team/` | Private list of registrations, scores and personal links. Needs `TEAM_KEY`. |
 | `/register/demo/` | The earlier clickable design with sample data (`?team=1` for the notes). |
 
