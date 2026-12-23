@@ -1,5 +1,5 @@
 // Once a day: removes Google content older than 30 days, as Google's Business Profile API policy requires.
-// Netlify runs scheduled functions only for the live site.
+// Also removes used-up login codes and old counts of wrong passwords. Netlify runs scheduled functions only for the live site.
 import { dropOldGoogle } from '../lib/registration.mjs';
 import { db } from '../lib/store.mjs';
 
@@ -15,6 +15,10 @@ export async function tidy(store, now = Date.now()) {
     if (!dropOldGoogle(structuredClone(reg), now)) continue;
     await store.update(reg.id, (r) => { dropOldGoogle(r, now); });
     changed++;
+  }
+  for (const kind of ['code', 'password']) {
+    // A password record without a password only counts wrong tries.
+    for (const l of await store.logins(kind)) if (!l.hash && now - l.at > 864e5) await store.dropLogin(kind, l.phone);
   }
   return changed;
 }

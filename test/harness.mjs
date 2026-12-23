@@ -31,7 +31,7 @@ export const world = {};
 export function resetWorld() {
   Object.assign(world, {
     email: 'shop@gmail.com', scope: 'openid https://www.googleapis.com/auth/business.manage', refreshFails: false, reviewsFail: false, v4Off: false,
-    locations: [bakery, { ...bakery, name: 'locations/12', title: 'Test Bakery Express', metadata: {} }], calls: [],
+    locations: [bakery, { ...bakery, name: 'locations/12', title: 'Test Bakery Express', metadata: {} }], calls: [], sent: [], posts: null, reachFails: false,
   });
 }
 resetWorld();
@@ -48,6 +48,16 @@ function reply(url, body) {
     if (p.endsWith('/searchkeywords/impressions/monthly')) {
       return [200, { searchKeywordsCounts: [{ searchKeyword: 'eggless cake', insightsValue: { threshold: '15' } }, { searchKeyword: 'bakery near me', insightsValue: { value: '310' } }, { searchKeyword: 'birthday cakes rs puram', insightsValue: { value: '120' } }] }];
     }
+    const day = (end) => Date.UTC(...['year', 'month', 'day'].map((k) => u.searchParams.get(`dailyRange.${end}.${k}`) - (k === 'month')));
+    const span = (day('end_date') - day('start_date')) / 864e5 + 1;
+    // The dashboard asks for longer ranges and needs dates. Google has nothing yet for the last two days.
+    if (span !== 30) {
+      const datedValues = Array.from({ length: span }, (_, i) => {
+        const d = new Date(day('start_date') + i * 864e5);
+        return { date: { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate() }, ...(i < span - 2 ? { value: '3' } : {}) };
+      });
+      return [200, { multiDailyMetricTimeSeries: [{ dailyMetricTimeSeries: u.searchParams.getAll('dailyMetrics').map((m) => ({ dailyMetric: m, timeSeries: { datedValues } })) }] }];
+    }
     return [200, { multiDailyMetricTimeSeries: [{ dailyMetricTimeSeries: u.searchParams.getAll('dailyMetrics').map((m) => ({ dailyMetric: m, timeSeries: { datedValues: [{ value: '10' }, {}, { value: '5' }] } })) }] }];
   }
   if (u.host === 'mybusiness.googleapis.com' && world.v4Off) return [403, { error: { status: 'PERMISSION_DENIED', message: 'v4 is not enabled' } }];
@@ -59,10 +69,16 @@ function reply(url, body) {
     if (world.reviewsFail) return [403, { error: { status: 'PERMISSION_DENIED', message: 'API not enabled' } }];
     return [200, { averageRating: 4.6, totalReviewCount: 212, reviews: [{ starRating: 'FIVE', createTime: ago(3), reviewReply: {} }, { starRating: 'TWO', createTime: ago(9) }] }];
   }
-  if (p.endsWith('/media')) return [200, { totalMediaItemCount: 38, mediaItems: [{ mediaFormat: 'PHOTO', createTime: ago(20) }] }];
-  if (p.endsWith('/localPosts')) return [200, {}];
+  if (p.endsWith('/media') && u.host !== 'graph.facebook.com') return [200, { totalMediaItemCount: 38, mediaItems: [{ mediaFormat: 'PHOTO', createTime: ago(20) }] }];
+  if (p.endsWith('/localPosts')) return [200, world.posts ? { localPosts: world.posts } : {}];
   if (p.endsWith('/oauth/access_token')) return [200, { access_token: 'meta-secret' }];
   if (p.endsWith('/me/accounts')) return [200, { data: [{ id: '7', name: 'Test Page', access_token: 'page-secret', instagram_business_account: { id: '8', username: 'testbakery', followers_count: 820 } }] }];
+  if (p.endsWith('/messages')) { world.sent.push({ to: JSON.parse(body).to, code: JSON.parse(body).template.components[0].parameters[0].text }); return [200, {}]; }
+  if (p.endsWith('/8/insights')) return world.reachFails ? [400, { error: { message: 'no' } }] : [200, { data: [{ name: 'reach', values: [{ value: 40, end_time: ago(1) }] }] }];
+  if (p.endsWith('/8/media')) return [200, { data: [{ id: 'm1', caption: 'New cake', timestamp: ago(2), like_count: 12, comments_count: 3, permalink: 'https://www.instagram.com/p/x/' }] }];
+  if (p.endsWith('/8')) return [200, { username: 'testbakery', followers_count: 830 }];
+  if (p.endsWith('/7/published_posts')) return [200, { data: [{ message: 'Open today', created_time: ago(1), permalink_url: 'https://www.facebook.com/x' }] }];
+  if (p.endsWith('/7')) return [200, { name: 'Test Page', followers_count: 410 }];
   return [404, { error: { message: `No stand-in for ${url}` } }];
 }
 

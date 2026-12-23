@@ -29,6 +29,7 @@ input,textarea{font:inherit;width:100%;padding:10px 12px;border:1px solid #cbc3d
 <div id="app" hidden style="display:grid;gap:20px">
   <div class="bar"><p id="count"></p><div><button id="reload" type="button">Refresh list</button> <button id="csv" type="button">Download CSV</button></div></div>
   <form id="testers" class="card"><h2>Gmail IDs added in Google</h2><p>While the Google app is in Testing, first add the Gmail under Test users in Google Cloud, then add it here. A friend can press "Continue with Google" only after both. One per line, 100 at most.</p><p id="missing"></p><textarea id="tl" rows="5" aria-label="Gmail IDs"></textarea><div><button class="p">Save list</button></div></form>
+  <div id="codes" class="card" hidden><h2>Login codes</h2><p>WhatsApp codes aren't switched on yet, so codes for this test site show here. Each works for 10 minutes. Press Refresh list after asking for one.</p><div id="cl"></div></div>
   <div id="list" style="display:grid;gap:12px"></div>
   <div id="wait" class="card" hidden><h2>Waiting list</h2><div id="wl"></div></div>
 </div>

@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Log in | Vyabix</title>
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0f0a14">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif&family=Sora:wght@700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/login/login.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<symbol id="mark-inv" viewBox="0 0 64 64"><path d="M32 4C16.5 4 5 15 5 29.5c0 6.3 2.3 12 6.2 16.4L8 59l13.6-5.2c3.2 1.2 6.7 1.9 10.4 1.9 15.5 0 27-11 27-26.2S47.5 4 32 4z" fill="#fff"/><path d="M20 23 L30.5 40 L41.6 20.8" fill="none" stroke="#6a2c91" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><polygon points="47.5,10.5 47,23.2 36.6,17.1" fill="#ffc233"/></symbol>
+<symbol id="spark" viewBox="0 0 24 24"><path d="M12 0C13 7.5 16.5 11 24 12 16.5 13 13 16.5 12 24 11 16.5 7.5 13 0 12 7.5 11 11 7.5 12 0Z"/></symbol>
+<symbol id="i-ig" viewBox="0 0 24 24"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0 8.2a3.2 3.2 0 1 1 0-6.4 3.2 3.2 0 0 1 0 6.4zM17.3 5.5a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4zM21.9 7.9c-.1-1.6-.4-3-1.6-4.2S17.7 2.2 16.1 2.1C14.5 2 9.5 2 7.9 2.1 6.3 2.2 4.9 2.5 3.7 3.7S2.2 6.3 2.1 7.9C2 9.5 2 14.5 2.1 16.1c.1 1.6.4 3 1.6 4.2s2.6 1.5 4.2 1.6c1.6.1 6.6.1 8.2 0 1.6-.1 3-.4 4.2-1.6s1.5-2.6 1.6-4.2c.1-1.6.1-6.6 0-8.2zm-2.1 9.9a3.3 3.3 0 0 1-1.9 1.9c-1.3.5-4.4.4-5.9.4s-4.6.1-5.9-.4a3.3 3.3 0 0 1-1.9-1.9c-.5-1.3-.4-4.4-.4-5.8s-.1-4.6.4-5.9a3.300 3.300 0 0 1 1.9-1.9C7.4 3.7 10.5 3.8 12 3.8s4.6-.1 5.9.4a3.3 3.3 0 0 1 1.9 1.9c.5 1.3.4 4.4.4 5.9s.1 4.5-.4 5.8z"/></symbol>
+<symbol id="i-fb" viewBox="0 0 24 24"><path d="M24 12a12 12 0 1 0-13.9 11.9v-8.4h-3V12h3V9.4c0-3 1.8-4.7 4.5-4.7 1.3 0 2.7.2 2.7.2v2.9h-1.5c-1.5 0-2 .9-2 1.9V12h3.3l-.5 3.5h-2.8v8.4A12 12 0 0 0 24 12z"/></symbol>
+<symbol id="i-wa" viewBox="0 0 24 24"><path d="M17.5 14.4c-.3-.1-1.8-.9-2-1-.3-.1-.5-.1-.7.1-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.1-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.4-.5c.2-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5.1 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.8-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.1-.3-.2-.6-.3zM12 21.8c-1.8 0-3.5-.5-5-1.4l-.4-.2-3.7 1 1-3.6-.2-.4A9.8 9.8 0 1 1 12 21.8zM20.5 3.5A11.8 11.8 0 0 0 1.9 17.7L.2 24l6.4-1.7A11.800 11.800 0 0 0 24 12c0-3.2-1.2-6.2-3.5-8.5z"/></symbol>
+<symbol id="chev" viewBox="0 0 20 20"><path d="M12.5 4.5 7 10l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+<symbol id="g-color" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></symbol>
+</svg>
+
+<header class="top"><div class="in">
+  <a class="brand" id="home" href="/"><svg class="mark"><use href="#mark-inv"/></svg><span class="wm">vyab<span class="si">ı<svg viewBox="0 0 24 24"><use href="#spark"/></svg></span>x</span></a>
+  <a class="help wa" href="#" data-msg="Hi Vyabix, I need help with logging in." target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg>Help</a>
+  <button class="help" id="logout" type="button" hidden>Log out</button>
+</div></header>
+
+<main>
+  <div class="sample" id="sample" hidden>Sample numbers, not a real business. <a href="/login/">Go to the real login</a></div>
+  <div class="alert" id="alert" role="alert" hidden></div>
+
+  <section class="view narrow on" data-view="loading"><p class="lead center">Opening Vyabix…</p></section>
+
+  <section class="view narrow" data-view="login">
+    <div class="head"><h1>Welcome back</h1><p class="lead">Log in to see what Vyabix did for your business.</p></div>
+    <form id="loginForm" class="form" novalidate>
+      <div class="field"><label for="phone">WhatsApp number</label><div class="inp"><span class="pre">+91</span><input id="phone" name="username" inputmode="numeric" autocomplete="username" placeholder="98765 43210"></div></div>
+      <div class="field"><label for="password">Password</label><div class="inp"><input id="password" type="password" autocomplete="current-password"><button class="eye" type="button" data-eye="password">Show</button></div></div>
+      <button class="btn btn-p">Log in</button>
+    </form>
+    <div class="offer" id="offer" hidden><b>Forgot your password?</b><span>We can send a one-time code to your WhatsApp instead.</span><button class="btn btn-s" type="button" data-code><svg><use href="#i-wa"/></svg>Send me a code</button></div>
+    <button class="link" type="button" id="codeLink" data-code>First time here, or forgot your password? Get a code</button>
+    <p class="fine" id="noCode" hidden>First time here, or forgot your password? <a class="wa" href="#" data-msg="Hi Vyabix, I need help with logging in." target="_blank" rel="noopener">Message us on WhatsApp</a> and we'll help you in.</p>
+    <p class="fine">New to Vyabix? <a href="/register/" id="toRegister">Register your business</a></p>
+  </section>
+
+  <section class="view narrow" data-view="code">
+    <button class="back" type="button" data-go="login"><svg><use href="#chev"/></svg>Back</button>
+    <div class="head"><h1>Enter your code</h1><p class="lead" id="codeLead"></p></div>
+    <form id="codeForm" class="form" novalidate>
+      <div class="field"><label for="code">6-digit code</label><div class="inp"><input id="code" class="digits" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="······"></div></div>
+      <button class="btn btn-p">Continue</button>
+    </form>
+    <button class="link" type="button" id="again">Send a new code</button>
+    <p class="fine">No code after a minute? Check that this is the number you registered with.</p>
+  </section>
+
+  <section class="view narrow" data-view="setpass">
+    <div class="head"><h1 id="setH"></h1><p class="lead">Next time, log in with your WhatsApp number and this password.</p></div>
+    <form id="setForm" class="form" novalidate>
+      <input type="text" id="setUser" autocomplete="username" hidden>
+      <div class="field"><label for="newpass">New password</label><div class="inp"><input id="newpass" type="password" autocomplete="new-password" aria-describedby="nph"><button class="eye" type="button" data-eye="newpass">Show</button></div><span class="hint" id="nph">8 characters or more</span></div>
+      <button class="btn btn-p">Save password</button>
+    </form>
+    <button class="link" type="button" id="skip">Not now, open my dashboard</button>
+  </section>
+
+  <section class="view" data-view="dash">
+    <div class="dhead">
+      <div class="head"><h1 id="bizName"></h1><p class="lead" id="bizLead"></p></div>
+      <div class="controls">
+        <select id="biz" aria-label="Business" hidden></select>
+        <div class="seg" id="period" role="group" aria-label="Period"><button type="button" data-days="7">7 days</button><button type="button" data-days="28">4 weeks</button><button type="button" data-days="84">12 weeks</button></div>
+      </div>
+    </div>
+    <div class="finish" id="finish" hidden><div><b>Finish your registration</b><span>A few steps are left before Vyabix can start posting for you.</span></div><a class="btn btn-p" href="#">Continue</a></div>
+    <div class="apps" id="apps"></div>
+    <p class="fine left" id="stamp"></p>
+  </section>
+
+  <section class="view" data-view="metric">
+    <button class="back" type="button" id="toDash"><svg><use href="#chev"/></svg>Dashboard</button>
+    <div class="dhead"><div class="head"><p class="kick" id="mApp"></p><h1 id="mName"></h1></div>
+      <div class="seg" id="period2" role="group" aria-label="Period"><button type="button" data-days="7">7 days</button><button type="button" data-days="28">4 weeks</button><button type="button" data-days="84">12 weeks</button></div></div>
+    <div class="mgrid">
+      <div class="card"><div class="big"><b id="mValue"></b><span id="mDelta"></span></div><div id="chart"></div><p class="hint" id="mNote"></p></div>
+      <div class="card"><h2>What happened</h2><ul class="ins" id="ins"></ul></div>
+      <div class="card" id="postsCard" hidden><h2>Posts in this period</h2><ul class="posts" id="posts"></ul></div>
+      <details class="card" id="tableCard"><summary id="tableSum"></summary><table><thead><tr><th id="tDay"></th><th id="tNum"></th></tr></thead><tbody id="rows"></tbody></table></details>
+    </div>
+  </section>
+</main>
+<div class="tip" id="tip" hidden></div>
+<script type="module" src="/login/login.js"></script>
+</body></html>

@@ -35,6 +35,8 @@
     var need = rs.filter(function(r){ return r.google === 'waiting'; }).map(function(r){ return r.gmail; });
     $('missing').textContent = need.length ? 'Waiting for you to add: ' + need.join(', ') : '';
     $('list').replaceChildren.apply($('list'), rs.map(card));
+    $('codes').hidden = !data.codes.length;
+    $('cl').replaceChildren.apply($('cl'), data.codes.map(function(c){ return el('p', {}, [el('b', { textContent:c.code }), ' for +91 ' + c.phone]); }));
     $('wait').hidden = !data.waitlist.length;
     $('wl').replaceChildren.apply($('wl'), data.waitlist.map(function(w){ return el('p', { textContent:[w.name, '+91 ' + w.phone, w.business, day(w.at)].filter(Boolean).join(' · ') }); }));
   }

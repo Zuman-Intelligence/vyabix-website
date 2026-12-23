@@ -39,7 +39,9 @@ const gets = {
   async open({ url, store }) {
     const id = verify('link', url.searchParams.get('t'))?.id;
     if (!id || !(await store.get(id))) return goTo('/register/?problem=link');
-    return goTo('/register/', { 'set-cookie': session(id) });
+    // The dashboard sends owners here to connect an app.
+    const at = ['google', 'social'].find((s) => s === url.searchParams.get('at'));
+    return goTo(`/register/${at ? `?at=${at}` : ''}`, { 'set-cookie': session(id) });
   },
 
   async 'google-start'({ url, reg, store }) {
