@@ -207,6 +207,10 @@ h1 em{font-style:normal;color:var(--plum-l)}
 .brand{color:inherit;text-decoration:none}
 .alert{margin:4px 20px 8px;padding:12px 14px;border-radius:14px;background:rgba(255,107,107,.12);border:1px solid rgba(255,107,107,.4);color:#ffd0d0;font-size:14.5px}
 .alert .btn{margin-top:12px}
+.pw{display:grid;gap:12px;padding:16px;border-radius:16px;border:1px solid var(--line2)}
+.pw[hidden]{display:none}
+[data-id="done"] .foot{position:static;background:none}
+#pwNote.bad{color:#ffb3b3}
 .mine{margin:4px 20px 8px;padding:8px 8px 8px 14px;border-radius:14px;border:1px solid var(--line2);color:var(--muted);font-size:14.5px;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .mine[hidden]{display:none}
 .mine span{min-width:0;overflow-wrap:anywhere}
@@ -418,6 +422,13 @@ a.link{display:block;text-align:center}
   <!-- 9 Done -->
   <section class="scr" data-id="done" data-stage="3">
     <div class="hero-ok"><span class="tick"><svg><use href="#tickm"/></svg></span><h1 id="doneH"></h1><p class="lead" style="margin:0" id="doneP"></p></div>
+    <form class="pw" id="pwForm" hidden novalidate>
+      <b>Choose a password</b><span class="hint">Next time, log in with your WhatsApp number and this password.</span>
+      <input type="text" id="pwUser" autocomplete="username" hidden>
+      <div class="field"><label for="pw">Password</label><div class="inp"><input id="pw" type="password" autocomplete="new-password" aria-describedby="pwNote"><button class="link" type="button" id="pwShow">Show</button></div><span class="hint" id="pwNote" role="status"></span></div>
+      <button class="btn btn-p">Save password</button>
+    </form>
+    <div class="pw" id="pwDone" hidden><b>Password saved</b><span class="hint">Log in any time with your WhatsApp number.</span><a class="btn btn-p" href="/login/">Open my dashboard</a></div>
     <div class="next">
       <div class="card" id="doneGoogle" hidden><span class="ni">🔗</span><div><b>One step left: connect Google</b><span id="doneGoogleT"></span></div></div>
       <div class="card"><span class="ni">💬</span><div><b>We'll message you on WhatsApp</b><span>To plan your first posts with you.</span></div></div>
