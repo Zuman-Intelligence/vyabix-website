@@ -61,6 +61,8 @@ export const basics = (d) => ({
   gmail: email(d.gmail),
 });
 
+export const waiting = (d) => ({ name: text(d.name, 80, 'your name'), phone: phone(d.phone), business: text(d.business, 120, 'your business name') });
+
 /** Checks one step's answers and returns the change to make to the registration. */
 export const saves = {
   basics: (d) => { const b = basics(d); return (r) => Object.assign(r, b); },

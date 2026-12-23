@@ -80,7 +80,9 @@ test('no invite, or a wrong one, cannot register but can join the waiting list',
   const b = browser();
   assert.equal((await b.reg('start', { ...who(), invite: 'nope' })).status, 400);
   assert.equal((await b.reg('state')).body.invited, false);
-  assert.equal((await b.reg('waitlist', { name: 'Ravi', phone: '9843011111' })).status, 200);
+  const noShop = await b.reg('waitlist', { name: 'Ravi', phone: '9843011111', business: ' ' });
+  assert.equal(noShop.status, 400); assert.match(noShop.body.error, /business name/);
+  assert.equal((await b.reg('waitlist', { name: 'Ravi', phone: '9843011111', business: 'Ravi Stores' })).status, 200);
 });
 
 test('Google sign-in waits until the Gmail is on the test user list', async () => {
@@ -123,7 +125,7 @@ test('a personal link opens the registration on another phone', async () => {
   const phone = (await b.reg('state')).body.registration.phone;
   const link = (await t.team('list')).body.registrations.find((r) => r.phone === phone).link;
   const other = browser();
-  assert.equal((await other.reg(link.split('/api/register/')[1])).to, '/register/');
+  assert.equal((await other.reg(link.split('/api/register/')[1])).to, '/register/?at=mine');
   assert.equal((await other.reg('state')).body.registration.phone, phone);
   assert.match((await other.reg('open?t=abc.def')).to, /problem=link/);
 });
@@ -160,6 +162,31 @@ test('bad answers are explained', async () => {
   const s = await signedUp();
   assert.equal((await s.reg('logo', { type: 'image/png', data: Buffer.from('<svg>').toString('base64') })).status, 400);
   assert.equal((await s.reg('logo', { type: 'image/svg+xml', data: 'aaaa' })).status, 400);
+});
+
+test('a number that is already registered is sent to log in', async () => {
+  const mine = who();
+  const first = browser();
+  assert.equal((await first.reg('start', mine)).status, 200);
+  const again = browser();
+  for (const [action, body] of [['start', { ...mine, phone: `+91 ${mine.phone}` }], ['waitlist', { name: 'Priya', phone: mine.phone, business: 'Test Bakery' }]]) {
+    const r = await again.reg(action, body);
+    assert.equal(r.status, 409); assert.equal(r.body.code, 'registered'); assert.match(r.body.error, /already registered/);
+    assert.equal(r.set, null, 'the number alone never opens the registration');
+  }
+  const other = await signedUp();
+  assert.equal((await other.reg('save', { step: 'basics', data: mine })).status, 409, 'cannot switch to a taken number');
+  assert.equal((await first.reg('save', { step: 'basics', data: { ...mine, area: 'Tiruppur' } })).status, 200, 'the owner can still edit');
+});
+
+test('a browser with a registration can start another one, with its own invite', async () => {
+  const b = await signedUp();
+  const { invite, ...next } = who();
+  const old = (await b.reg('state')).body.registration.phone;
+  const r = await b.reg('start', next);
+  assert.equal(r.status, 200);
+  assert.notEqual(r.body.registration.phone, old);
+  assert.equal((await browser().reg('start', next)).status, 400, 'a new browser still needs the invite');
 });
 
 test('test deploys do not share data with the live site', async () => {

@@ -517,9 +517,11 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .nav .wm,.nav:not(.scrolled) .wm,.wm{color:#fff}
 .nav .m-inv,.nav.scrolled .m-inv,.nav:not(.scrolled) .m-inv{display:inline}
 .nav .m-std,.nav.scrolled .m-std,.nav:not(.scrolled) .m-std{display:none}
+.nav .wm{white-space:nowrap}
 .by{color:rgba(255,255,255,.55)}
 @media (max-width:900px){.links{display:none}}
 @media (max-width:460px){.nav .btn span.long{display:none}.nav-r{gap:8px}.nav .by{display:none}.nav .btn,.nav .login{padding:9px 14px}}
+@media (max-width:350px){.nav .in{gap:8px;padding-inline:14px}.nav .logo svg.mark{width:28px;height:28px}.nav .logo{gap:6px}.nav .wm{font-size:20px}.nav .btn,.nav .login{padding:8px 11px;font-size:14px}}
 
 /* ---------- hero: full-screen video montage ---------- */
 .hero{position:relative;min-height:max(660px,100vh);min-height:max(660px,100svh);display:grid;grid-template-rows:1fr auto;color:#fff;background:var(--bg);overflow:hidden;isolation:isolate;padding:0}

@@ -46,7 +46,7 @@ export function insights(m, days, postDays = []) {
     return out;
   }
   const best = series.reduce((a, b) => (b[1] > a[1] ? b : a));
-  add(`Best day: ${weekday(best[0])}, ${dayText(best[0])}`, `${num(best[1])} on that day.${postDays.includes(best[0]) ? ' You had a post that day too.' : ''}`);
+  if (best[1] >= 3) add(`Best day: ${weekday(best[0])}, ${dayText(best[0])}`, `${num(best[1])} on that day.${postDays.includes(best[0]) ? ' You had a post that day too.' : ''}`);
   // A weekday pattern needs a few weeks and enough numbers, or it is only chance.
   if (series.length >= 28 && value >= 50) {
     const by = DAYS.map((name) => { const l = series.filter((d) => weekday(d[0]) === name); return { name, avg: sum(l.map((d) => d[1])) / l.length }; }).sort((a, b) => b.avg - a.avg);

@@ -206,6 +206,12 @@ h1 em{font-style:normal;color:var(--plum-l)}
 .opt{font-weight:400;color:var(--dim)}
 .brand{color:inherit;text-decoration:none}
 .alert{margin:4px 20px 8px;padding:12px 14px;border-radius:14px;background:rgba(255,107,107,.12);border:1px solid rgba(255,107,107,.4);color:#ffd0d0;font-size:14.5px}
+.alert .btn{margin-top:12px}
+.mine{margin:4px 20px 8px;padding:8px 8px 8px 14px;border-radius:14px;border:1px solid var(--line2);color:var(--muted);font-size:14.5px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mine[hidden]{display:none}
+.mine span{min-width:0;overflow-wrap:anywhere}
+.mine b{color:var(--fg)}
+.mine .link{flex:none}
 .inp.bad{border-color:var(--bad)}
 .glogo{width:44px;height:44px;border-radius:12px;background:#fff;display:grid;place-items:center;flex:none}.glogo svg{width:24px;height:24px}
 .biz button>span:last-child{min-width:0}
@@ -245,6 +251,7 @@ a.link{display:block;text-align:center}
   </header>
 
   <main>
+  <div class="mine" id="mine" hidden><span><b id="mineName"></b> is already registered here.</span><button class="link" type="button" id="mineOpen">Open it</button></div>
   <div class="alert" id="alert" role="alert" hidden></div>
 
   <section class="scr on" data-id="loading"><p class="lead" style="margin:40px 0;text-align:center">Opening your registration…</p></section>
@@ -263,7 +270,7 @@ a.link{display:block;text-align:center}
     <form id="waitForm" class="form" novalidate>
       <div class="field"><label for="wn">Your name</label><div class="inp"><input id="wn" autocomplete="name"></div></div>
       <div class="field"><label for="wp">WhatsApp number</label><div class="inp"><span class="pre">+91</span><input id="wp" inputmode="numeric" autocomplete="tel-national" placeholder="98765 43210"></div></div>
-      <div class="field"><label for="wb">Business name <span class="opt">(optional)</span></label><div class="inp"><input id="wb" autocomplete="organization"></div></div>
+      <div class="field"><label for="wb">Business name</label><div class="inp"><input id="wb" autocomplete="organization"></div></div>
       <div class="sp"></div>
       <div class="foot"><button class="btn btn-p">Tell me when it's ready</button>
         <p class="fine">Have an invite? Open the link we sent you on WhatsApp.<br>We use your number only for this. See our <a href="/privacy/" target="_blank">Privacy Policy</a>.</p></div>
@@ -417,7 +424,7 @@ a.link{display:block;text-align:center}
       <div class="card"><span class="ni">📷</span><div><b>Keep a few photos ready</b><span>Your products, your shop, your team at work.</span></div></div>
     </div>
     <div class="sp"></div>
-    <div class="foot"><button class="btn btn-p" type="button" id="doneConnect" hidden>Connect Google</button><button class="btn btn-s" type="button" id="doneReport" hidden>See my Google report</button><a class="btn btn-p wa" id="doneWa" href="#" data-msg="Hi Vyabix! I've finished my registration." target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg>Say hi on WhatsApp</a></div>
+    <div class="foot"><button class="btn btn-p" type="button" id="doneConnect" hidden>Connect Google</button><button class="btn btn-s" type="button" id="doneReport" hidden>See my Google report</button><a class="btn btn-p wa" id="doneWa" href="#" data-msg="Hi Vyabix! I've finished my registration." target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg>Say hi on WhatsApp</a><button class="link" type="button" id="doneNew" hidden>Register another business</button></div>
   </section>
   </main>
 </div>

@@ -19,7 +19,7 @@
     meta: 'Facebook didn\'t answer properly. Please try again, or skip this for now.'
   };
   var invite = params.get('invite') || '';
-  var S = null, reg = null, cur = 'loading';
+  var S = null, reg = null, mine = null, cur = 'loading';
 
   all('.wa').forEach(function(a){ a.href = 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(a.dataset.msg); });
 
@@ -29,13 +29,16 @@
     return fetch('/api/register/' + action, body ? { method:'POST', headers:{'content-type':'application/json'}, body: JSON.stringify(body) } : {})
       .catch(function(){ throw new Error('No internet connection. Please check and try again.'); })
       .then(function(r){ return r.json().catch(function(){ return {}; }).then(function(d){
-        if(!r.ok) throw new Error(r.status === 429 ? 'Too many tries. Please wait a minute.' : d.error || 'Something went wrong. Please try again.');
+        if(!r.ok) throw Object.assign(new Error(r.status === 429 ? 'Too many tries. Please wait a minute.' : d.error || 'Something went wrong. Please try again.'), { code:d.code });
         if(d.registration) reg = d.registration;
         return d; }); });
   }
-  function alertBox(msg){ $('alert').hidden = !msg; $('alert').textContent = msg || ''; if(msg) window.scrollTo(0,0); }
+  function alertBox(msg, code){
+    $('alert').hidden = !msg; $('alert').textContent = msg || '';
+    if(code === 'registered') $('alert').append(el('a', { className:'btn btn-p', href:'/login/', textContent:'Log in' }));
+    if(msg) window.scrollTo(0,0); }
   function busy(btn, on){ btn.setAttribute('aria-busy', on ? 'true' : 'false'); btn.disabled = on; }
-  function run(btn, work){ alertBox(''); busy(btn, true); return work().catch(function(e){ alertBox(e.message); }).then(function(){ busy(btn, false); }); }
+  function run(btn, work){ alertBox(''); busy(btn, true); return work().catch(function(e){ alertBox(e.message, e.code); }).then(function(){ busy(btn, false); }); }
   function onSubmit(id, work){ $(id).addEventListener('submit', function(e){ e.preventDefault(); run(e.target.querySelector('.foot .btn-p'), work); }); }
   function pretty(p){ return '+91 ' + p.slice(0,5) + ' ' + p.slice(5); }
   function seg(id, options){
@@ -62,17 +65,18 @@
         b.style.width = k < st ? '100%' : k > st ? '0%' : Math.round((inStage.indexOf(id)+1)/inStage.length*100) + '%'; });
       $('stageName').textContent = STAGES[st]; $('stageNum').textContent = 'Step ' + (st+1) + ' of 4';
     }
+    $('mine').hidden = !mine || (id !== 'basics' && id !== 'waitlist');
     $('back').hidden = ['agree','google','social','details','team'].indexOf(id) < 0;
     if(enter[id]) enter[id]();
     if(push !== false) history.pushState({ id:id }, '', '/register/');
     window.scrollTo(0,0);
   }
   $('back').addEventListener('click', function(){ show(ORDER[ORDER.indexOf(cur)-1]); });
-  window.addEventListener('popstate', function(e){ var id = e.state && e.state.id; if(id && id !== 'study') show(id, false); });
+  window.addEventListener('popstate', function(e){ var id = e.state && e.state.id; if(id && id !== 'study' && (reg || ORDER.indexOf(id) < 1)) show(id, false); });
   function after(id){ return function(){ show(id); }; }
 
   var enter = {
-    basics: function(){ if(reg) all('#basicsForm input').forEach(function(i){ i.value = reg[i.name] || ''; }); },
+    basics: function(){ all('#basicsForm input').forEach(function(i){ i.value = reg && reg[i.name] || ''; }); },
     google: function(){
       var g = reg.google, b = g.business, note = '', st = g.status;
       var ok = st === 'connected', unavailable = !S.googleReady;
@@ -147,7 +151,7 @@
       $('doneH').textContent = ok ? 'You\'re all set, ' + reg.businessName + '!' : 'Your details are saved';
       $('doneP').textContent = ok ? 'Your registration is complete.' : 'Thank you, ' + reg.ownerName + '.';
       $('doneReport').hidden = !(reg.score && reg.score.score !== null);
-      $('doneGoogle').hidden = ok; $('doneConnect').hidden = ok || !can; $('doneWa').className = 'btn wa ' + (ok || !can ? 'btn-p' : 'btn-s');
+      $('doneGoogle').hidden = ok; $('doneConnect').hidden = ok || !can; $('doneNew').hidden = !ok; $('doneWa').className = 'btn wa ' + (ok || !can ? 'btn-p' : 'btn-s');
       $('doneGoogleT').textContent = can ? 'We need this before we can post for you.' : 'We\'ll message you on WhatsApp when you can connect.';
     }
   };
@@ -205,11 +209,16 @@
     $('cons').replaceChildren.apply($('cons'), S.consents.map(function(c){
       var span = el('span'); c.text.split(/(\[[^\]]+\]\([^)]+\))/).forEach(function(t){ var m = /^\[(.+)\]\((.+)\)$/.exec(t); span.append(m ? el('a', { textContent:m[1], href:m[2], target:'_blank' }) : t); });
       return el('label', { className:'cb' }, [el('input', { type:'checkbox', id:'c-' + c.key, value:c.key, onchange:ok }), span]); })); }
+  // A finished registration is put aside, so the next business gets an empty page.
+  function fresh(){ mine = reg; reg = null; $('mineName').textContent = mine.businessName; $('logoPh').replaceChildren(); $('logoLab').textContent = 'Add logo'; }
+  $('mineOpen').addEventListener('click', function(){ reg = mine; mine = null; show('done'); });
+  $('doneNew').addEventListener('click', function(){ fresh(); show(S.invited ? 'basics' : 'waitlist'); });
   function start(){
     show('loading', false);
     api('state' + (invite ? '?invite=' + encodeURIComponent(invite) : '')).then(function(d){
       S = d; reg = d.registration; consents();
       var at = params.get('at'), problem = PROBLEMS[params.get('problem')];
+      if(!at && reg && reg.next === 'done' && reg.google.status === 'connected') fresh();
       var to = !reg ? (S.invited ? 'basics' : 'waitlist') : at === 'google' || at === 'social' ? at : reg.next === 'baseline' ? 'study' : reg.next;
       // Back from Google with everything in place: go straight on.
       if(at === 'google' && !problem && reg && reg.google.status === 'connected') to = reg.next === 'baseline' ? 'study' : reg.next;

@@ -1,0 +1,41 @@
+# Customer login and dashboard
+
+`/login/` is for owners who have registered. `/login/?sample=1` shows the dashboard with made-up numbers. The homepage has a Log in button.
+
+## Logging in
+
+- **WhatsApp number and password.** Five wrong passwords stop the password for 15 minutes. A wrong password never lets anyone in.
+- **One-time code**, for the first login and for a forgotten password. Six digits, works once, for 10 minutes and 5 tries. One a minute and 5 an hour per number. After a code, the owner can set a password.
+- **First password at the end of registration:** `POST /api/customer/first-password`, with the registration cookie. Only while the number has no password and only one registration.
+
+A login lasts 30 days. A new password logs out every other device. Numbers that aren't registered get the same answers as those that are.
+
+How a code reaches the owner:
+
+| Site | With the WhatsApp settings | Without them |
+|---|---|---|
+| Live | WhatsApp | No codes. The page offers the password, or a message to us. |
+| Staging and previews | WhatsApp | Shown on `/register/team/`. |
+
+## Settings (Netlify, secret)
+
+| Name | Value |
+|---|---|
+| `WHATSAPP_TOKEN` | Permanent token of a Meta system user that may send from the number. |
+| `WHATSAPP_PHONE_ID` | Phone number ID of the Vyabix WhatsApp number. |
+| `WHATSAPP_CODE_TEMPLATE`, `WHATSAPP_CODE_LANGUAGE` | Optional. `vyabix_login_code` and `en` if unset. |
+
+In Meta, the template must be of the type Authentication, with a "Copy code" button, and approved. The number must be connected and registered for the Cloud API.
+
+## customer.vyabix.ai
+
+1. In Netlify, Domain management, add `customer.vyabix.ai` as a domain alias of this site, and the DNS record it asks for.
+2. `_redirects` already sends its front page to `/login/`.
+
+Logins there and on `vyabix.ai/login/` are separate cookies. Connecting an app always goes to `vyabix.ai`, because Google and Facebook send owners back only to the addresses registered with them.
+
+## The numbers
+
+`netlify/lib/dashboard.mjs` reads Google, Instagram and Facebook each time the dashboard opens and saves nothing, because Google's content may be kept for 30 days at most. History comes from Google and Meta themselves. Google's daily figures run a few days behind. Only the Vyabix score is our own saved history.
+
+Posts are all posts on the page, including ones the owner made. Where an answer is cut short (over 50 reviews or 100 posts), the page shows "50+" or leaves out the comparison.
