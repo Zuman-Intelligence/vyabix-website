@@ -237,7 +237,7 @@ test('a friend waits until the team has added the Gmail, then gets the way back'
     await saveYes(store, r.phone, 1);
     assert.equal((await t.team('ready', { id: row.id })).body.sent, true);
     const last = world.sent.at(-1);
-    assert.deepEqual([last.to, last.name, last.values], [`91${r.phone}`, 'ready_t', ['Priya S', 'Test Bakery', 'new@gmail.com']]);
+    assert.deepEqual([last.to, last.name, last.values], [`91${r.phone}`, 'ready_t', ['Priya S', 'new@gmail.com']]);
     const phone = browser();
     assert.equal((await phone.reg(`open?t=${last.button}`)).to, '/register/?at=code');
     const before = (await phone.reg('state')).body;
