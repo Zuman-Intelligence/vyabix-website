@@ -71,6 +71,20 @@ async function pages(url, token, field, max = 5) {
   return out;
 }
 
+const MANAGE = 'https://mybusinessaccountmanagement.googleapis.com/v1';
+const send = (url, token, body = {}) => call(url, { method: 'POST', headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+
+/** Invites someone to manage a listing. Google wants the invited account to accept it. */
+export const addManager = (token, location, admin) => send(`${MANAGE}/${location}/admins`, token, { admin, role: 'MANAGER' });
+export const listManagers = async (token, location) => (await get(`${MANAGE}/${location}/admins`, token)).admins || [];
+export const removeManager = (token, name) => call(`${MANAGE}/${name}`, { method: 'DELETE', headers: { authorization: `Bearer ${token}` } });
+export async function listInvitations(token) {
+  const { accounts = [] } = await get(`${MANAGE}/accounts?pageSize=20`, token);
+  const lists = await Promise.all(accounts.map((a) => get(`${MANAGE}/${a.name}/invitations`, token)));
+  return lists.flatMap((l) => l.invitations || []);
+}
+export const acceptInvitation = (token, name) => send(`${MANAGE}/${name}:accept`, token);
+
 const area = (a) => [a?.sublocality || a?.addressLines?.at(-1), a?.locality].filter(Boolean).join(', ');
 
 export async function listBusinesses(token) {

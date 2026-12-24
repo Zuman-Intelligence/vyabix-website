@@ -2,7 +2,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
-import { startBlobs } from './harness.mjs';
+import { startBlobs, world } from './harness.mjs';
 
 const { default: register } = await import('../netlify/functions/register.mjs');
 const { default: team } = await import('../netlify/functions/register-team.mjs');
@@ -23,6 +23,7 @@ createServer(async (req, res) => {
     const to = headers.location || '';
     if (/^https:\/\/(accounts\.google|www\.facebook)\.com/.test(to)) {
       const q = new URL(to).searchParams;
+      world.email = fn === team ? 'team@vyabix.test' : 'shop@gmail.com';
       headers.location = `${q.get('redirect_uri')}?code=dev&state=${encodeURIComponent(q.get('state'))}`;
     }
     res.writeHead(out.status, headers); res.end(Buffer.from(await out.arrayBuffer())); return;

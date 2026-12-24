@@ -23,6 +23,12 @@ export const CONSENTS = {
   autoReplies: 'Vyabix may post replies to my 3, 4 and 5 star Google reviews automatically, without asking me each time. I can switch this off at any time.',
 };
 // Accepted by joining, because the first WhatsApp message goes out before "I agree".
+// Accepted by tapping the button below it, on the Google screen.
+export const MANAGER = {
+  version: '2026-12-24',
+  text: 'Make Vyabix a manager of my Google listing, so I don\'t have to sign in again every week. Vyabix can then read my listing, and publish only what I approve. I stay the owner, and I can remove Vyabix in Google at any time.',
+};
+export const managerConsent = () => ({ key: 'manager', accepted: true, text: MANAGER.text, version: MANAGER.version, language: 'en', channel: 'register page', at: new Date().toISOString() });
 export const JOINING = 'By joining, I allow Vyabix to message me on WhatsApp about my registration.';
 export const joined = () => ({ key: 'joining', accepted: true, text: JOINING, version: '2026-12-24', language: 'en', channel: 'register page', at: new Date().toISOString() });
 
@@ -114,9 +120,13 @@ export function finishStep(r, step) {
   if (STEPS.every((s) => r.done.includes(s))) r.completedAt ||= new Date().toISOString();
 }
 
+/** Whether our own account is a manager of the listing they connected. */
+export const isManaged = (r) => Boolean(r.managed && r.managed.location === r.google?.location);
+
 export function googleStatus(r, testers) {
   const g = r.google;
   if (g?.location) {
+    if (isManaged(r)) return 'connected';
     if (g.lost || (g.expiresAt && Date.parse(g.expiresAt) < Date.now())) return 'expired';
     return 'connected';
   }
@@ -126,11 +136,12 @@ export function googleStatus(r, testers) {
 }
 
 /** Google access that is over, or ends within two days, so there is time to renew it before it stops. */
-export const needsRenewal = (r, now = Date.now()) => Boolean(r.google?.location && (r.google.lost || (r.google.expiresAt && Date.parse(r.google.expiresAt) - now < 2 * 864e5)));
+export const needsRenewal = (r, now = Date.now()) => Boolean(r.google?.location && !isManaged(r) && (r.google.lost || (r.google.expiresAt && Date.parse(r.google.expiresAt) - now < 2 * 864e5)));
 
 /** After a goodbye: only their contact details, answers and Vyabix's own scores stay. */
 export function forgetGoogle(r) {
   delete r.google;
+  delete r.managed;
   r.done = (r.done || []).filter((s) => s !== 'google');
   r.snapshots = r.snapshots?.map(({ day, at, score }) => ({ day, at, score }));
 }
@@ -182,7 +193,7 @@ export function ownerView(r, testers) {
   return {
     ownerName: r.ownerName, phone: r.phone, businessName: r.businessName, area: r.area, gmail: r.gmail,
     details: r.details || null, team: r.team || null, social: r.social || null, hasLogo: Boolean(r.logoAt),
-    google: { status, renew: needsRenewal(r), email: r.google?.email || '', business: r.google?.location ? r.google : null, businesses: status === 'choose' ? r.google.businesses : [] },
+    google: { status, renew: needsRenewal(r), managed: isManaged(r), email: r.google?.email || '', business: r.google?.location ? r.google : null, businesses: status === 'choose' ? r.google.businesses : [] },
     meta: { page: r.meta?.page || null, pages: r.meta?.page ? [] : r.meta?.pages || [] },
     score: last?.stats ? { score: last.score, good: last.good, gaps: last.gaps, stats: last.stats, report: last.report || null, at: last.at } : null,
     next: nextStep(r, status), agreed: agreed(r), agreedBefore: (r.done || []).includes('agree'), autoReplies: autoReplies(r),

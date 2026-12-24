@@ -18,8 +18,9 @@
     return el('div', { className:'card reg' }, [
       el('div', {}, [el('b', { textContent:r.businessName }), small(r.ownerName + ' · +91 ' + r.phone), small(r.area), small('Registered ' + day(r.createdAt)), r.closedAt ? el('span', { className:'tag warn', textContent:'Closed: tapped Stop on ' + day(r.closedAt) + (r.googleKept ? '. Remove Google access by ' + day(+new Date(r.closedAt) + 7 * 864e5) : '') }) : r.stopped ? el('span', { className:'tag warn', textContent:r.stopped === 'reply' ? 'Replied STOP: don\'t message' : 'Asked us to stop: don\'t message' }) : null, r.yesAt ? small('Said yes on WhatsApp ' + day(r.yesAt)) : r.needsYes ? el('span', { className:'tag warn', textContent:'Has not tapped Yes yet' }) : null, r.quietAt ? el('span', { className:'tag warn', textContent:'Quiet since ' + day(r.quietSince) + ': please call. Stopped at: ' + r.quietAt }) : null, same ? el('span', { className:'tag warn', textContent:'Same number registered twice' }) : null]),
       el('div', {}, [el('span', { className:'tag ' + g[1], textContent:g[0] }), small(r.googleBusiness), small(r.googleEmail || r.gmail),
+        data.manager ? small(r.managed ? 'Vyabix is a manager' : r.google === 'connected' ? 'Vyabix is not a manager yet' : '') : null,
         r.googleVerified === false ? small('Google has not verified this business') : null,
-        r.googleExpires && r.google === 'connected' ? small('Access ends ' + day(r.googleExpires)) : null,
+        r.googleExpires && r.google === 'connected' && !r.managed ? small('Access ends ' + day(r.googleExpires)) : null,
         small(r.instagram ? 'Instagram: ' + r.instagram : ''), small(r.facebook ? 'Facebook: ' + r.facebook : ''), small(r.metaConnected ? 'Page connected' : '')]),
       el('div', {}, [r.score !== null ? el('span', { className:'score', textContent:r.score }) : null, small(r.score !== null ? 'Score on ' + day(r.scoreDay) : 'No score yet'), small(first), small(r.step === 'finished' ? 'Registration finished' : 'Stopped at: ' + STEP[r.step]), small(r.agreed ? (r.autoReplies ? 'Agreed, with automatic review replies' : 'Agreed, approves every review reply') : 'Has not accepted the current wording')]),
       r.items || r.language ? el('small', { style:'grid-column:1/-1', textContent:[r.language, 'idea at ' + r.ideaTime, r.items, r.website, r.approver ? 'also approves: ' + r.approver : ''].filter(Boolean).join(' · ') }) : null,
@@ -46,6 +47,13 @@
   function remove(r){ return el('button', { type:'button', textContent:'Remove Google access', onclick:function(){
     if(!this.dataset.sure){ this.dataset.sure = 1; this.textContent = 'Press again to remove it for good'; return; }
     press(this, function(){ return api('google-remove', { id:r.id }).then(function(){ setTimeout(function(){ msg('Google access for ' + r.businessName + ' is removed.', true); }); }); }); } }); }
+  function ours(){
+    var m = data.manager, n = data.registrations.filter(function(r){ return r.managed; }).length;
+    $('ours').hidden = !data.googleReady; $('ours').classList.toggle('late', Boolean(m && m.renew));
+    $('oText').textContent = !m ? 'Sign in once with the Google account that will manage customers\' listings. Its Gmail must be on Google\'s test list. Then friends can make it a manager, and only this account signs in every 7 days.'
+      : m.email + ' manages ' + n + (n === 1 ? ' listing. ' : ' listings. ') + (m.ended ? 'Its sign-in has ended, so please renew it now.' : m.expiresAt ? 'Its sign-in ends ' + new Date(m.expiresAt).toLocaleString('en-IN', { weekday:'short', day:'numeric', month:'short', hour:'numeric', minute:'2-digit' }) + '.' : '');
+    $('oBtn').textContent = m ? 'Renew our sign-in' : 'Sign in as Vyabix'; }
+  var BACK = { ok:'Vyabix\'s own Google account is signed in.', other:'That is a different Google account. Please choose the one that manages the listings.', denied:'Google access was not allowed, so nothing changed.', scope:'Please try again and tick the box that lets Vyabix manage Business Profiles.', session:'That took too long, or opened in another browser. Please try again.', google:'Google did not answer properly. Please try again in a minute.' };
   function press(b, work){ b.disabled = true; msg(''); return work().then(load).catch(function(e){ msg(e.message); b.disabled = false; }); }
   function waitRow(r){
     var added = r.google !== 'waiting';
@@ -66,7 +74,7 @@
     $('hl').replaceChildren.apply($('hl'), list.map(waitRow)); }
 
   function render(){
-    holds(); renewals();
+    holds(); renewals(); ours();
     var rs = data.registrations, done = rs.filter(function(r){ return r.google === 'connected'; }).length;
     $('count').textContent = rs.length + ' registered, ' + done + ' with Google connected';
     $('testers').hidden = !data.testing; $('tl').value = data.testers.join('\n');
@@ -94,5 +102,7 @@
     var cell = function(v){ v = String(v === null || v === undefined ? '' : v); if(/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
     var text = [cols.join(',')].concat(data.registrations.map(function(r){ return cols.map(function(c){ return cell(r[c]); }).join(','); })).join('\r\n');
     var a = el('a', { href:URL.createObjectURL(new Blob(['\ufeff' + text], { type:'text/csv' })), download:'vyabix-registrations.csv' }); a.click(); });
-  load();
+  var back = new URLSearchParams(location.search).get('google');
+  if(back) history.replaceState(null, '', location.pathname);
+  load().then(function(){ if(Object.hasOwn(BACK, back || '')) msg(BACK[back], back === 'ok'); });
 })();

@@ -22,7 +22,7 @@ Mark all of them as secret. Never put them in this repository: it is public.
 | `META_APP_ID`, `META_APP_SECRET` | Optional. Without them the page asks for the Instagram and Facebook names only. |
 
 | `WHATSAPP_JOINED_TEMPLATE` | Optional. Name of the approved template sent as soon as someone joins the waiting list. No values. Quick reply button: "Yes". **Set it only once Meta sends replies to `/api/whatsapp/status`**, because the link to come back waits for that "Yes". Meta has one such address for all sites: while it points to staging, leave this unset for the live site. Sent from any site that has this setting. |
-| `WHATSAPP_REMINDER_TEMPLATE`, `WHATSAPP_CONTINUE_TEMPLATE` | Optional. Approved templates for the reminders on days 1 and 3, and from day 7. Values: name, business. First button: web address `https://vyabix.ai/api/register/open?t={{1}}`. The second one also needs a quick reply button "Stop". Live site only. Set them only when replies arrive at `/api/whatsapp/status`, so Stop works. |
+| `WHATSAPP_REMINDER_TEMPLATE`, `WHATSAPP_CONTINUE_TEMPLATE` | Optional. Approved templates for the reminders on days 1 and 3, and from day 7. Values: the business for the first, name and business for the second. First button: web address `https://vyabix.ai/api/register/open?t={{1}}`. The second one also needs a quick reply button "Stop". Live site only. Set them only when replies arrive at `/api/whatsapp/status`, so Stop works. |
 | `WHATSAPP_QUIET_TEMPLATE`, `ALERT_PHONE` | Optional. Approved template and the founder's WhatsApp number for the day-2 alert. Values: name, business, where they stopped. Live site only. |
 | `WHATSAPP_READY_TEMPLATE` | Optional. Name of the approved template that tells an owner to come back and sign in. Values: name, Gmail. Button: `https://vyabix.ai/api/register/open?t={{1}}`. Sent from the live site only. |
 | `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`, `TEAM_EMAILS` | Optional. The mailbox that emails the team about each new Gmail, and who gets it, separated by commas. `SMTP_PORT` (465 if unset) and `SMTP_FROM` (the user if unset) are for mailboxes that need them. Use an app password, not the mailbox's own password. |
@@ -47,11 +47,15 @@ Someone who does nothing for two days before finishing is marked "Quiet since" o
 
 ## Reminders and leaving
 
-The same job reminds them on days 1, 3 and 7 of silence, then every 4 days until day 30. Nobody is reminded before tapping Yes, while waiting for our team, or after STOP. The count starts again after they act. Tapping Stop under a reminder also closes the registration and emails the team. Nothing is deleted by itself: "Remove Google access" on the team page gives up our access at Google and removes the Google data. START, or "They want messages again", reopens it.
+The same job reminds them on days 1, 3 and 7 of silence, then every 4 days until day 30. Nobody is reminded before tapping Yes, while waiting for our team, or after STOP. The count starts again after they act. Tapping "Stop" from day 7 (not "Stop reminders") also closes the registration and emails the team. Nothing is deleted by itself: "Remove Google access" on the team page gives up our access at Google and removes the Google data. START, or "They want messages again", reopens it.
 
 ## Renewing Google sign-ins
 
-While the Google app is in testing, access ends 7 days after each sign-in. The Gmail stays on Google's list. Two days before the end, `/register/team/` lists the owner with a "Send renewal link" button, and `renew-email` emails `TEAM_EMAILS` at 9 AM in India, live site only. The owner opens the link, types the WhatsApp code and allows access again.
+While the Google app is in testing, access ends 7 days after each sign-in.
+
+**Vyabix's own account.** The team signs in one Google account on `/register/team/` ("Sign in as Vyabix"). Its Gmail must be a test user too. From then on, the Google screen offers owners "Make Vyabix a manager": we invite that account with the owner's access, accept with ours, and check the listing is there (`netlify/lib/manager.mjs`). Listings we manage are read with our sign-in, and the owner has nothing to renew. If ours has ended, the owner's is used while it still works. The team page shows when ours ends, and `renew-email` writes every day from two days before. Staging and the live site keep separate sign-ins. Another account can't replace ours while it manages listings. Google's own invite and accept calls have only been tried with pretend answers.
+
+**Owners who have not made us manager.** Their access ends 7 days after each sign-in. The Gmail stays on Google's list. Two days before the end, `/register/team/` lists the owner with a "Send renewal link" button, and `renew-email` emails `TEAM_EMAILS` at 9 AM in India, live site only. The owner opens the link, types the WhatsApp code and allows access again.
 
 ## Google Cloud
 

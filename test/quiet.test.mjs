@@ -76,6 +76,9 @@ test('a Stop tap under a reminder closes the registration; the team removes Goog
   const mine = world.sent.filter((m) => m.to === `91${phone}`);
   assert.deepEqual(mine.map((m) => [m.name, m.values]), [['late_t', ['Priya', 'Test Bakery']]]);
   assert.ok(mine[0].button);
+  const other = await store.create({ ...base, phone: '9876503010', done: ['agree'], activeAt: ago(1) });
+  await remindQuiet(store, NOW);
+  assert.deepEqual(world.sent.filter((m) => m.to === `91${other.phone}`).map((m) => [m.name, m.values]), [['early_t', ['Test Bakery']]]);
   const body = JSON.stringify({ entry: [{ changes: [{ value: { messages: [{ from: `91${phone}`, timestamp: String(NOW / 1000), button: { text: 'Stop' } }] } }] }] });
   await status(new Request('https://vyabix.ai/api/whatsapp/status', { method: 'POST', body, headers: { 'x-hub-signature-256': `sha256=${createHmac('sha256', 's').update(body).digest('hex')}` } }), live);
   assert.ok((await store.get(id)).closedAt);

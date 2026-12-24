@@ -112,7 +112,7 @@
       $('gSub').textContent = b ? [b.area, g.email].filter(Boolean).join(' · ') : g.email || 'Not connected';
       $('gChip').textContent = renew ? 'Renew' : ok ? 'Connected' : st === 'expired' ? 'Reconnect' : 'Required'; $('gChip').className = 'chip' + (renew ? ' warn' : ok ? ' ok' : st === 'expired' ? ' warn' : '');
       $('gList').hidden = st !== 'choose';
-      choices($('gBiz'), g.businesses.map(function(x){ return { title:x.title, sub:[x.area, x.category].filter(Boolean).join(' · '), id:x.location }; }), function(c){ return api('google-pick', { location:c.id }).then(after('social')); });
+      choices($('gBiz'), g.businesses.map(function(x){ return { title:x.title, sub:[x.area, x.category].filter(Boolean).join(' · '), id:x.location }; }), function(c){ return api('google-pick', { location:c.id }).then(function(){ show(offer() ? 'google' : 'social'); }); });
       if(unavailable) note = 'Google sign-in isn\'t switched on yet. Please finish the other steps. We\'ll message you on WhatsApp when you can connect.';
       else if(st === 'waiting') note = 'We\'re getting Google access ready for ' + reg.gmail + '. Please finish the other steps. We\'ll message you on WhatsApp when you can connect.';
       else if(st === 'expired' || renew) note = 'Google asks you to allow access again every 7 days during our trial. It takes one minute.';
@@ -123,6 +123,10 @@
       var later = unavailable || st === 'waiting';
       $('gBtn').hidden = ok && !renew || later || st === 'choose'; $('gBtn').lastElementChild.textContent = st === 'expired' || renew ? 'Allow access again' : 'Continue with Google';
       $('gNext').hidden = !(ok || later); $('gNext').textContent = ok ? 'Continue' : 'Finish the other steps';
+      // One tap instead of a sign-in every week. Offered once our own account is signed in.
+      var ask = offer();
+      $('gMan').hidden = !ask && !g.managed; $('gMan').textContent = g.managed ? 'Vyabix is a manager of this listing, so you don\'t need to sign in again every week.' : S.manager;
+      $('gMake').hidden = !ask; $('gNext').className = ask ? 'link' : 'btn btn-p'; if(ask) $('gNext').textContent = 'Not now';
       $('gGmail').hidden = st !== 'waiting';
       $('gOther').hidden = later || st === 'ready'; $('gClaim').hidden = ok; $('gTrust').hidden = st === 'choose';
     },
@@ -195,6 +199,7 @@
   onSubmit('agreeForm', function(){ var w = straight(); return api('save', { step:'agree', data:{ agree:true, version:S.consents.version, autoReplies:$('autoReplies').checked } }).then(function(){ if(w) location.href = '/api/register/google-start'; else show(home()); }); });
   $('aEdit').addEventListener('click', function(){ show('basics'); });
   function googleLater(){ return api('save', { step:'google', data:{} }).then(after('social')); }
+  $('gMake').addEventListener('click', function(){ run(this, function(){ return api('manager', {}).then(function(){ show('google', false); }); }); });
   $('gNext').addEventListener('click', function(){ run(this, googleLater); });
   $('gLater').addEventListener('click', function(){ run(this, googleLater); });
   $('gGmail').addEventListener('click', after('basics')); $('hEdit').addEventListener('click', after('basics'));
@@ -253,6 +258,7 @@
   // Google refuses sign-in inside Facebook's and Instagram's own browsers, so those see the Google screen's advice first.
   function straight(){ return reg.next === 'agree' && !reg.agreedBefore && S.googleReady && reg.google.status === 'ready' && !IN_APP; }
   function googleSteps(){ return 'On Google\'s page, choose ' + reg.gmail + '. If Google says it hasn\'t verified the app, tap Continue. Then tick every box and tap Continue again.'; }
+  function offer(){ var g = reg.google; return Boolean(S.manager) && g.status === 'connected' && !g.managed && !g.renew; }
   function home(){ return reg.next === 'hold' ? 'hold' : !reg.agreed ? 'agree' : reg.next === 'baseline' ? 'study' : reg.next; }
   // A finished registration is put aside, so the next business gets an empty page.
   function fresh(){ mine = reg; reg = null; $('mineName').textContent = mine.businessName; $('logoPh').replaceChildren(); $('logoLab').textContent = 'Add logo'; }
@@ -271,7 +277,7 @@
       if(!at && reg && reg.next === 'done' && reg.google.status === 'connected') fresh();
       var to = at === 'code' && S.link ? 'code' : !reg ? (S.invited ? 'basics' : 'waitlist') : (at === 'google' || at === 'social') && reg.agreed && reg.next !== 'hold' ? at : home();
       // Back from Google with everything in place: go straight on.
-      if(at === 'google' && !problem && reg && reg.google.status === 'connected') to = home();
+      if(at === 'google' && !problem && reg && reg.google.status === 'connected' && !offer()) to = home();
       show(to, false); history.replaceState({ id:to }, '', '/register/' + (!reg && invite ? '?invite=' + encodeURIComponent(invite) : ''));
       params = new URLSearchParams();
       if(problem) alertBox(problem);

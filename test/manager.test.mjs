@@ -1,0 +1,92 @@
+import assert from 'node:assert/strict';
+import { after, before, beforeEach, test } from 'node:test';
+import { resetWorld, startBlobs, world } from './harness.mjs';
+
+const { default: register } = await import('../netlify/functions/register.mjs');
+const { default: team } = await import('../netlify/functions/register-team.mjs');
+const { tellOurs } = await import('../netlify/functions/renew-email.mjs');
+const { runCheck } = await import('../netlify/lib/check.mjs');
+const { ourAccount } = await import('../netlify/lib/manager.mjs');
+const { CONSENTS, ownerView } = await import('../netlify/lib/registration.mjs');
+const { sign } = await import('../netlify/lib/security.mjs');
+const { db } = await import('../netlify/lib/store.mjs');
+const O = 'https://vyabix.ai', live = { deploy: { context: 'production' } };
+let server, store, n = 0;
+before(async () => { server = await startBlobs(); store = db(live); });
+after(() => server.stop());
+beforeEach(() => { resetWorld(); process.env.GOOGLE_TESTING = '1'; });
+
+const key = `vyabix_team=${sign('team', {}, 60)}`;
+const act = (action, data) => team(new Request(`${O}/api/register-team/${action}`, { method: 'POST', body: JSON.stringify(data), headers: { origin: O, cookie: key } }), live);
+async function signInOurs(email = 'team@vyabix.test', withCookie = true) {
+  world.email = email;
+  const start = await team(new Request(`${O}/api/register-team/google`, { headers: { cookie: key } }), live);
+  const state = new URL(start.headers.get('location')).searchParams.get('state');
+  const res = await register(new Request(`${O}/api/register/google-callback?code=c&state=${encodeURIComponent(state)}`, { headers: withCookie ? { cookie: start.headers.get('set-cookie').split(';')[0] } : {} }), live);
+  return res.headers.get('location');
+}
+async function owner() {
+  const reg = await store.create({
+    phone: `98765040${String(++n).padStart(2, '0')}`, gmail: 'shop@gmail.com', ownerName: 'Priya', businessName: 'Test Bakery', done: ['agree', 'google'],
+    consents: [{ key: 'agreement', accepted: true, version: CONSENTS.version }],
+    google: { location: 'locations/11', account: 'accounts/1', title: 'Test Bakery', connectedAt: new Date().toISOString(), expiresAt: new Date(Date.now() + 7 * 864e5).toISOString() },
+  });
+  await store.putToken(reg.id, 'google', { refreshToken: 'super-secret-refresh' });
+  return reg;
+}
+const make = (reg) => register(new Request(`${O}/api/register/manager`, { method: 'POST', body: '{}', headers: { origin: O, cookie: `vyabix_reg=${sign('session', { id: reg.id }, 60)}` } }), live);
+
+test('our own account signs in only from the browser that started it on the team page', async () => {
+  assert.equal((await team(new Request(`${O}/api/register-team/google`), live)).status, 401);
+  assert.match(await signInOurs(undefined, false), /google=session/);
+  assert.equal(await ourAccount(store), null);
+  assert.match(await signInOurs(), /google=ok/);
+  assert.equal((await ourAccount(store)).email, 'team@vyabix.test');
+});
+
+test('one tap makes us manager, and then only our sign-in counts', async () => {
+  await signInOurs();
+  const reg = await owner();
+  const res = await make(reg);
+  assert.equal(res.status, 200, await res.clone().text());
+  assert.equal((await res.json()).registration.google.managed, true);
+  let saved = await store.get(reg.id);
+  assert.deepEqual([saved.managed.account, saved.managed.admin, saved.consents.at(-1).key], ['accounts/2', 'locations/11/admins/9', 'manager']);
+
+  await store.update(reg.id, (r) => { r.google.expiresAt = new Date(Date.now() - 1).toISOString(); });
+  saved = await store.get(reg.id);
+  assert.deepEqual([ownerView(saved, []).google.status, ownerView(saved, []).google.renew], ['connected', false]);
+  world.calls.length = 0;
+  assert.equal((await runCheck(store, saved)).problem, '');
+  assert.ok(world.calls.some((c) => c.includes('/v4/accounts/2/locations/11/')), 'read through our own account');
+  assert.match(await signInOurs('someone@else.test'), /google=other/, 'another account cannot take over');
+
+  world.teamFails = world.refreshFails = true;
+  assert.match((await runCheck(store, saved)).problem, /own Google sign-in/);
+  assert.equal((await store.get(reg.id)).google.lost, undefined, 'the owner is not blamed');
+  assert.equal((await ourAccount(store)).ended, true);
+  assert.equal((await act('google-remove', { id: reg.id })).status, 400, 'we cannot leave while signed out');
+  world.teamFails = world.refreshFails = false;
+  await signInOurs();
+  assert.equal((await act('google-remove', { id: reg.id })).status, 200);
+  assert.deepEqual([world.manager, (await store.get(reg.id)).managed], ['', undefined]);
+});
+
+test('a manager cannot add a manager, and the owner is told why', async () => {
+  await signInOurs();
+  world.managerFails = 403;
+  const reg = await owner(), res = await make(reg);
+  assert.equal(res.status, 400);
+  assert.match((await res.json()).error, /owner/);
+  assert.equal((await store.get(reg.id)).managed, undefined);
+});
+
+test('the team is warned two days before our sign-in ends', async () => {
+  await signInOurs();
+  const mails = [], send = async (m) => mails.push(m);
+  assert.equal(await tellOurs(store, send), false);
+  assert.equal(await tellOurs(store, send, Date.now() + 5.5 * 864e5), true);
+  assert.equal(await tellOurs(store, send, Date.now() + 8 * 864e5), true);
+  assert.match(mails[0].subject, /renew/i);
+  assert.match(mails[1].subject, /URGENT/);
+});
