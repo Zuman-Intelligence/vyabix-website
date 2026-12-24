@@ -3,6 +3,7 @@ import { runCheck } from '../lib/check.mjs';
 import { googleTesting } from '../lib/google.mjs';
 import { InputError, STEPS, agreed, autoReplies, email, googleStatus } from '../lib/registration.mjs';
 import { delivery, waitingCodes } from '../lib/login.mjs';
+import { quiet } from '../lib/quiet.mjs';
 import { linkToken, needsYes, tellOwner } from '../lib/invites.mjs';
 import { allStopped, allYes, setStopped } from '../lib/stop.mjs';
 import { cookie, readCookie, safeEqual, sign, verify } from '../lib/security.mjs';
@@ -20,6 +21,7 @@ const json = (body, status = 200, headers = {}) => new Response(JSON.stringify(b
 });
 
 function row(r, testers, origin, stops, yes) {
+  const stuck = quiet(r, testers, { yesAt: yes.get(r.phone), stopped: stops.has(r.phone) });
   const first = r.snapshots?.[0], last = r.snapshots?.at(-1);
   return {
     id: r.id, createdAt: r.createdAt, completedAt: r.completedAt || '',
@@ -35,6 +37,7 @@ function row(r, testers, origin, stops, yes) {
     agreed: agreed(r), autoReplies: autoReplies(r),
     problems: last?.problems || [], stats: last?.stats || null,
     link: `${origin}/api/register/open?t=${linkToken(r.id)}`, readyAt: r.readyAt || '', told: r.told || '',
+    quietAt: stuck?.where || '', quietSince: stuck?.since || 0,
     stopped: stops.get(r.phone)?.by || '', yesAt: yes.get(r.phone) || 0, needsYes: Boolean(r.greeted?.includes(r.phone)) && !yes.has(r.phone),
   };
 }
@@ -71,7 +74,7 @@ const actions = {
       await store.setTesters([...testers, reg.gmail]);
     }
     const sent = await tellOwner(store, reg, context);
-    await store.update(reg.id, (r) => { r.readyAt = new Date().toISOString(); r.told = sent ? 'whatsapp' : ''; });
+    await store.update(reg.id, (r) => { r.readyAt = new Date().toISOString(); r.told = sent ? 'whatsapp' : ''; r.toldAt = sent ? r.readyAt : ''; });
     return json({ sent, needsYes: await needsYes(store, reg) });
   },
   // They told one of us, for example by phone. A later STOP or START reply still counts.
@@ -83,7 +86,7 @@ const actions = {
   },
   // Someone sent the message by hand from their own WhatsApp.
   async 'POST told'({ store, body }) {
-    const saved = await store.update(String(body.id), (r) => { r.told = 'by hand'; });
+    const saved = await store.update(String(body.id), (r) => { r.told = 'by hand'; r.toldAt = new Date().toISOString(); });
     return saved ? json({ ok: true }) : json({ error: 'Not found' }, 404);
   },
   async 'POST check'({ store, body }) {

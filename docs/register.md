@@ -22,6 +22,7 @@ Mark all of them as secret. Never put them in this repository: it is public.
 | `META_APP_ID`, `META_APP_SECRET` | Optional. Without them the page asks for the Instagram and Facebook names only. |
 
 | `WHATSAPP_JOINED_TEMPLATE` | Optional. Name of the approved template sent as soon as someone joins the waiting list. No values. Quick reply button: "Yes". **Set it only once Meta sends replies to `/api/whatsapp/status`**, because the link to come back waits for that "Yes". Meta has one such address for all sites: while it points to staging, leave this unset for the live site. Sent from any site that has this setting. |
+| `WHATSAPP_QUIET_TEMPLATE`, `ALERT_PHONE` | Optional. Approved template and the founder's WhatsApp number for the day-2 alert. Values: name, business, where they stopped. Live site only. |
 | `WHATSAPP_READY_TEMPLATE` | Optional. Name of the approved template that tells an owner to come back and sign in. Values: name, Gmail. Button: `https://vyabix.ai/api/register/open?t={{1}}`. Sent from the live site only. |
 | `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`, `TEAM_EMAILS` | Optional. The mailbox that emails the team about each new Gmail, and who gets it, separated by commas. `SMTP_PORT` (465 if unset) and `SMTP_FROM` (the user if unset) are for mailboxes that need them. Use an app password, not the mailbox's own password. |
 
@@ -38,6 +39,10 @@ While the Google app is in Testing, only people on Google's test user list can s
 An owner stops our messages by replying STOP or tapping a Stop button (exact words in `netlify/lib/stop.mjs`), or by telling the team, who press "Stop messages" on `/register/team/`. START, or the same button, turns them on again. It is kept per phone number. Send every message we start with `messageOwner` in `netlify/lib/whatsapp.mjs`, which checks this first. Login codes still go out, because the owner asks for each one. Messages sent by hand from a personal WhatsApp are not blocked: the team page only shows a warning.
 
 STOP replies and the "Yes" are read only once Meta sends messages to `/api/whatsapp/status` (setup in [login.md](login.md)). If another system receives or sends messages for this number, it must pass on STOP replies and check the same list.
+
+## The day-2 alert
+
+Someone who does nothing for two days before finishing is marked "Quiet since" on `/register/team/`, with the place they stopped. On the live site, `quiet-alert` also sends it to `ALERT_PHONE` on WhatsApp, hourly between 9:30 AM and 6:30 PM in India, once per stop. If they act and go quiet again, there is a new alert. Nobody is reported while they wait for our team, or after they asked us to stop. The rules are in `netlify/lib/quiet.mjs`. Owners who go quiet after registering are not covered yet.
 
 ## Google Cloud
 

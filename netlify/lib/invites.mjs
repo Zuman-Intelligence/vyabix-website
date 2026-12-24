@@ -54,7 +54,7 @@ export const needsYes = async (store, reg) => (reg.greeted || []).includes(reg.p
 /** After a "Yes": sends the way back to anyone whose Gmail the team had already added. */
 export async function afterYes(store, phone, context) {
   for (const reg of await store.byPhone(phone)) {
-    if (reg.readyAt && !reg.told && await tellOwner(store, reg, context)) await store.update(reg.id, (r) => { r.told = 'whatsapp'; });
+    if (reg.readyAt && !reg.told && await tellOwner(store, reg, context)) await store.update(reg.id, (r) => { r.told = 'whatsapp'; r.toldAt = new Date().toISOString(); });
   }
 }
 
