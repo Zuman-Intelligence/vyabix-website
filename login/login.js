@@ -126,8 +126,8 @@ function dash() {
   const count = on.reduce((n, a) => n + a.metrics.find((m) => m.key === 'posts').value, 0);
   $('bizLead').textContent = on.length ? `${num(count)} ${count === 1 ? 'post' : 'posts'} went out in the last ${span(days)}. Tap any number to see what happened.` : 'Connect your apps to see your numbers here.';
   const last = data.scores.at(-1), first = data.scores[0];
-  const moved = !last || first.day === last.day ? '' : last.score === first.score ? `, the same as on ${dayText(first.day)}` : `, ${last.score > first.score ? 'up' : 'down'} from ${first.score} on ${dayText(first.day)}`;
-  const score = last ? `Your Vyabix score was ${last.score} on ${dayText(last.day)}${moved}. ` : '';
+  const moved = !last || first.day === last.day || first.outOf !== last.outOf ? '' : last.score === first.score ? `, the same as on ${dayText(first.day)}` : `, ${last.score > first.score ? 'up' : 'down'} from ${first.score} on ${dayText(first.day)}`;
+  const score = last ? `Your Vyabix score was ${last.score} out of ${last.outOf} on ${dayText(last.day)}${moved}. ` : '';
   const google = data.apps.find((a) => a.upTo);
   $('stamp').textContent = score + (google ? `Google's figures run a few days behind. These go up to ${dayText(google.upTo)}.` : '');
   $('finish').hidden = data.finished;

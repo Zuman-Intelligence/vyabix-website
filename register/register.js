@@ -155,7 +155,7 @@
         .catch(function(e){ show('team'); alertBox(e.message); });
     },
     baseline: function(){
-      var r = reg.score, n = r.score, t = r.stats, rep = r.report || {}, fixes = rep.fixes || [], list = rep.listing || [];
+      var r = reg.score, n = r.score, share = r.outOf ? 100 * n / r.outOf : 0, t = r.stats, rep = r.report || {}, fixes = rep.fixes || [], list = rep.listing || [];
       var urgent = fixes.filter(function(f){ return f.level !== 'low'; }).length, have = list.filter(function(x){ return x[1]; }).length, many = function(k){ return k.toLocaleString('en-IN'); };
       // Fills a part of the report, and hides the whole part when Google gave nothing for it.
       var put = function(id, kids){ var b = $(id); b.replaceChildren.apply(b, kids); (b.closest('.sec') || b).hidden = !kids.length; };
@@ -172,8 +172,9 @@
       $('listH').textContent = 'Your profile: ' + have + ' of ' + list.length + ' filled in';
       put('listing', list.map(function(x){ var li = el('li', { className:x[1] ? '' : 'miss' }, [el('span', { textContent:x[0] })]); li.setAttribute('aria-label', x[0] + (x[1] ? ': filled in' : ': missing')); return li; }));
       // Green only near the top, so a score with urgent fixes never looks finished.
-      $('scoreNum').textContent = n; $('gaugeArc').setAttribute('stroke', n >= 85 ? '#3ddc84' : n >= 50 ? '#ffb648' : '#ff6b6b'); $('gaugeArc').setAttribute('stroke-dashoffset', 314 - 3.14*n);
-      $('scoreText').textContent = (n >= 85 ? 'Strong.' : n >= 50 ? 'Room to grow.' : 'Weak right now.') + ' This is where you start. We\'ll check it again as your posts go out.';
+      $('scoreNum').textContent = n; $('scoreOf').textContent = 'out of ' + r.outOf; $('gaugeArc').setAttribute('stroke', share >= 85 ? '#3ddc84' : share >= 50 ? '#ffb648' : '#ff6b6b'); $('gaugeArc').setAttribute('stroke-dashoffset', 314 - 3.14*share);
+      $('unmeasured').replaceChildren.apply($('unmeasured'), r.unmeasured.map(function(u){ return el('li', {}, [el('span', { textContent:u.name + ' (' + u.points + ' points)' }), el('b', { textContent:'Not measured yet' })]); }));
+      $('scoreText').textContent = (share >= 85 ? 'Strong.' : share >= 50 ? 'Room to grow.' : 'Weak right now.') + ' This is where you start. We\'ll check it again as your posts go out.';
       $('scoreDay').textContent = new Date(r.at).toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' });
       var fact = function(cls, mark){ return function(f){ return el('div', { className:'fact' }, [el('span', { className:'ic ' + cls, textContent:mark }), el('span', { textContent:f })]); }; };
       put('facts', (fixes.length ? [] : r.gaps.map(fact('bad','!'))).concat(r.good.map(fact('good','✓'))));

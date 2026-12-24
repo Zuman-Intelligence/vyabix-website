@@ -138,12 +138,16 @@ export function googleStatus(r, testers) {
 /** Google access that is over, or ends within two days, so there is time to renew it before it stops. */
 export const needsRenewal = (r, now = Date.now()) => Boolean(r.google?.location && !isManaged(r) && (r.google.lost || (r.google.expiresAt && Date.parse(r.google.expiresAt) - now < 2 * 864e5)));
 
+const scoreOnly = ({ day, at, score, outOf }) => ({ day, at, score, ...(outOf && { outOf }) });
+/** Scores saved before the trial spec were out of 100. */
+export const outOf = (snapshot) => snapshot.outOf || 100;
+
 /** After a goodbye: only their contact details, answers and Vyabix's own scores stay. */
 export function forgetGoogle(r) {
   delete r.google;
   delete r.managed;
   r.done = (r.done || []).filter((s) => s !== 'google');
-  r.snapshots = r.snapshots?.map(({ day, at, score }) => ({ day, at, score }));
+  r.snapshots = r.snapshots?.map(scoreOnly);
 }
 
 export const connectExpiry = () => (googleTesting() ? new Date(Date.now() + CONNECT_DAYS * 864e5).toISOString() : null);
@@ -181,7 +185,7 @@ export function dropOldGoogle(r, now = Date.now()) {
   r.snapshots = r.snapshots?.map((s) => {
     if (!old(s.at) || !('stats' in s)) return s;
     changed = true;
-    return { day: s.day, at: s.at, score: s.score };
+    return scoreOnly(s);
   });
   return changed;
 }
@@ -195,7 +199,7 @@ export function ownerView(r, testers) {
     details: r.details || null, team: r.team || null, social: r.social || null, hasLogo: Boolean(r.logoAt),
     google: { status, renew: needsRenewal(r), managed: isManaged(r), email: r.google?.email || '', business: r.google?.location ? r.google : null, businesses: status === 'choose' ? r.google.businesses : [] },
     meta: { page: r.meta?.page || null, pages: r.meta?.page ? [] : r.meta?.pages || [] },
-    score: last?.stats ? { score: last.score, good: last.good, gaps: last.gaps, stats: last.stats, report: last.report || null, at: last.at } : null,
+    score: last?.stats ? { score: last.score, outOf: outOf(last), unmeasured: last.unmeasured || [], good: last.good, gaps: last.gaps, stats: last.stats, report: last.report || null, at: last.at } : null,
     next: nextStep(r, status), agreed: agreed(r), agreedBefore: (r.done || []).includes('agree'), autoReplies: autoReplies(r),
     greeted: Boolean(r.greeted?.includes(r.phone)),
   };

@@ -1,7 +1,7 @@
 // The team's private list of registrations, at /register/team/.
 import { runCheck } from '../lib/check.mjs';
 import { googleReady, googleTesting, revoke, signInUrl } from '../lib/google.mjs';
-import { InputError, STEPS, agreed, autoReplies, email, forgetGoogle, googleStatus, isManaged, needsRenewal } from '../lib/registration.mjs';
+import { InputError, STEPS, agreed, autoReplies, email, forgetGoogle, googleStatus, isManaged, needsRenewal, outOf } from '../lib/registration.mjs';
 import { delivery, waitingCodes } from '../lib/login.mjs';
 import { quiet } from '../lib/quiet.mjs';
 import { ourAccount, stopManaging } from '../lib/manager.mjs';
@@ -35,7 +35,7 @@ function row(r, testers, origin, stops, yes) {
     metaConnected: Boolean(r.meta?.page), language: r.details?.language || '', website: r.details?.website || '',
     items: (r.details?.items || []).map((i) => (i.price ? `${i.name} ₹${i.price}` : i.name)).join(', '),
     approver: r.team?.approver || '', ideaTime: r.team?.ideaTime || '', hasLogo: Boolean(r.logoAt),
-    firstScore: first?.score ?? null, firstDay: first?.day || '', score: last?.score ?? null, scoreDay: last?.day || '',
+    firstScore: first?.score ?? null, firstDay: first?.day || '', score: last?.score ?? null, scoreOutOf: last ? outOf(last) : null, firstOutOf: first ? outOf(first) : null, scoreDay: last?.day || '',
     agreed: agreed(r), autoReplies: autoReplies(r),
     problems: last?.problems || [], stats: last?.stats || null,
     link: `${origin}/api/register/open?t=${linkToken(r.id)}`, readyAt: r.readyAt || '', told: r.told || '',
