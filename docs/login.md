@@ -27,6 +27,8 @@ How a code reaches the owner:
 
 In Meta, the template must be of the type Authentication, with a "Copy code" button, and approved. The number must be connected and registered for the Cloud API.
 
+Netlify uses a new or changed setting only after the next deploy. Once both `WHATSAPP_TOKEN` and `WHATSAPP_PHONE_ID` are set, codes no longer show on the team page. If a send fails, the reason is in the log of the `customer` function.
+
 ## customer.vyabix.ai
 
 1. In Netlify, Domain management, add `customer.vyabix.ai` as a domain alias of this site, and the DNS record it asks for.
