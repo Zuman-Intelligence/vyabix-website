@@ -2,3 +2,5 @@
 /onboarding/*  /register/  301
 # Works once customer.vyabix.ai is added to this site in Netlify: its front page goes to the login.
 https://customer.vyabix.ai/  /login/  302!
+# The buttons in our WhatsApp messages. The code after /r/ is not looked at: people see their own dashboard after logging in.
+/r/*  /login/  302

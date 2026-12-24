@@ -47,3 +47,5 @@ Logins there and on `vyabix.ai/login/` are separate cookies. Connecting an app a
 Posts are all posts on the page, including ones the owner made. Where an answer is cut short (over 50 reviews or 100 posts), the page shows "50+" or leaves out the comparison.
 
 To see whether ordinary messages arrive when codes don't, a signed-in team member can POST `{ "id": "<registration id>" }` to `/api/register-team/test-message` on a test site. It sends the approved `vyabix_thank_you` message once to that owner. Send `{ "phone": "<10 digits>" }` instead to reach one of our own phones. The live site refuses it.
+
+WhatsApp messages with a button to `https://vyabix.ai/r/<code>` open the login, then the dashboard. The code is not looked at, so it opens nothing by itself.
