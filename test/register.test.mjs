@@ -9,6 +9,7 @@ const { scoreProfile } = await import('../netlify/lib/score.mjs');
 const { buildReport, missingWords } = await import('../netlify/lib/report.mjs');
 const { tidy } = await import('../netlify/functions/register-tidy.mjs');
 const { CONSENTS } = await import('../netlify/lib/registration.mjs');
+const { saveYes } = await import('../netlify/lib/stop.mjs');
 const { teamEmail } = await import('../netlify/lib/invites.mjs');
 const { db } = await import('../netlify/lib/store.mjs');
 
@@ -223,14 +224,17 @@ test('automatic review replies have their own record, and new wording must be ac
 
 test('a friend waits until the team has added the Gmail, then gets the way back', async () => {
   const store = db({ deploy: { context: 'production' } }), t = await teamUser(); await t.team('testers', { list: '' });
-  Object.assign(process.env, { WHATSAPP_TOKEN: 'wt', WHATSAPP_PHONE_ID: '1', WHATSAPP_READY_TEMPLATE: 'ready_t', SMTP_HOST: '127.0.0.1', SMTP_PORT: '1', SMTP_USER: 'team@example.com', SMTP_PASS: 'x', TEAM_EMAILS: 'a@example.com, b@example.com' });
+  Object.assign(process.env, { WHATSAPP_TOKEN: 'wt', WHATSAPP_PHONE_ID: '1', WHATSAPP_READY_TEMPLATE: 'ready_t', WHATSAPP_JOINED_TEMPLATE: 'joined_t', SMTP_HOST: '127.0.0.1', SMTP_PORT: '1', SMTP_USER: 'team@example.com', SMTP_PASS: 'x', TEAM_EMAILS: 'a@example.com, b@example.com' });
   try {
     const b = browser(), me = who();
     let r = (await b.reg('start', { ...me, gmail: 'new@gmail.com' })).body.registration;
-    assert.equal(r.next, 'hold');
+    assert.equal(r.next, 'hold'); assert.equal(r.greeted, true);
+    assert.deepEqual(world.sent.map((m) => m.name), ['joined_t']);
     await b.reg('save', { step: 'basics', data: { ...me, gmail: 'new@gmail.com', ownerName: 'Priya S' } });
     const row = (await t.team('list')).body.registrations.find((x) => x.phone === r.phone);
     assert.equal(row.google, 'waiting');
+    assert.equal(row.needsYes, true);
+    await saveYes(store, r.phone, 1);
     assert.equal((await t.team('ready', { id: row.id })).body.sent, true);
     const last = world.sent.at(-1);
     assert.deepEqual([last.to, last.name, last.values], [`91${r.phone}`, 'ready_t', ['Priya S', 'Test Bakery', 'new@gmail.com']]);
@@ -252,7 +256,7 @@ test('a friend waits until the team has added the Gmail, then gets the way back'
     assert.equal(c.status, 200, 'a failed alert never stops a registration');
     const two = (await t.team('list')).body.registrations.find((x) => x.phone === c.body.registration.phone);
     assert.equal((await t.team('ready', { id: two.id })).body.sent, false, 'the page then offers the message by hand');
-  } finally { for (const k of ['WHATSAPP_TOKEN', 'WHATSAPP_PHONE_ID', 'WHATSAPP_READY_TEMPLATE', 'SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASS', 'TEAM_EMAILS']) delete process.env[k]; }
+  } finally { for (const k of ['WHATSAPP_TOKEN', 'WHATSAPP_PHONE_ID', 'WHATSAPP_READY_TEMPLATE', 'WHATSAPP_JOINED_TEMPLATE', 'SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASS', 'TEAM_EMAILS']) delete process.env[k]; }
 });
 
 test('the team email names the Gmail, and the test site says so', () => {

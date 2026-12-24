@@ -3,8 +3,8 @@ import { runCheck } from '../lib/check.mjs';
 import { googleTesting } from '../lib/google.mjs';
 import { InputError, STEPS, agreed, autoReplies, email, googleStatus } from '../lib/registration.mjs';
 import { delivery, waitingCodes } from '../lib/login.mjs';
-import { linkToken, tellOwner } from '../lib/invites.mjs';
-import { allStopped, setStopped } from '../lib/stop.mjs';
+import { linkToken, needsYes, tellOwner } from '../lib/invites.mjs';
+import { allStopped, allYes, setStopped } from '../lib/stop.mjs';
 import { cookie, readCookie, safeEqual, sign, verify } from '../lib/security.mjs';
 import { db } from '../lib/store.mjs';
 
@@ -19,7 +19,7 @@ const json = (body, status = 200, headers = {}) => new Response(JSON.stringify(b
   status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...headers },
 });
 
-function row(r, testers, origin, stops) {
+function row(r, testers, origin, stops, yes) {
   const first = r.snapshots?.[0], last = r.snapshots?.at(-1);
   return {
     id: r.id, createdAt: r.createdAt, completedAt: r.completedAt || '',
@@ -35,16 +35,16 @@ function row(r, testers, origin, stops) {
     agreed: agreed(r), autoReplies: autoReplies(r),
     problems: last?.problems || [], stats: last?.stats || null,
     link: `${origin}/api/register/open?t=${linkToken(r.id)}`, readyAt: r.readyAt || '', told: r.told || '',
-    stopped: stops.get(r.phone)?.by || '',
+    stopped: stops.get(r.phone)?.by || '', yesAt: yes.get(r.phone) || 0, needsYes: Boolean(r.greeted?.includes(r.phone)) && !yes.has(r.phone),
   };
 }
 
 const actions = {
   async 'GET list'({ store, url }) {
-    const [regs, testers, waitlist, stops] = await Promise.all([store.registrations(), store.testers(), store.waitlist(), allStopped(store)]);
+    const [regs, testers, waitlist, stops, yes] = await Promise.all([store.registrations(), store.testers(), store.waitlist(), allStopped(store), allYes(store)]);
     regs.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     waitlist.sort((a, b) => b.at.localeCompare(a.at));
-    return json({ testing: googleTesting(), testers, waitlist, registrations: regs.map((r) => row(r, testers, url.origin, stops)) });
+    return json({ testing: googleTesting(), testers, waitlist, registrations: regs.map((r) => row(r, testers, url.origin, stops, yes)) });
   },
   // The page asks again every few seconds, so a new code shows up by itself.
   async 'GET codes'({ store, context }) {
@@ -72,7 +72,7 @@ const actions = {
     }
     const sent = await tellOwner(store, reg, context);
     await store.update(reg.id, (r) => { r.readyAt = new Date().toISOString(); r.told = sent ? 'whatsapp' : ''; });
-    return json({ sent });
+    return json({ sent, needsYes: await needsYes(store, reg) });
   },
   // They told one of us, for example by phone. A later STOP or START reply still counts.
   async 'POST stop'({ store, body }) {

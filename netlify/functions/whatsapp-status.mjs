@@ -1,8 +1,9 @@
 // Meta calls this with what became of each WhatsApp message (sent, delivered, failed and why). Only the log keeps it.
-// Messages from customers arrive here too. Only a STOP or START is acted on; nothing they write is kept or logged. See docs/register.md.
+// Messages from customers arrive here too. Only a STOP, a START or the first message's "Yes" is acted on; nothing they write is kept or logged. See docs/register.md.
 import { createHmac } from 'node:crypto';
+import { afterYes } from '../lib/invites.mjs';
 import { safeEqual } from '../lib/security.mjs';
-import { asked, setStopped } from '../lib/stop.mjs';
+import { asked, saveYes, setStopped } from '../lib/stop.mjs';
 import { db } from '../lib/store.mjs';
 
 // Not a secret: it only lets Meta confirm the address once. Every real call is checked by its signature.
@@ -28,7 +29,14 @@ export default async function handler(req, context) {
     for (const m of value?.messages || []) {
       const wish = asked(m.text?.body ?? m.button?.text ?? m.interactive?.button_reply?.title), phone = /^91(\d{10})$/.exec(m.from)?.[1];
       // If saving fails, Meta gets an error and sends the message again.
-      if (wish && phone) await setStopped(db(context), phone, wish === 'stop', 'reply', Number(m.timestamp) * 1000 || Date.now());
+      if (!wish || !phone) continue;
+      const store = db(context), when = Number(m.timestamp) * 1000 || Date.now();
+      if (wish === 'yes') {
+        // Only as the answer to our first message.
+        if (!(await store.byPhone(phone)).some((r) => r.greeted?.includes(phone))) continue;
+        await saveYes(store, phone, when);
+        await afterYes(store, phone, context);
+      } else await setStopped(store, phone, wish === 'stop', 'reply', when);
     }
     for (const s of value?.statuses || []) {
       const why = (s.errors || []).map((e) => `(${e.code}) ${e.title || ''} ${e.error_data?.details || ''}`.trim()).join('; ');

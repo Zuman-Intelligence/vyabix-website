@@ -27,7 +27,7 @@ async function sendTemplate(phone, name, values, button, language = 'en') {
       messaging_product: 'whatsapp', recipient_type: 'individual', to: `91${phone}`, type: 'template',
       template: {
         name, language: { code: language },
-        components: [{ type: 'body', parameters: words(values) }, ...(button ? [{ type: 'button', sub_type: 'url', index: '0', parameters: words([button]) }] : [])],
+        components: [...(values.length ? [{ type: 'body', parameters: words(values) }] : []), ...(button ? [{ type: 'button', sub_type: 'url', index: '0', parameters: words([button]) }] : [])],
       },
     }),
   });

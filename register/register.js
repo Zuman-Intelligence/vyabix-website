@@ -96,7 +96,7 @@
       $('bLead').textContent = back ? 'You can sign in with Google now. Please check your details, then continue.' : 'You\'re one of our first businesses, so it\'s free. ' + (S.waitingList ? 'Join the waiting list first. It takes a minute.' : 'This takes about 5 minutes.');
       $('bGo').textContent = back ? 'Continue' : reg ? 'Save' : S.waitingList ? 'Join the waiting list' : 'Continue'; $('bJoin').textContent = reg ? '' : S.joining;
       all('#basicsForm input').forEach(function(i){ i.value = reg && reg[i.name] || ''; }); },
-    hold: function(){ $('hPhone').textContent = pretty(reg.phone); $('hGmail').textContent = reg.gmail; },
+    hold: function(){ $('hYes').hidden = !reg.greeted; $('hPhone').textContent = pretty(reg.phone); $('hGmail').textContent = reg.gmail; },
     agree: function(){ $('newWords').hidden = reg.agreed || reg.next === 'agree' && !reg.agreedBefore; $('autoReplies').checked = reg.autoReplies; },
     google: function(){
       var g = reg.google, b = g.business, note = '', st = g.status;
