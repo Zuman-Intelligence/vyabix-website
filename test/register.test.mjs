@@ -73,7 +73,7 @@ test('a friend registers from invite to first score', async () => {
   assert.equal(r.details.website, 'https://bakery.example/');
   assert.equal(r.score.stats.views, 60);
   assert.equal(r.score.stats.calls, 15);
-  assert.ok(r.score.score > 0 && r.score.score <= 100);
+  assert.ok(r.score.score > 0 && r.score.score <= r.score.outOf);
   assert.ok(!JSON.stringify(r).includes('secret'), 'no token reaches the browser');
 
   const row = (await t.team('list')).body.registrations.find((x) => x.phone === r.phone);
@@ -281,8 +281,10 @@ test('score: what Google refuses is left out, never counted as zero', () => {
   const reviews = { averageRating: 5, totalReviewCount: 80, reviews: [{ createTime: t(1), reviewReply: {} }] };
   const media = { mediaItems: Array.from({ length: 12 }, () => ({ createTime: t(5) })) };
   const posts = { localPosts: Array.from({ length: 9 }, () => ({ createTime: t(5) })) };
-  assert.equal(scoreProfile({ info, reviews, media, posts }).score, 100);
-  assert.equal(scoreProfile({ info, reviews, media, posts: null }).score, 100);
+  const full = scoreProfile({ info, reviews, media, posts });
+  assert.deepEqual([full.score, full.outOf, full.unmeasured], [81, 81, [{ name: 'Nearby shops', points: 19 }]]);
+  const noPosts = scoreProfile({ info, reviews, media, posts: null });
+  assert.deepEqual([noPosts.score, noPosts.outOf, noPosts.unmeasured.map((u) => u.points)], [65, 65, [16, 19]]);
   assert.equal(scoreProfile({ info, reviews: null, media, posts }).score, null);
   assert.equal(scoreProfile({ info: {}, reviews: {}, media: {}, posts: {} }).score, 0);
 });
@@ -307,7 +309,7 @@ test('Google content is removed after 30 days, but the IDs and the score stay', 
   const store = db({ deploy: { context: 'deploy-preview' } });
   const at = new Date().toISOString(), later = Date.now() + 31 * 864e5;
   const google = { email: 'a@gmail.com', connectedAt: at, account: 'accounts/1', location: 'locations/11', placeId: 'p', title: 'Shop', phone: '1' };
-  const snapshots = [{ day: '2026-01-01', at, score: 70, good: ['x'], gaps: [], stats: { views: 9 }, parts: {}, problems: [] }];
+  const snapshots = [{ day: '2026-01-01', at, score: 70, outOf: 81, good: ['x'], gaps: [], stats: { views: 9 }, parts: {}, problems: [] }];
   const picked = await store.create({ google, snapshots });
   const undecided = await store.create({ google: { email: 'b@gmail.com', connectedAt: at, businesses: [{ title: 'Shop' }] } });
   assert.equal(await tidy(store), 0);
@@ -315,7 +317,7 @@ test('Google content is removed after 30 days, but the IDs and the score stay', 
   assert.equal(await tidy(store, later), 0);
   const kept = await store.get(picked.id);
   assert.deepEqual(kept.google, { email: 'a@gmail.com', connectedAt: at, account: 'accounts/1', location: 'locations/11', placeId: 'p' });
-  assert.deepEqual(kept.snapshots, [{ day: '2026-01-01', at, score: 70 }]);
+  assert.deepEqual(kept.snapshots, [{ day: '2026-01-01', at, score: 70, outOf: 81 }]);
   assert.equal((await store.get(undecided.id)).google, undefined);
 });
 

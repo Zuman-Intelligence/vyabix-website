@@ -1,10 +1,12 @@
-// Presence Health Score (spec v2.4 §6.1), from the owner's connected Google profile.
+// Presence Health Score (trial spec 1.2 §6.1), from the owner's connected Google profile.
 //
-// The spec weights are Profile 25, Reviews 25, Activity 15, Local visibility 20,
-// Website and listings 10, Social 5. Local visibility and Social are not measured
-// yet, so the score is the share of points earned over the parts that were
-// measured. Each part is saved, so scores can be worked out again when the
-// missing parts are added.
+// The points of a part that is not measured are not spread over the others, so
+// the score is out of the parts that were measured: 81 while nearby shops can't
+// be read. Each part is saved, so scores can be worked out again later.
+const PARTS = {
+  profile: [27, 'Your profile details'], reviews: [27, 'Your reviews'], activity: [16, 'Your posts and new photos'],
+  nearby: [19, 'Nearby shops'], website: [11, 'Your website link'],
+};
 const STARS = { ONE: 1, TWO: 2, THREE: 3, FOUR: 4, FIVE: 5 };
 const daysAgo = (t, now) => (now - Date.parse(t)) / 864e5;
 const upTo = (value, target) => Math.min(1, value / target);
@@ -28,7 +30,7 @@ export function scoreProfile({ info, reviews, media, posts, performance }, now =
     if (photoCount !== null) checks.push([3, photoCount >= 10, `${photoCount} photos on your profile`, `Only ${photoCount} photo${photoCount === 1 ? '' : 's'} on your profile`]);
     const total = checks.reduce((s, c) => s + c[0], 0);
     const earned = checks.reduce((s, c) => s + (c[1] ? c[0] : 0), 0);
-    parts.profile = { weight: 25, points: (25 * earned) / total };
+    parts.profile = earned / total;
     checks.forEach(([w, ok, good, gap]) => { if (ok && good) facts.good.push([w, good]); if (!ok && gap) facts.gaps.push([w, gap]); });
   }
 
@@ -42,7 +44,7 @@ export function scoreProfile({ info, reviews, media, posts, performance }, now =
     const points = count
       ? 8 * Math.max(0, Math.min(1, (rating - 3) / 1.7)) + 6 * upTo(count, 50) + (newest <= 30 ? 5 : newest <= 90 ? 3 : 0) + 6 * replied
       : 0;
-    parts.reviews = { weight: 25, points };
+    parts.reviews = points / 25;
     if (!count) facts.gaps.push([9, 'You have no Google reviews yet']);
     else {
       if (rating >= 4.2) facts.good.push([8, `${rating.toFixed(1)} rating from ${count} review${count === 1 ? '' : 's'}`]);
@@ -56,24 +58,26 @@ export function scoreProfile({ info, reviews, media, posts, performance }, now =
   if (posts && media) {
     const recent = (posts.localPosts || []).filter((p) => daysAgo(p.createTime, now) <= 30).length;
     const fresh = photos.filter((m) => daysAgo(m.createTime, now) <= 90).length;
-    parts.activity = { weight: 15, points: 9 * upTo(recent, 8) + 6 * upTo(fresh, 10) };
+    parts.activity = (9 * upTo(recent, 8) + 6 * upTo(fresh, 10)) / 15;
     if (recent) facts.good.push([4, `${recent} Google post${recent === 1 ? '' : 's'} in the last 30 days`]);
     else facts.gaps.push([8, 'No Google post in the last 30 days']);
     if (!fresh) facts.gaps.push([5, 'No new photo in the last 3 months']);
   }
 
   if (info) {
-    parts.website = { weight: 10, points: info.websiteUri ? 10 : 0 };
+    parts.website = info.websiteUri ? 1 : 0;
     if (info.websiteUri) facts.good.push([3, 'Your website link is on Google']);
     else facts.gaps.push([6, 'There is no website link on your profile']);
   }
 
-  const measured = Object.values(parts);
-  const enough = parts.profile && parts.reviews;
+  const measured = Object.keys(parts);
+  const enough = 'profile' in parts && 'reviews' in parts;
   const top = (list) => list.sort((a, b) => b[0] - a[0]).slice(0, 3).map((f) => f[1]);
   return {
-    score: enough ? Math.round((100 * measured.reduce((s, p) => s + p.points, 0)) / measured.reduce((s, p) => s + p.weight, 0)) : null,
-    parts: Object.fromEntries(Object.entries(parts).map(([k, p]) => [k, { weight: p.weight, points: Math.round(p.points * 10) / 10 }])),
+    score: enough ? Math.round(measured.reduce((s, k) => s + PARTS[k][0] * parts[k], 0)) : null,
+    outOf: measured.reduce((s, k) => s + PARTS[k][0], 0),
+    unmeasured: Object.keys(PARTS).filter((k) => !(k in parts)).map((k) => ({ name: PARTS[k][1], points: PARTS[k][0] })),
+    parts: Object.fromEntries(measured.map((k) => [k, { weight: PARTS[k][0], points: Math.round(PARTS[k][0] * parts[k] * 10) / 10 }])),
     good: top(facts.good),
     gaps: top(facts.gaps),
     stats: {
