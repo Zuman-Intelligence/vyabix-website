@@ -1,7 +1,7 @@
 // Meta calls this with what became of each WhatsApp message (sent, delivered, failed and why). Only the log keeps it.
 // Messages from customers arrive here too. Only a STOP, a START or the first message's "Yes" is acted on; nothing they write is kept or logged. See docs/register.md.
 import { createHmac } from 'node:crypto';
-import { afterYes } from '../lib/invites.mjs';
+import { afterYes, mailTeam } from '../lib/invites.mjs';
 import { safeEqual } from '../lib/security.mjs';
 import { asked, saveYes, setStopped } from '../lib/stop.mjs';
 import { db } from '../lib/store.mjs';
@@ -11,6 +11,20 @@ import { idEnd } from '../lib/whatsapp.mjs';
 export const VERIFY = 'vyabix-whatsapp-status';
 
 export const config = { path: '/api/whatsapp/status' };
+
+async function wind(store, phone, when, context) {
+  for (const reg of await store.byPhone(phone)) {
+    if (reg.closedAt || !reg.reminded) continue;
+    await store.update(reg.id, (r) => { r.closedAt = new Date(when).toISOString(); });
+    await mailTeam({
+      subject: `${reg.businessName} does not want to continue`,
+      text: [
+        `${reg.ownerName} from ${reg.businessName} (+91 ${reg.phone}) tapped Stop on WhatsApp. Their registration is closed and they get no more messages.`,
+        ...(reg.google ? ['They had connected Google. Please press "Remove Google access" on the team page within 7 days:\nhttps://vyabix.ai/register/team/'] : []),
+      ].join('\n\n'),
+    }, context);
+  }
+}
 
 const text = (body, status = 200) => new Response(body, { status, headers: { 'content-type': 'text/plain', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
 
@@ -37,7 +51,12 @@ export default async function handler(req, context) {
         if (!(await store.byPhone(phone)).some((r) => r.greeted?.includes(phone))) continue;
         await saveYes(store, phone, when);
         await afterYes(store, phone, context);
-      } else await setStopped(store, phone, wish === 'stop', 'reply', when);
+        continue;
+      }
+      await setStopped(store, phone, wish === 'stop', 'reply', when);
+      // A tap on Stop under a reminder also ends the registration. The team then removes Google access by hand.
+      if (wish === 'stop' && m.button) await wind(store, phone, when, context);
+      if (wish === 'start') for (const reg of await store.byPhone(phone)) if (reg.closedAt) await store.update(reg.id, (r) => { delete r.closedAt; });
     }
     for (const s of value?.statuses || []) {
       const why = (s.errors || []).map((e) => `(${e.code}) ${e.title || ''} ${e.error_data?.details || ''}`.trim()).join('; ');

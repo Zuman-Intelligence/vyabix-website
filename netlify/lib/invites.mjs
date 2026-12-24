@@ -24,17 +24,21 @@ export function teamEmail(reg, origin, live) {
   };
 }
 
-/** A failure never stops the owner's registration: the team page shows everyone who is waiting. */
-export async function tellTeam(reg, origin, context) {
+export const tellTeam = (reg, origin, context) => mailTeam(teamEmail(reg, origin, context?.deploy?.context === 'production'), context);
+
+/** Returns whether it was sent. A failure never stops the caller: the team page shows the same things. */
+export async function mailTeam(message, context) {
   const { SMTP_HOST: host, SMTP_USER: user, SMTP_PASS: pass, TEAM_EMAILS: to } = process.env;
-  if (!host || !user || !pass || !to) return;
+  if (!host || !user || !pass || !to) return false;
   const port = Number(process.env.SMTP_PORT || 465);
-  const mail = { from: { name: 'Vyabix', address: process.env.SMTP_FROM || user }, to, ...teamEmail(reg, origin, context?.deploy?.context === 'production') };
+  const mail = { from: { name: 'Vyabix', address: process.env.SMTP_FROM || user }, to, ...message };
   const sending = nodemailer
     .createTransport({ host, port, secure: port === 465, requireTLS: port !== 465, auth: { user, pass }, connectionTimeout: 8000, greetingTimeout: 8000, socketTimeout: 8000 })
-    .sendMail(mail).catch((e) => console.error('team email', e.code || '', e.message));
+    .sendMail(mail).then(() => true, (e) => { console.error('team email', e.code || '', e.message); return false; });
   // The owner's page doesn't wait for the email where Netlify can finish it afterwards.
-  if (context?.waitUntil) context.waitUntil(sending); else await sending;
+  if (!context?.waitUntil) return sending;
+  context.waitUntil(sending);
+  return true;
 }
 
 /** Starts the WhatsApp chat as soon as someone joins. Its "Yes" button comes back to whatsapp-status.mjs. */

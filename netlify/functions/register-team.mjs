@@ -1,7 +1,7 @@
 // The team's private list of registrations, at /register/team/.
 import { runCheck } from '../lib/check.mjs';
-import { googleTesting } from '../lib/google.mjs';
-import { InputError, STEPS, agreed, autoReplies, email, googleStatus } from '../lib/registration.mjs';
+import { googleTesting, revoke } from '../lib/google.mjs';
+import { InputError, STEPS, agreed, autoReplies, email, forgetGoogle, googleStatus, needsRenewal } from '../lib/registration.mjs';
 import { delivery, waitingCodes } from '../lib/login.mjs';
 import { quiet } from '../lib/quiet.mjs';
 import { linkToken, needsYes, tellOwner } from '../lib/invites.mjs';
@@ -37,6 +37,7 @@ function row(r, testers, origin, stops, yes) {
     agreed: agreed(r), autoReplies: autoReplies(r),
     problems: last?.problems || [], stats: last?.stats || null,
     link: `${origin}/api/register/open?t=${linkToken(r.id)}`, readyAt: r.readyAt || '', told: r.told || '',
+    renew: needsRenewal(r) && !r.closedAt && !stops.has(r.phone), closedAt: r.closedAt || '', googleKept: Boolean(r.google),
     quietAt: stuck?.where || '', quietSince: stuck?.since || 0,
     stopped: stops.get(r.phone)?.by || '', yesAt: yes.get(r.phone) || 0, needsYes: Boolean(r.greeted?.includes(r.phone)) && !yes.has(r.phone),
   };
@@ -82,6 +83,17 @@ const actions = {
     const reg = await store.get(String(body.id));
     if (!reg) return json({ error: 'Not found' }, 404);
     await setStopped(store, reg.phone, body.stopped === true, 'team');
+    if (body.stopped !== true && reg.closedAt) await store.update(reg.id, (r) => { delete r.closedAt; });
+    return json({ ok: true });
+  },
+  // For people who leave. Google wants our access gone within 7 business days.
+  async 'POST google-remove'({ store, body }) {
+    const reg = await store.get(String(body.id));
+    if (!reg) return json({ error: 'Not found' }, 404);
+    const token = await store.getToken(reg.id, 'google');
+    if (token) await revoke(token.refreshToken);
+    await store.dropToken(reg.id, 'google');
+    await store.update(reg.id, forgetGoogle);
     return json({ ok: true });
   },
   // Someone sent the message by hand from their own WhatsApp.
