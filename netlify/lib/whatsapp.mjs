@@ -17,5 +17,12 @@ export async function sendCode(phone, code) {
       },
     }),
   });
-  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error?.message || `WhatsApp answered ${res.status}`);
+  const answer = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const { code: no, message, error_data: more } = answer.error || {};
+    throw new Error([no && `(${no})`, message || `WhatsApp answered ${res.status}`, more?.details].filter(Boolean).join(' '));
+  }
+  // "Accepted" is not "delivered": Meta can still drop the message later.
+  const sent = answer.messages?.[0];
+  return { id: sent?.id || '', status: sent?.message_status || 'accepted' };
 }

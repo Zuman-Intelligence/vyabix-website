@@ -27,7 +27,7 @@ How a code reaches the owner:
 
 In Meta, the template must be of the type Authentication, with a "Copy code" button, and approved. The number must be connected and registered for the Cloud API.
 
-Netlify uses a new or changed setting only after the next deploy. Once both `WHATSAPP_TOKEN` and `WHATSAPP_PHONE_ID` are set, codes no longer show on the team page. If a send fails, the reason is in the log of the `customer` function.
+Netlify uses a new or changed setting only after the next deploy. Once both `WHATSAPP_TOKEN` and `WHATSAPP_PHONE_ID` are set, codes no longer show on the team page. The log of the `customer` function says whether WhatsApp took the message, refused it (with the reason), or the number isn't registered on that site.
 
 ## customer.vyabix.ai
 

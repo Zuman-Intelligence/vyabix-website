@@ -29,7 +29,11 @@ export async function requestCode(store, phone, how) {
     if (sends.length >= SENDS_PER_HOUR) throw new InputError('Too many codes for this number. Please try again in an hour.');
     return { sends: [...sends, now], tries: 0, until: now + VALID, how, code: known ? encrypt(code) : null, unknown: !known };
   });
-  if (known && how === 'whatsapp') await sendCode(phone, code);
+  if (how !== 'whatsapp') return;
+  // The owner sees the same answer either way, so the log is where the team can tell the two apart.
+  if (!known) return console.log('login code not sent: the number is not registered here');
+  const { id, status } = await sendCode(phone, code);
+  console.log('login code taken by WhatsApp:', status, id);
 }
 
 export async function checkCode(store, phone, typed) {
