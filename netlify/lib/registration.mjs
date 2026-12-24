@@ -176,5 +176,6 @@ export function ownerView(r, testers) {
     meta: { page: r.meta?.page || null, pages: r.meta?.page ? [] : r.meta?.pages || [] },
     score: last?.stats ? { score: last.score, good: last.good, gaps: last.gaps, stats: last.stats, report: last.report || null, at: last.at } : null,
     next: nextStep(r, status), agreed: agreed(r), agreedBefore: (r.done || []).includes('agree'), autoReplies: autoReplies(r),
+    greeted: Boolean(r.greeted?.includes(r.phone)),
   };
 }

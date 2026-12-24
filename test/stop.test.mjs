@@ -44,6 +44,31 @@ test('after STOP nothing we start goes out, but a code they ask for does', async
   assert.equal(await isStopped(store, phone), true, 'a Stop button counts too');
 });
 
+test('joining starts the chat, and a tap on Yes is kept', async () => {
+  const phone = '9876502003';
+  process.env.WHATSAPP_JOINED_TEMPLATE = 'joined_t';
+  const { greet, tellOwner } = await import('../netlify/lib/invites.mjs');
+  const { allYes } = await import('../netlify/lib/stop.mjs');
+  let reg = await store.create({ phone, ownerName: 'Priya', businessName: 'Test Bakery' });
+  await greet(store, reg, LIVE); reg = await store.get(reg.id); await greet(store, reg, LIVE);
+  assert.deepEqual(world.sent.map((m) => [m.to, m.name, m.values]), [[`91${phone}`, 'joined_t', []]], 'once per number');
+  await reply('9876502099', 'yes', 5000);
+  assert.equal((await allYes(store)).has('9876502099'), false, 'only as an answer to our message');
+  process.env.WHATSAPP_READY_TEMPLATE = 'ready_t';
+  assert.equal(await tellOwner(store, reg, LIVE), false, 'nothing more goes out before the Yes');
+  await store.update(reg.id, (r) => { r.readyAt = 'now'; r.told = ''; r.gmail = 'p@gmail.com'; });
+  await reply(phone, '', 6000, { type: 'button', button: { text: 'Yes' } });
+  await reply(phone, '', 6500, { type: 'button', button: { text: 'Yes' } });
+  assert.deepEqual(world.sent.map((m) => m.name), ['joined_t', 'ready_t'], 'the link follows once');
+  delete process.env.WHATSAPP_READY_TEMPLATE;
+  assert.equal((await allYes(store)).get(phone), 6_000_000);
+  for (const p of ['9876502004', '9876502005', '9876502006']) { reg = await store.update(reg.id, (r) => { r.phone = p; }); await greet(store, reg, LIVE); reg = await store.get(reg.id); }
+  assert.equal(world.sent.length, 4, 'three numbers at most');
+  world.whatsappFails = true;
+  await greet(store, await store.create({ phone: '9876502007', ownerName: 'A', businessName: 'B' }), LIVE);
+  delete process.env.WHATSAPP_JOINED_TEMPLATE;
+});
+
 test('the team can stop messages for someone who told them by phone', async () => {
   const reg = await store.create({ phone: '9876502002', ownerName: 'Priya', businessName: 'Test Bakery', gmail: 'p@gmail.com' });
   const call = async (path, body) => (await team(new Request(`https://vyabix.ai/api/register-team/${path}`, {

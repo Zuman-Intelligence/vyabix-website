@@ -1,7 +1,8 @@
-// The two messages around the wait for Google access: an email to our team, then a WhatsApp message to the owner.
+// The messages around the wait for Google access: an email to our team, and two WhatsApp messages to the owner.
 // Each is off until its settings are in Netlify. See docs/register.md.
 import nodemailer from 'nodemailer';
 import { sign } from './security.mjs';
+import { hasSaidYes } from './stop.mjs';
 import { messageOwner, whatsappReady } from './whatsapp.mjs';
 
 const LINK_DAYS = 30;
@@ -36,10 +37,32 @@ export async function tellTeam(reg, origin, context) {
   if (context?.waitUntil) context.waitUntil(sending); else await sending;
 }
 
+/** Starts the WhatsApp chat as soon as someone joins. Its "Yes" button comes back to whatsapp-status.mjs. */
+export async function greet(store, reg, context) {
+  const template = process.env.WHATSAPP_JOINED_TEMPLATE, before = reg.greeted || [];
+  // Three numbers at most, so nobody can use one registration to message strangers.
+  if (!template || !whatsappReady() || before.includes(reg.phone) || before.length >= 3) return;
+  reg.greeted = [...before, reg.phone];
+  await store.update(reg.id, (r) => { r.greeted = reg.greeted; });
+  const sending = messageOwner(store, reg.phone, template, []).catch((e) => console.error('joined message', e.message));
+  if (context?.waitUntil) context.waitUntil(sending); else await sending;
+}
+
+/** Asked for a "Yes" on WhatsApp, and hasn't given it. Nothing more goes out until then. */
+export const needsYes = async (store, reg) => (reg.greeted || []).includes(reg.phone) && !(await hasSaidYes(store, reg.phone));
+
+/** After a "Yes": sends the way back to anyone whose Gmail the team had already added. */
+export async function afterYes(store, phone, context) {
+  for (const reg of await store.byPhone(phone)) {
+    if (reg.readyAt && !reg.told && await tellOwner(store, reg, context)) await store.update(reg.id, (r) => { r.told = 'whatsapp'; });
+  }
+}
+
 /** Tells the owner to come back. The template's button opens the live site, so test sites never send it. */
 export async function tellOwner(store, reg, context) {
   const template = process.env.WHATSAPP_READY_TEMPLATE;
   if (!template || !whatsappReady() || context?.deploy?.context !== 'production') return false;
+  if (await needsYes(store, reg)) return false;
   try {
     return await messageOwner(store, reg.phone, template, [reg.ownerName, reg.businessName, reg.gmail], linkToken(reg.id));
   } catch (e) {

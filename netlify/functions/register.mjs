@@ -4,7 +4,7 @@ import { exchangeMetaCode, metaReady, metaSignInUrl } from '../lib/meta.mjs';
 import { runCheck } from '../lib/check.mjs';
 import { CONSENTS, InputError, agreed, basics, connectExpiry, finishStep, googleStatus, joined, ownerView, saves, waiting, JOINING } from '../lib/registration.mjs';
 import { checkCode, delivery, requestCode } from '../lib/login.mjs';
-import { tellTeam } from '../lib/invites.mjs';
+import { greet, tellTeam } from '../lib/invites.mjs';
 import { cookie, newId, readCookie, safeEqual, sign, verify } from '../lib/security.mjs';
 import { db } from '../lib/store.mjs';
 
@@ -130,7 +130,10 @@ const posts = {
     await refuseTaken(store, details.phone);
     const made = await store.create({ ...details, invite: String(invite), done: [], consents: [joined()] });
     const testers = await store.testers();
-    if (googleStatus(made, testers) === 'waiting') await tellTeam(made, url.origin, context);
+    if (googleStatus(made, testers) === 'waiting') {
+      await tellTeam(made, url.origin, context);
+      await greet(store, made, context);
+    }
     return json({ registration: ownerView(made, testers) }, 200, { 'set-cookie': session(made.id) });
   },
 
@@ -172,7 +175,11 @@ const posts = {
     const answer = await changed(store, reg, (r) => { change(r); if (body.step !== 'basics') finishStep(r, body.step); });
     if (body.step === 'basics') {
       const now = await store.get(reg.id);
-      if (now.gmail !== reg.gmail && googleStatus(now, await store.testers()) === 'waiting') await tellTeam(now, url.origin, context);
+      if (googleStatus(now, await store.testers()) === 'waiting') {
+        if (now.gmail !== reg.gmail) await tellTeam(now, url.origin, context);
+        await greet(store, now, context); // only if the number is new
+        return json({ registration: ownerView(now, await store.testers()) });
+      }
     }
     return answer;
   },
