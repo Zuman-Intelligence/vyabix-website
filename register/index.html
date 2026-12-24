@@ -316,25 +316,29 @@ a.link{display:block;text-align:center}
     <div class="hero-ok"><span class="tick"><svg><use href="#tickm"/></svg></span><h1>You're on the waiting list</h1><p class="lead" style="margin:0">Next, we open Google sign-in for your account. We'll then message you on WhatsApp with your link to continue.</p></div>
     <p class="note" id="hYes" hidden><b>One thing to do now:</b> open the WhatsApp message from Vyabix and tap <b>Yes</b>. We can't send your link without it.</p>
     <div class="terms"><b>Please check these two</b><ul><li>WhatsApp: <b id="hPhone"></b></li><li>Google account: <b id="hGmail"></b></li></ul><p>A small mistake here would stop your sign-in.</p></div>
+    <p class="lab" style="margin:8px 0 0">What you get with Vyabix</p><div class="facts" id="hFacts"></div>
     <div class="sp"></div>
     <div class="foot"><button class="btn btn-s" type="button" id="hEdit">Change my details</button></div>
   </section>
 
   <!-- 2 What you get -->
   <section class="scr" data-id="agree" data-stage="1">
-    <h1>What you get with Vyabix</h1>
-    <div class="facts">
+    <h1 id="aHead">What you get with Vyabix</h1>
+    <p class="lead" id="aLead" hidden>You're ready to get started. Please check your details, then continue with Google.</p>
+    <div class="terms" id="aMine" hidden><b>Your details</b><ul><li>Name: <b id="aName"></b></li><li>WhatsApp: <b id="aPhone"></b></li><li>Business: <b id="aBiz"></b></li><li>Google account: <b id="aGmail"></b></li></ul><button class="link" type="button" id="aEdit" style="padding-left:0">Change my details</button></div>
+    <div class="facts" id="facts">
       <div class="fact"><span class="ic good">✓</span><span><b>25 posts a month</b> on Google, Instagram and Facebook, made from your own photos.</span></div>
       <div class="fact"><span class="ic good">✓</span><span><b>Replies to your Google reviews,</b> and enquiries sent to you on WhatsApp.</span></div>
       <div class="fact"><span class="ic good">✓</span><span><b>A score for your online presence,</b> so you can see it change over time.</span></div>
       <div class="fact"><span class="ic good">✓</span><span><b>You approve every post</b> on WhatsApp before it goes out.</span></div>
     </div>
-    <div class="note"><b>Your part: 2 minutes a day.</b> Send one photo, tap approve. Tell us what's confusing too. It helps us make Vyabix better.</div>
+    <div class="note" id="aPart"><b>Your part: 2 minutes a day.</b> Send one photo, tap approve. Tell us what's confusing too. It helps us make Vyabix better.</div>
     <form id="agreeForm" class="form" novalidate>
       <div class="note" id="newWords" hidden><b>We've updated what you agree to.</b> Please read it and tap I agree to continue.</div>
       <div class="terms" id="cons"></div>
       <label class="cb"><input type="checkbox" id="autoReplies"><span><b>Optional:</b> <span id="autoText"></span></span></label>
       <div class="sp"></div>
+      <div class="note" id="aHow" hidden></div>
       <div class="foot"><button class="btn btn-p" id="agreeBtn">I agree</button><p class="fine">Free for our first businesses. No payment details needed.</p></div>
     </form>
   </section>
