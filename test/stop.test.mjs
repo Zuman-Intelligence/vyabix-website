@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict';
+import { createHmac } from 'node:crypto';
+import { after, before, beforeEach, test } from 'node:test';
+import { resetWorld, startBlobs, world } from './harness.mjs';
+
+const { default: status } = await import('../netlify/functions/whatsapp-status.mjs');
+const { default: team } = await import('../netlify/functions/register-team.mjs');
+const { asked, isStopped } = await import('../netlify/lib/stop.mjs');
+const { messageOwner, sendCode } = await import('../netlify/lib/whatsapp.mjs');
+const { sign } = await import('../netlify/lib/security.mjs');
+const { db } = await import('../netlify/lib/store.mjs');
+const LIVE = { deploy: { context: 'production' } };
+let server, store;
+before(async () => { server = await startBlobs(); store = db(LIVE); });
+after(() => server.stop());
+beforeEach(() => { resetWorld(); Object.assign(process.env, { META_APP_SECRET: 'app-secret', WHATSAPP_TOKEN: 'wa', WHATSAPP_PHONE_ID: '99' }); });
+
+const reply = (phone, body, timestamp, message = { type: 'text', text: { body } }) => {
+  const raw = JSON.stringify({ entry: [{ changes: [{ field: 'messages', value: { messages: [{ from: `91${phone}`, timestamp: String(timestamp), ...message }] } }] }] });
+  return status(new Request('https://vyabix.ai/api/whatsapp/status', {
+    method: 'POST', body: raw, headers: { 'x-hub-signature-256': `sha256=${createHmac('sha256', 'app-secret').update(raw).digest('hex')}` },
+  }), LIVE);
+};
+
+test('only a clear STOP counts', () => {
+  for (const t of ['STOP', ' stop. ', '"Stop"', 'Unsubscribe', 'opt-out', 'நிறுத்து']) assert.equal(asked(t), 'stop', t);
+  for (const t of ["don't stop", 'please stop by the shop', '', undefined]) assert.equal(asked(t), null, t);
+  assert.equal(asked('Start'), 'start');
+});
+
+test('after STOP nothing we start goes out, but a code they ask for does', async () => {
+  const phone = '9876502001';
+  assert.equal(await messageOwner(store, phone, 'idea', ['x']), true);
+  assert.equal((await reply(phone, 'Stop', 2000)).status, 200);
+  assert.equal(await messageOwner(store, phone, 'idea', ['x']), false);
+  assert.equal(world.sent.length, 1);
+  await sendCode(phone, '123456');
+  assert.equal(world.sent.length, 2);
+  await reply(phone, 'START', 1000);
+  assert.equal(await isStopped(store, phone), true, 'an older message that arrives late changes nothing');
+  await reply(phone, 'START', 3000);
+  assert.equal(await isStopped(store, phone), false);
+  await reply(phone, '', 4000, { type: 'button', button: { text: 'Stop messages' } });
+  assert.equal(await isStopped(store, phone), true, 'a Stop button counts too');
+});
+
+test('the team can stop messages for someone who told them by phone', async () => {
+  const reg = await store.create({ phone: '9876502002', ownerName: 'Priya', businessName: 'Test Bakery', gmail: 'p@gmail.com' });
+  const call = async (path, body) => (await team(new Request(`https://vyabix.ai/api/register-team/${path}`, {
+    method: body ? 'POST' : 'GET', body: body && JSON.stringify(body), headers: { origin: 'https://vyabix.ai', cookie: `vyabix_team=${sign('team', {}, 60)}` },
+  }), LIVE)).json();
+  const shown = async () => (await call('list')).registrations.find((r) => r.id === reg.id).stopped;
+  assert.equal(await shown(), '');
+  await call('stop', { id: reg.id, stopped: true });
+  assert.equal(await shown(), 'team');
+  process.env.WHATSAPP_READY_TEMPLATE = 'ready_t';
+  assert.equal((await call('ready', { id: reg.id })).sent, false);
+  delete process.env.WHATSAPP_READY_TEMPLATE;
+  assert.equal(world.sent.length, 0);
+  await call('stop', { id: reg.id, stopped: false });
+  assert.equal(await shown(), '');
+});

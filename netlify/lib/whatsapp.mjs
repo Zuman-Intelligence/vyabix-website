@@ -1,15 +1,25 @@
 // Sends messages from Zuman's WhatsApp number. Meta must have approved each template first.
+import { isStopped } from './stop.mjs';
+
 const V = 'v26.0';
 
 export const whatsappReady = () => Boolean(process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_ID);
 
 const words = (list) => list.map((text) => ({ type: 'text', text }));
 
+/** For every message we start: ideas, reminders, reports. Returns false, and sends nothing, when the owner asked us to stop. */
+export async function messageOwner(store, phone, name, values, button, language) {
+  if (await isStopped(store, phone)) return false;
+  await sendTemplate(phone, name, values, button, language);
+  return true;
+}
+
+// Sent even after a stop, because the owner has just asked for it.
 // Meta wants the code twice: in the message and in its "Copy code" button.
 export const sendCode = (phone, code) => sendTemplate(phone, process.env.WHATSAPP_CODE_TEMPLATE || 'vyabix_login_code', [code], code, process.env.WHATSAPP_CODE_LANGUAGE || 'en');
 
 /** `values` fill the message in order. `button` fills the end of the button's web address, if the template has one. */
-export async function sendTemplate(phone, name, values, button, language = 'en') {
+async function sendTemplate(phone, name, values, button, language = 'en') {
   const res = await fetch(`https://graph.facebook.com/${V}/${process.env.WHATSAPP_PHONE_ID}/messages`, {
     method: 'POST', signal: AbortSignal.timeout(8000),
     headers: { authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`, 'content-type': 'application/json' },

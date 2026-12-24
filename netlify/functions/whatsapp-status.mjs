@@ -1,7 +1,9 @@
 // Meta calls this with what became of each WhatsApp message (sent, delivered, failed and why). Only the log keeps it.
-// Messages from customers can arrive here too: they are not read or logged. See docs/login.md.
+// Messages from customers arrive here too. Only a STOP or START is acted on; nothing they write is kept or logged. See docs/register.md.
 import { createHmac } from 'node:crypto';
 import { safeEqual } from '../lib/security.mjs';
+import { asked, setStopped } from '../lib/stop.mjs';
+import { db } from '../lib/store.mjs';
 
 // Not a secret: it only lets Meta confirm the address once. Every real call is checked by its signature.
 export const VERIFY = 'vyabix-whatsapp-status';
@@ -10,7 +12,7 @@ export const config = { path: '/api/whatsapp/status' };
 
 const text = (body, status = 200) => new Response(body, { status, headers: { 'content-type': 'text/plain', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
 
-export default async function handler(req) {
+export default async function handler(req, context) {
   if (req.method === 'GET') {
     const q = new URL(req.url).searchParams, challenge = q.get('hub.challenge') || '';
     return q.get('hub.verify_token') === VERIFY && /^\w{1,100}$/.test(challenge) ? text(challenge) : text('Not allowed', 403);
@@ -23,6 +25,11 @@ export default async function handler(req) {
   let data;
   try { data = JSON.parse(raw); } catch { return text('Not JSON', 400); }
   for (const { value } of (data.entry || []).flatMap((e) => e.changes || [])) {
+    for (const m of value?.messages || []) {
+      const wish = asked(m.text?.body ?? m.button?.text ?? m.interactive?.button_reply?.title), phone = /^91(\d{10})$/.exec(m.from)?.[1];
+      // If saving fails, Meta gets an error and sends the message again.
+      if (wish && phone) await setStopped(db(context), phone, wish === 'stop', 'reply', Number(m.timestamp) * 1000 || Date.now());
+    }
     for (const s of value?.statuses || []) {
       const why = (s.errors || []).map((e) => `(${e.code}) ${e.title || ''} ${e.error_data?.details || ''}`.trim()).join('; ');
       console[why ? 'error' : 'log']('whatsapp message', s.status, s.id, why);

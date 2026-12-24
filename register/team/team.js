@@ -16,7 +16,7 @@
       var b = this; b.disabled = true; msg('');
       api('check', { id:r.id }).then(function(d){ return load().then(function(){ msg(d.problem ? 'Checked, but Google refused part of it: ' + d.problem : 'Score updated.', !d.problem); }); }).catch(function(e){ msg(e.message); b.disabled = false; }); } });
     return el('div', { className:'card reg' }, [
-      el('div', {}, [el('b', { textContent:r.businessName }), small(r.ownerName + ' · +91 ' + r.phone), small(r.area), small('Registered ' + day(r.createdAt)), same ? el('span', { className:'tag warn', textContent:'Same number registered twice' }) : null]),
+      el('div', {}, [el('b', { textContent:r.businessName }), small(r.ownerName + ' · +91 ' + r.phone), small(r.area), small('Registered ' + day(r.createdAt)), r.stopped ? el('span', { className:'tag warn', textContent:r.stopped === 'reply' ? 'Replied STOP: don\'t message' : 'Asked us to stop: don\'t message' }) : null, same ? el('span', { className:'tag warn', textContent:'Same number registered twice' }) : null]),
       el('div', {}, [el('span', { className:'tag ' + g[1], textContent:g[0] }), small(r.googleBusiness), small(r.googleEmail || r.gmail),
         r.googleVerified === false ? small('Google has not verified this business') : null,
         r.googleExpires && r.google === 'connected' ? small('Access ends ' + day(r.googleExpires)) : null,
@@ -26,6 +26,7 @@
       el('div', { className:'act' }, [
         el('a', { className:'b', target:'_blank', rel:'noopener', href:'https://wa.me/91' + r.phone, textContent:'Open WhatsApp chat' }),
         el('button', { type:'button', textContent:'Copy personal link', onclick:function(){ navigator.clipboard.writeText(link).then(function(){ msg('Link for ' + r.businessName + ' copied. Send it only to them: it opens their registration for 30 days.', true); }, function(){ msg('Could not copy. Link: ' + link); }); } }),
+        el('button', { type:'button', textContent:r.stopped ? 'They want messages again' : 'Stop messages', onclick:function(){ press(this, function(){ return api('stop', { id:r.id, stopped:!r.stopped }); }); } }),
         check, r.hasLogo ? el('a', { className:'b', target:'_blank', href:'/api/register-team/logo?id=' + r.id, textContent:'Logo' }) : null])]); }
 
   // First name, business and Gmail, then what the team does next.
@@ -35,7 +36,7 @@
     var added = r.google !== 'waiting';
     return el('div', { className:'wr' }, [
       el('div', {}, [el('b', { textContent:r.gmail }), small(r.ownerName + ', ' + r.businessName + ' · +91 ' + r.phone + ' · joined ' + day(r.createdAt))]),
-      el('div', { className:'act' }, added ? [
+      el('div', { className:'act' }, r.stopped ? [el('span', { className:'tag warn', textContent:'Asked us to stop: don\'t message' })] : added ? [
         el('span', { className:'tag warn', textContent:'Added, but not told yet' }),
         el('a', { className:'b', target:'_blank', rel:'noopener', href:'https://wa.me/91' + r.phone + '?text=' + encodeURIComponent(hello(r)), textContent:'Message them on WhatsApp' }),
         el('button', { type:'button', textContent:'Mark as sent', onclick:function(){ press(this, function(){ return api('told', { id:r.id }); }); } })

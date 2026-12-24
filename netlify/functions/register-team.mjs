@@ -4,6 +4,7 @@ import { googleTesting } from '../lib/google.mjs';
 import { InputError, STEPS, agreed, autoReplies, email, googleStatus } from '../lib/registration.mjs';
 import { delivery, waitingCodes } from '../lib/login.mjs';
 import { linkToken, tellOwner } from '../lib/invites.mjs';
+import { allStopped, setStopped } from '../lib/stop.mjs';
 import { cookie, readCookie, safeEqual, sign, verify } from '../lib/security.mjs';
 import { db } from '../lib/store.mjs';
 
@@ -18,7 +19,7 @@ const json = (body, status = 200, headers = {}) => new Response(JSON.stringify(b
   status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...headers },
 });
 
-function row(r, testers, origin) {
+function row(r, testers, origin, stops) {
   const first = r.snapshots?.[0], last = r.snapshots?.at(-1);
   return {
     id: r.id, createdAt: r.createdAt, completedAt: r.completedAt || '',
@@ -34,15 +35,16 @@ function row(r, testers, origin) {
     agreed: agreed(r), autoReplies: autoReplies(r),
     problems: last?.problems || [], stats: last?.stats || null,
     link: `${origin}/api/register/open?t=${linkToken(r.id)}`, readyAt: r.readyAt || '', told: r.told || '',
+    stopped: stops.get(r.phone)?.by || '',
   };
 }
 
 const actions = {
   async 'GET list'({ store, url }) {
-    const [regs, testers, waitlist] = await Promise.all([store.registrations(), store.testers(), store.waitlist()]);
+    const [regs, testers, waitlist, stops] = await Promise.all([store.registrations(), store.testers(), store.waitlist(), allStopped(store)]);
     regs.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     waitlist.sort((a, b) => b.at.localeCompare(a.at));
-    return json({ testing: googleTesting(), testers, waitlist, registrations: regs.map((r) => row(r, testers, url.origin)) });
+    return json({ testing: googleTesting(), testers, waitlist, registrations: regs.map((r) => row(r, testers, url.origin, stops)) });
   },
   // The page asks again every few seconds, so a new code shows up by itself.
   async 'GET codes'({ store, context }) {
@@ -68,9 +70,16 @@ const actions = {
       if (testers.length >= 100) throw new InputError('Google allows 100 test users at most.');
       await store.setTesters([...testers, reg.gmail]);
     }
-    const sent = await tellOwner(reg, context);
+    const sent = await tellOwner(store, reg, context);
     await store.update(reg.id, (r) => { r.readyAt = new Date().toISOString(); r.told = sent ? 'whatsapp' : ''; });
     return json({ sent });
+  },
+  // They told one of us, for example by phone. A later STOP or START reply still counts.
+  async 'POST stop'({ store, body }) {
+    const reg = await store.get(String(body.id));
+    if (!reg) return json({ error: 'Not found' }, 404);
+    await setStopped(store, reg.phone, body.stopped === true, 'team');
+    return json({ ok: true });
   },
   // Someone sent the message by hand from their own WhatsApp.
   async 'POST told'({ store, body }) {
