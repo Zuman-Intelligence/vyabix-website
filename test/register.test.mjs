@@ -9,6 +9,7 @@ const { scoreProfile } = await import('../netlify/lib/score.mjs');
 const { buildReport, missingWords } = await import('../netlify/lib/report.mjs');
 const { tidy } = await import('../netlify/functions/register-tidy.mjs');
 const { CONSENTS } = await import('../netlify/lib/registration.mjs');
+const { teamEmail } = await import('../netlify/lib/invites.mjs');
 const { db } = await import('../netlify/lib/store.mjs');
 
 const ORIGIN = 'https://vyabix.ai';
@@ -77,7 +78,8 @@ test('a friend registers from invite to first score', async () => {
   const row = (await t.team('list')).body.registrations.find((x) => x.phone === r.phone);
   assert.equal(row.step, 'finished');
   const rec = (await db({ deploy: { context: 'production' } }).get(row.id));
-  const [agreement, replies] = rec.consents;
+  const [joining, agreement, replies] = rec.consents;
+  assert.equal(joining.key, 'joining');
   assert.match(agreement.text, /Botminds, in the United States/);
   assert.equal(agreement.version, CONSENTS.version); assert.ok(agreement.at);
   assert.deepEqual([replies.key, replies.accepted, r.autoReplies], ['autoReplies', false, false], 'automatic replies stay off unless ticked');
@@ -132,8 +134,15 @@ test('a personal link opens the registration on another phone', async () => {
   const phone = (await b.reg('state')).body.registration.phone;
   const link = (await t.team('list')).body.registrations.find((r) => r.phone === phone).link;
   const other = browser();
-  assert.equal((await other.reg(link.split('/api/register/')[1])).to, '/register/?at=mine');
-  assert.equal((await other.reg('state')).body.registration.phone, phone);
+  const open = link.split('/api/register/')[1];
+  Object.assign(process.env, { WHATSAPP_TOKEN: 'wa', WHATSAPP_PHONE_ID: '99' });
+  assert.equal((await b.reg(open)).to, '/register/?at=mine', 'no code where it is already open');
+  assert.equal((await other.reg(open)).to, '/register/?at=code');
+  assert.equal((await other.reg('state')).body.registration, null);
+  assert.equal((await other.reg('link-code', {})).status, 200);
+  assert.equal((await other.reg('link-verify', { code: world.sent.at(-1).code })).body.registration.phone, phone);
+  assert.equal((await other.reg('state')).body.link, null);
+  delete process.env.WHATSAPP_TOKEN; delete process.env.WHATSAPP_PHONE_ID;
   assert.match((await other.reg('open?t=abc.def')).to, /problem=link/);
 });
 
@@ -210,6 +219,48 @@ test('automatic review replies have their own record, and new wording must be ac
   assert.deepEqual([r.next, r.agreed, r.autoReplies], ['agree', false, false]);
   assert.equal((await row()).agreed, false);
   assert.equal((await b.reg('google-start')).to, '/register/?at=mine');
+});
+
+test('a friend waits until the team has added the Gmail, then gets the way back', async () => {
+  const store = db({ deploy: { context: 'production' } }), t = await teamUser(); await t.team('testers', { list: '' });
+  Object.assign(process.env, { WHATSAPP_TOKEN: 'wt', WHATSAPP_PHONE_ID: '1', WHATSAPP_READY_TEMPLATE: 'ready_t', SMTP_HOST: '127.0.0.1', SMTP_PORT: '1', SMTP_USER: 'team@example.com', SMTP_PASS: 'x', TEAM_EMAILS: 'a@example.com, b@example.com' });
+  try {
+    const b = browser(), me = who();
+    let r = (await b.reg('start', { ...me, gmail: 'new@gmail.com' })).body.registration;
+    assert.equal(r.next, 'hold');
+    await b.reg('save', { step: 'basics', data: { ...me, gmail: 'new@gmail.com', ownerName: 'Priya S' } });
+    const row = (await t.team('list')).body.registrations.find((x) => x.phone === r.phone);
+    assert.equal(row.google, 'waiting');
+    assert.equal((await t.team('ready', { id: row.id })).body.sent, true);
+    const last = world.sent.at(-1);
+    assert.deepEqual([last.to, last.name, last.values], [`91${r.phone}`, 'ready_t', ['Priya S', 'Test Bakery', 'new@gmail.com']]);
+    const phone = browser();
+    assert.equal((await phone.reg(`open?t=${last.button}`)).to, '/register/?at=code');
+    const before = (await phone.reg('state')).body;
+    assert.equal(before.registration, null, 'the link alone shows nothing');
+    assert.deepEqual(before.link, { ending: r.phone.slice(-4), delivery: 'whatsapp' });
+    assert.equal((await phone.reg('link-verify', { code: '000000' })).status, 400);
+    assert.equal((await phone.reg('link-code', {})).status, 200);
+    const code = world.sent.at(-1).code;
+    assert.equal((await browser().reg('link-verify', { code })).status, 400, 'a code without the link opens nothing');
+    r = (await phone.reg('link-verify', { code })).body.registration;
+    assert.equal(r.gmail, 'new@gmail.com');
+    assert.equal(r.next, 'agree');
+    assert.deepEqual((await store.testers()), ['new@gmail.com']);
+    world.whatsappFails = true;
+    const c = await browser().reg('start', { ...who(), gmail: 'two@gmail.com' });
+    assert.equal(c.status, 200, 'a failed alert never stops a registration');
+    const two = (await t.team('list')).body.registrations.find((x) => x.phone === c.body.registration.phone);
+    assert.equal((await t.team('ready', { id: two.id })).body.sent, false, 'the page then offers the message by hand');
+  } finally { for (const k of ['WHATSAPP_TOKEN', 'WHATSAPP_PHONE_ID', 'WHATSAPP_READY_TEMPLATE', 'SMTP_HOST', 'SMTP_PORT', 'SMTP_USER', 'SMTP_PASS', 'TEAM_EMAILS']) delete process.env[k]; }
+});
+
+test('the team email names the Gmail, and the test site says so', () => {
+  const reg = { ownerName: 'Priya', businessName: 'Test Bakery', gmail: 'new@gmail.com', phone: '9843010000' };
+  const live = teamEmail(reg, ORIGIN, true);
+  assert.equal(live.subject, 'Add new@gmail.com to Google: Test Bakery');
+  assert.match(live.text, /\nnew@gmail\.com\n[\s\S]*https:\/\/vyabix\.ai\/register\/team\//);
+  assert.match(teamEmail(reg, ORIGIN, false).subject, /^\[Test site\]/);
 });
 
 test('test deploys do not share data with the live site', async () => {

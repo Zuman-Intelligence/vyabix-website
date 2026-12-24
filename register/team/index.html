@@ -20,6 +20,7 @@ input,textarea{font:inherit;width:100%;padding:10px 12px;border:1px solid #cbc3d
 .tag{display:inline-block;font-size:12.5px;font-weight:600;border-radius:99px;padding:2px 9px;background:#eee9f2}.ok{background:#d9f5e4;color:#0c5c2f}.warn{background:#fff0cc;color:#6b4700}
 #msg{padding:10px 14px;border-radius:9px;background:#ffe3e3;color:#7d1212}#msg.good{background:#d9f5e4;color:#0c5c2f}
 .score{font-size:26px;font-weight:700}#login{max-width:380px}
+.wr{border-top:1px solid var(--line);padding-top:12px;margin-top:12px;display:grid;gap:8px}.wr .act{display:flex;flex-wrap:wrap;gap:8px}.wr b{overflow-wrap:anywhere}.wr small{display:block;color:var(--mut);font-size:13.5px}.wr .tag{align-self:center}
 </style>
 </head>
 <body><main>
@@ -28,8 +29,9 @@ input,textarea{font:inherit;width:100%;padding:10px 12px;border:1px solid #cbc3d
 <form id="login" class="card" hidden><label for="key">Team key</label><input id="key" type="password" autocomplete="current-password"><button class="p">Sign in</button></form>
 <div id="app" hidden style="display:grid;gap:20px">
   <div class="bar"><p id="count"></p><div><button id="reload" type="button">Refresh list</button> <button id="csv" type="button">Download CSV</button></div></div>
+  <div id="hold" class="card" hidden><h2 id="holdH"></h2><p>1. Copy the Gmail. 2. Add it in Google, under Test users. 3. Press "I've added it". This list updates by itself.</p><div><a class="b" target="_blank" rel="noopener" href="https://console.cloud.google.com/auth/audience?project=kural-513715">Open Google's list</a></div><div id="hl"></div></div>
   <div id="codes" class="card" hidden><h2>Login codes</h2><p>WhatsApp codes aren't switched on yet, so codes for this test site show here by themselves, a few seconds after someone asks. Each works for 10 minutes.</p><div id="cl" aria-live="polite"></div></div>
-  <form id="testers" class="card"><h2>Gmail IDs added in Google</h2><p>While the Google app is in Testing, first add the Gmail under Test users in Google Cloud, then add it here. A friend can press "Continue with Google" only after both. One per line, 100 at most.</p><p id="missing"></p><textarea id="tl" rows="5" aria-label="Gmail IDs"></textarea><div><button class="p">Save list</button></div></form>
+  <form id="testers" class="card"><h2>Gmail IDs added in Google</h2><p>"I've added it" puts a Gmail here for you. To correct the list by hand, write one per line, 100 at most.</p><textarea id="tl" rows="5" aria-label="Gmail IDs"></textarea><div><button class="p">Save list</button></div></form>
   <div id="list" style="display:grid;gap:12px"></div>
   <div id="wait" class="card" hidden><h2>Waiting list</h2><div id="wl"></div></div>
 </div>

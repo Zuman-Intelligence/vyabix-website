@@ -1,12 +1,14 @@
 // Everything behind vyabix.ai/register. See docs/register.md.
-import { exchangeCode, googleReady, listBusinesses, signInUrl } from '../lib/google.mjs';
+import { exchangeCode, googleReady, googleTesting, listBusinesses, signInUrl } from '../lib/google.mjs';
 import { exchangeMetaCode, metaReady, metaSignInUrl } from '../lib/meta.mjs';
 import { runCheck } from '../lib/check.mjs';
-import { CONSENTS, InputError, agreed, basics, connectExpiry, finishStep, googleStatus, ownerView, saves, waiting } from '../lib/registration.mjs';
+import { CONSENTS, InputError, agreed, basics, connectExpiry, finishStep, googleStatus, joined, ownerView, saves, waiting, JOINING } from '../lib/registration.mjs';
+import { checkCode, delivery, requestCode } from '../lib/login.mjs';
+import { tellTeam } from '../lib/invites.mjs';
 import { cookie, newId, readCookie, safeEqual, sign, verify } from '../lib/security.mjs';
 import { db } from '../lib/store.mjs';
 
-const SESSION = 'vyabix_reg';
+const SESSION = 'vyabix_reg', LINK = 'vyabix_link';
 const MONTH = 30 * 86400;
 
 export const config = {
@@ -20,6 +22,12 @@ const json = (body, status = 200, headers = {}) => new Response(JSON.stringify(b
 const goTo = (url, headers = {}) => new Response(null, { status: 302, headers: { location: url, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', ...headers } });
 const session = (id) => cookie(SESSION, sign('session', { id }, MONTH), MONTH);
 
+// A personal link can be forwarded, so it only names the registration. A WhatsApp code then opens it.
+const linked = async (req, store) => {
+  const id = verify('opened', readCookie(req, LINK))?.id;
+  return id ? store.get(id) : null;
+};
+
 const invited = (code) => {
   const codes = (process.env.INVITE_CODES || '').split(',').map((c) => c.trim()).filter(Boolean);
   return Boolean(code) && codes.some((c) => safeEqual(c, code));
@@ -32,20 +40,24 @@ async function refuseTaken(store, phone, ownId) {
 class RegisteredError extends Error {}
 
 const gets = {
-  async state({ url, store, reg }) {
+  async state({ url, store, reg, req, context }) {
+    const link = await linked(req, store);
     return json({
       invited: invited(url.searchParams.get('invite')) || invited(reg?.invite),
-      consents: CONSENTS,
+      consents: CONSENTS, joining: JOINING, waitingList: googleTesting(),
       googleReady: googleReady(), metaReady: metaReady(),
+      link: link && link.id !== reg?.id ? { ending: link.phone.slice(-4), delivery: delivery(context) } : null,
       registration: reg ? ownerView(reg, await store.testers()) : null,
     });
   },
 
-  // Personal link from the team page: opens the same registration on any phone.
-  async open({ url, store }) {
-    const id = verify('link', url.searchParams.get('t'))?.id;
+  // Personal link from WhatsApp or the team page: opens the same registration on any phone, after a code.
+  async open({ url, store, reg }) {
+    const token = url.searchParams.get('t');
+    const signedIn = verify('connect', token)?.id, id = signedIn || verify('link', token)?.id;
     if (!id || !(await store.get(id))) return goTo('/register/?problem=link');
-    // The dashboard sends owners here to connect an app.
+    if (!signedIn && reg?.id !== id) return goTo('/register/?at=code', { 'set-cookie': cookie(LINK, sign('opened', { id }, 3600), 3600) });
+    // The dashboard sends owners who are logged in here to connect an app.
     const at = ['google', 'social'].find((s) => s === url.searchParams.get('at')) || 'mine';
     return goTo(`/register/?at=${at}`, { 'set-cookie': session(id) });
   },
@@ -110,14 +122,39 @@ const gets = {
 const LOGO_TYPES = { 'image/png': [0x89, 0x50, 0x4e, 0x47], 'image/jpeg': [0xff, 0xd8, 0xff] };
 
 const posts = {
-  async start({ body, reg, store }) {
+  async start({ body, reg, store, url, context }) {
     // A browser that finished one registration can start another without the invite link.
     const invite = invited(body.invite) ? body.invite : reg?.invite;
     if (!invited(invite)) throw new InputError('This link needs a valid invite. Please ask us for a new one.');
     const details = basics(body);
     await refuseTaken(store, details.phone);
-    const made = await store.create({ ...details, invite: String(invite), done: [] });
-    return json({ registration: ownerView(made, await store.testers()) }, 200, { 'set-cookie': session(made.id) });
+    const made = await store.create({ ...details, invite: String(invite), done: [], consents: [joined()] });
+    const testers = await store.testers();
+    if (googleStatus(made, testers) === 'waiting') await tellTeam(made, url.origin, context);
+    return json({ registration: ownerView(made, testers) }, 200, { 'set-cookie': session(made.id) });
+  },
+
+  async 'link-code'({ store, req, context }) {
+    const how = delivery(context), reg = await linked(req, store);
+    if (!reg) throw new InputError('Please open your personal link again.');
+    if (how === 'off') throw new InputError('We can\'t send codes right now. Please message us on WhatsApp.');
+    try {
+      await requestCode(store, reg.phone, how);
+    } catch (e) {
+      if (e instanceof InputError) throw e;
+      console.error('link code', e.message);
+      throw new InputError('We couldn\'t send your code just now. Please try again in a minute.');
+    }
+    return json({ ok: true });
+  },
+
+  async 'link-verify'({ body, store, req }) {
+    const reg = await linked(req, store);
+    if (!reg) throw new InputError('Please open your personal link again.');
+    if (!/^\d{6}$/.test(body.code || '') || !(await checkCode(store, reg.phone, body.code))) {
+      throw new InputError('That code isn\'t right, or it has expired. Please check it or ask for a new one.');
+    }
+    return json({ registration: ownerView(reg, await store.testers()) }, 200, { 'set-cookie': session(reg.id) });
   },
 
   async waitlist({ body, store }) {
@@ -127,12 +164,17 @@ const posts = {
     return json({ ok: true });
   },
 
-  async save({ body, reg, store }) {
+  async save({ body, reg, store, url, context }) {
     const check = Object.hasOwn(saves, body.step) && saves[body.step];
     if (!check) throw new InputError('Unknown step.');
     const change = check(body.data || {});
     if (body.step === 'basics') await refuseTaken(store, basics(body.data || {}).phone, reg.id);
-    return changed(store, reg, (r) => { change(r); if (body.step !== 'basics') finishStep(r, body.step); });
+    const answer = await changed(store, reg, (r) => { change(r); if (body.step !== 'basics') finishStep(r, body.step); });
+    if (body.step === 'basics') {
+      const now = await store.get(reg.id);
+      if (now.gmail !== reg.gmail && googleStatus(now, await store.testers()) === 'waiting') await tellTeam(now, url.origin, context);
+    }
+    return answer;
   },
 
   async logo({ body, reg, store }) {
@@ -175,12 +217,12 @@ export default async function handler(req, context) {
     const store = db(context);
     const id = verify('session', readCookie(req, SESSION))?.id;
     const reg = id ? await store.get(id) : null;
-    if (req.method === 'GET') return await gets[action]({ url, store, reg });
+    if (req.method === 'GET') return await gets[action]({ url, store, reg, req, context });
 
     if (req.headers.get('origin') !== url.origin) return json({ error: 'Not allowed' }, 403);
-    if (!reg && action !== 'start' && action !== 'waitlist') return json({ error: 'Please open your registration link again.', code: 'session' }, 401);
+    if (!reg && !['start', 'waitlist', 'link-code', 'link-verify'].includes(action)) return json({ error: 'Please open your registration link again.', code: 'session' }, 401);
     const body = await req.json().catch(() => ({}));
-    return await posts[action]({ body, store, reg });
+    return await posts[action]({ body, store, reg, req, url, context });
   } catch (e) {
     if (e instanceof InputError) return json({ error: e.message }, 400);
     if (e instanceof RegisteredError) return json({ error: 'This number is already registered. Please log in.', code: 'registered' }, 409);

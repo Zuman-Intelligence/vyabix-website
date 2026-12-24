@@ -1,19 +1,23 @@
-// Sends the login code from Zuman's WhatsApp number, with an approved "authentication" template.
+// Sends messages from Zuman's WhatsApp number. Meta must have approved each template first.
 const V = 'v26.0';
 
 export const whatsappReady = () => Boolean(process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_ID);
 
-export async function sendCode(phone, code) {
-  const text = [{ type: 'text', text: code }];
+const words = (list) => list.map((text) => ({ type: 'text', text }));
+
+// Meta wants the code twice: in the message and in its "Copy code" button.
+export const sendCode = (phone, code) => sendTemplate(phone, process.env.WHATSAPP_CODE_TEMPLATE || 'vyabix_login_code', [code], code, process.env.WHATSAPP_CODE_LANGUAGE || 'en');
+
+/** `values` fill the message in order. `button` fills the end of the button's web address, if the template has one. */
+export async function sendTemplate(phone, name, values, button, language = 'en') {
   const res = await fetch(`https://graph.facebook.com/${V}/${process.env.WHATSAPP_PHONE_ID}/messages`, {
     method: 'POST', signal: AbortSignal.timeout(8000),
     headers: { authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`, 'content-type': 'application/json' },
     body: JSON.stringify({
       messaging_product: 'whatsapp', recipient_type: 'individual', to: `91${phone}`, type: 'template',
       template: {
-        name: process.env.WHATSAPP_CODE_TEMPLATE || 'vyabix_login_code', language: { code: process.env.WHATSAPP_CODE_LANGUAGE || 'en' },
-        // Meta wants the code twice: in the message and in its "Copy code" button.
-        components: [{ type: 'body', parameters: text }, { type: 'button', sub_type: 'url', index: '0', parameters: text }],
+        name, language: { code: language },
+        components: [{ type: 'body', parameters: words(values) }, ...(button ? [{ type: 'button', sub_type: 'url', index: '0', parameters: words([button]) }] : [])],
       },
     }),
   });

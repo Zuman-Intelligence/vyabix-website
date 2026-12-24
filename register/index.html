@@ -105,7 +105,7 @@ h1 em{font-style:normal;color:var(--plum-l)}
 .inp select option{color:#111}
 .inp .pre{color:var(--muted);font-weight:600}
 .inp .ok{color:var(--ok);font-weight:700}
-.hint{font-size:12.5px;color:var(--dim)}
+.hint{font-size:12.5px;color:var(--dim)}.hint .wa{color:var(--plum-l)}
 .otp{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
 .otp input{width:100%;height:58px;border-radius:14px;border:1px solid var(--line2);background:var(--field);text-align:center;font-size:24px;font-weight:700;outline:0}
 .otp input:focus{border-color:var(--mango)}
@@ -173,6 +173,7 @@ h1 em{font-style:normal;color:var(--plum-l)}
 .terms b{color:var(--fg)}
 .terms ul{margin:10px 0;padding-left:20px;display:grid;gap:6px}
 .terms p{margin:0}
+.terms li{overflow-wrap:anywhere}
 .terms a{color:var(--plum-l)}
 .cb{display:grid;grid-template-columns:24px 1fr;gap:12px;align-items:start;font-size:14px;color:var(--muted);line-height:1.45;cursor:pointer}
 .cb input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--mango)}
@@ -290,17 +291,32 @@ a.link{display:block;text-align:center}
 
   <!-- 1 Basics -->
   <section class="scr" data-id="basics" data-stage="0">
-    <h1>Welcome to <em>Vyabix</em></h1>
-    <p class="lead">You're one of our first businesses, so it's free. This takes about 5 minutes.</p>
+    <h1 id="bHead">Welcome to <em>Vyabix</em></h1>
+    <p class="lead" id="bLead"></p>
     <form id="basicsForm" class="form" novalidate>
       <div class="field"><label for="bo">Your name</label><div class="inp"><input id="bo" name="ownerName" autocomplete="name"></div></div>
       <div class="field"><label for="bp">WhatsApp number</label><div class="inp"><span class="pre">+91</span><input id="bp" name="phone" inputmode="numeric" autocomplete="tel-national" placeholder="98765 43210" aria-describedby="bph"></div><span class="hint" id="bph">Your daily ideas and approvals come here.</span></div>
       <div class="field"><label for="bn">Business name</label><div class="inp"><input id="bn" name="businessName" autocomplete="organization"></div></div>
-      <div class="field"><label for="ba">Area and city</label><div class="inp"><input id="ba" name="area" placeholder="RS Puram, Coimbatore"></div></div>
-      <div class="field"><label for="bg">Gmail that manages your Google listing</label><div class="inp"><input id="bg" name="gmail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" placeholder="yourshop@gmail.com" aria-describedby="bgh"></div><span class="hint" id="bgh">The Gmail you use to edit your business on Google Maps. We never ask for its password.</span></div>
+      <div class="field"><label for="bg">Google account that manages your listing</label><div class="inp"><input id="bg" name="gmail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" placeholder="yourshop@gmail.com" spellcheck="false" aria-describedby="bgh"></div><span class="hint" id="bgh">The email you sign in to Google with to edit your business on Google Maps. An address like info@yourshop.com works only if you use it to sign in to Google. We never ask for its password.</span></div>
       <div class="sp"></div>
-      <div class="foot"><button class="btn btn-p">Continue</button></div>
+      <div class="foot"><button class="btn btn-p" id="bGo">Continue</button><p class="fine"><span id="bJoin"></span> See our <a href="/privacy/" target="_blank">Privacy Policy</a>.</p></div>
     </form>
+  </section>
+  <section class="scr" data-id="code">
+    <h1>Welcome back to <em>Vyabix</em></h1>
+    <p class="lead" id="cLead"></p>
+    <form id="codeForm" class="form" novalidate>
+      <div class="field" id="cField" hidden><label for="cc">6-digit code</label><div class="inp"><input id="cc" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></div><span class="hint">It works for 10 minutes.</span></div>
+      <div class="sp"></div>
+      <div class="foot"><button class="btn btn-p" id="cGo">Send my code</button><button class="link" type="button" id="cAgain" hidden>Send a new code</button></div>
+      <p class="hint" id="cHelp"><span id="cOff">Didn't get it?</span> <a class="wa" href="#" data-msg="Hi Vyabix, I need help opening my registration." target="_blank" rel="noopener">Message us on WhatsApp</a></p>
+    </form>
+  </section>
+  <section class="scr" data-id="hold">
+    <div class="hero-ok"><span class="tick"><svg><use href="#tickm"/></svg></span><h1>You're on the waiting list</h1><p class="lead" style="margin:0">Next, we open Google sign-in for your account. We'll then message you on WhatsApp with your link to continue.</p></div>
+    <div class="terms"><b>Please check these two</b><ul><li>WhatsApp: <b id="hPhone"></b></li><li>Google account: <b id="hGmail"></b></li></ul><p>A small mistake here would stop your sign-in.</p></div>
+    <div class="sp"></div>
+    <div class="foot"><button class="btn btn-s" type="button" id="hEdit">Change my details</button></div>
   </section>
 
   <!-- 2 What you get -->

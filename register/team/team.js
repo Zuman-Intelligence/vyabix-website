@@ -2,7 +2,7 @@
   'use strict';
   var $ = function(id){ return document.getElementById(id); }, data = null;
   var STEP = { agree:'Agree', google:'Connect Google', social:'Instagram and Facebook', details:'Logo and prices', team:'Approvers', baseline:'First score', finished:'Finished' };
-  var GOOGLE = { connected:['Google connected','ok'], expired:['Google access ended','warn'], choose:['Must pick a business','warn'], none:['No business on that Gmail','warn'], waiting:['Gmail not added yet','warn'], ready:['Ready to connect',''] };
+  var GOOGLE = { connected:['Google connected','ok'], expired:['Google access ended','warn'], choose:['Must pick a business','warn'], none:['No business on that Gmail','warn'], waiting:['On the waiting list','warn'], ready:['Ready to connect',''] };
   function el(tag, props, kids){ var e = Object.assign(document.createElement(tag), props || {}); (kids || []).forEach(function(k){ if(k) e.append(k); }); return e; }
   function api(action, body){ return fetch('/api/register-team/' + action, body ? { method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify(body) } : {}).then(function(r){ return r.json().then(function(d){ if(r.ok) return d; var e = new Error(d.error); e.status = r.status; throw e; }); }); }
   function msg(t, good){ $('msg').hidden = !t; $('msg').textContent = t || ''; $('msg').className = good ? 'good' : ''; }
@@ -28,12 +28,32 @@
         el('button', { type:'button', textContent:'Copy personal link', onclick:function(){ navigator.clipboard.writeText(link).then(function(){ msg('Link for ' + r.businessName + ' copied. Send it only to them: it opens their registration for 30 days.', true); }, function(){ msg('Could not copy. Link: ' + link); }); } }),
         check, r.hasLogo ? el('a', { className:'b', target:'_blank', href:'/api/register-team/logo?id=' + r.id, textContent:'Logo' }) : null])]); }
 
+  // First name, business and Gmail, then what the team does next.
+  function hello(r){ return 'Hi ' + r.ownerName + ', you\'re ready to join Vyabix. Please open your personal link and sign in with ' + r.gmail + ' to continue: ' + r.link; }
+  function press(b, work){ b.disabled = true; msg(''); return work().then(load).catch(function(e){ msg(e.message); b.disabled = false; }); }
+  function waitRow(r){
+    var added = r.google !== 'waiting';
+    return el('div', { className:'wr' }, [
+      el('div', {}, [el('b', { textContent:r.gmail }), small(r.ownerName + ', ' + r.businessName + ' · +91 ' + r.phone + ' · joined ' + day(r.createdAt))]),
+      el('div', { className:'act' }, added ? [
+        el('span', { className:'tag warn', textContent:'Added, but not told yet' }),
+        el('a', { className:'b', target:'_blank', rel:'noopener', href:'https://wa.me/91' + r.phone + '?text=' + encodeURIComponent(hello(r)), textContent:'Message them on WhatsApp' }),
+        el('button', { type:'button', textContent:'Mark as sent', onclick:function(){ press(this, function(){ return api('told', { id:r.id }); }); } })
+      ] : [
+        el('button', { type:'button', textContent:'Copy Gmail', onclick:function(){ navigator.clipboard.writeText(r.gmail).then(function(){ msg('Copied ' + r.gmail, true); }, function(){ msg('Could not copy. Please select it instead.'); }); } }),
+        el('button', { type:'button', className:'p', textContent:'I\'ve added it', onclick:function(){ press(this, function(){ return api('ready', { id:r.id }).then(function(d){ setTimeout(function(){ msg(d.sent ? r.ownerName + ' has been told on WhatsApp.' : 'Saved. Now message ' + r.ownerName + ' with the button below.', true); }); }); }); } })
+      ])]); }
+  function holds(){
+    var list = data.registrations.filter(function(r){ return data.testing && (r.google === 'waiting' || r.readyAt && !r.told && r.google === 'ready'); });
+    $('hold').hidden = !list.length; $('holdH').textContent = 'Waiting for Google access: ' + list.length;
+    document.title = (list.length ? '(' + list.length + ') ' : '') + 'Vyabix registrations';
+    $('hl').replaceChildren.apply($('hl'), list.map(waitRow)); }
+
   function render(){
+    holds();
     var rs = data.registrations, done = rs.filter(function(r){ return r.google === 'connected'; }).length;
     $('count').textContent = rs.length + ' registered, ' + done + ' with Google connected';
     $('testers').hidden = !data.testing; $('tl').value = data.testers.join('\n');
-    var need = rs.filter(function(r){ return r.google === 'waiting'; }).map(function(r){ return r.gmail; });
-    $('missing').textContent = need.length ? 'Waiting for you to add: ' + need.join(', ') : '';
     $('list').replaceChildren.apply($('list'), rs.map(card));
     $('wait').hidden = !data.waitlist.length;
     $('wl').replaceChildren.apply($('wl'), data.waitlist.map(function(w){ return el('p', { textContent:[w.name, '+91 ' + w.phone, w.business, day(w.at)].filter(Boolean).join(' · ') }); }));
@@ -44,7 +64,9 @@
       $('codes').hidden = !d.here;
       $('cl').replaceChildren.apply($('cl'), d.codes.length ? d.codes.map(function(c){ return el('p', {}, c.code ? [el('b', { textContent:c.code }), ' for +91 ' + c.phone] : ['+91 ' + c.phone + ' asked for a code, but no registration here has that number.']); }) : [el('p', { textContent:'No code is waiting.' })]);
     }, function(){}); }
-  setInterval(codes, 5000); document.addEventListener('visibilitychange', codes);
+  setInterval(codes, 5000);
+  // New people show up by themselves. A half-edited Gmail list is left alone.
+  setInterval(function(){ if(!$('app').hidden && !document.hidden && $('tl').value === data.testers.join('\n')) api('list').then(function(d){ data = d; render(); }).catch(function(){}); }, 30000); document.addEventListener('visibilitychange', codes);
   function load(){ return api('list').then(function(d){ data = d; $('login').hidden = true; $('app').hidden = false; render(); return codes(); }, function(e){ if(e.status === 401){ $('login').hidden = false; $('app').hidden = true; } else msg(e.message); }); }
 
   $('login').addEventListener('submit', function(e){ e.preventDefault(); msg(''); api('login', { key:$('key').value }).then(function(){ $('key').value = ''; return load(); }).then(function(){ msg(''); }).catch(function(x){ msg(x.message); }); });
