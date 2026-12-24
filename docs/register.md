@@ -22,7 +22,7 @@ Mark all of them as secret. Never put them in this repository: it is public.
 | `META_APP_ID`, `META_APP_SECRET` | Optional. Without them the page asks for the Instagram and Facebook names only. |
 
 | `WHATSAPP_JOINED_TEMPLATE` | Optional. Name of the approved template sent as soon as someone joins the waiting list. No values. Quick reply button: "Yes". **Set it only once Meta sends replies to `/api/whatsapp/status`**, because the link to come back waits for that "Yes". Meta has one such address for all sites: while it points to staging, leave this unset for the live site. Sent from any site that has this setting. |
-| `WHATSAPP_READY_TEMPLATE` | Optional. Name of the approved template that tells an owner to come back and sign in. Values: name, business, Gmail. Button: `https://vyabix.ai/api/register/open?t={{1}}`. Sent from the live site only. |
+| `WHATSAPP_READY_TEMPLATE` | Optional. Name of the approved template that tells an owner to come back and sign in. Values: name, Gmail. Button: `https://vyabix.ai/api/register/open?t={{1}}`. Sent from the live site only. |
 | `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`, `TEAM_EMAILS` | Optional. The mailbox that emails the team about each new Gmail, and who gets it, separated by commas. `SMTP_PORT` (465 if unset) and `SMTP_FROM` (the user if unset) are for mailboxes that need them. Use an app password, not the mailbox's own password. |
 
 The WhatsApp message also needs the settings in [login.md](login.md). Without any of these, `/register/team/` still shows who is waiting and has a ready-written message to send by hand.
