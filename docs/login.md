@@ -29,6 +29,10 @@ In Meta, the template must be of the type Authentication, with a "Copy code" but
 
 Netlify uses a new or changed setting only after the next deploy. Once both `WHATSAPP_TOKEN` and `WHATSAPP_PHONE_ID` are set, codes no longer show on the team page. The log of the `customer` function says whether WhatsApp took the message, refused it (with the reason), or the number isn't registered on that site.
 
+### Was the message delivered?
+
+"Taken by WhatsApp" is not "delivered". Meta reports the rest to `/api/whatsapp/status`, and the log of the `whatsapp-status` function shows it, with the reason for a failure. It needs `META_APP_SECRET`, and in the Meta app, under WhatsApp, Configuration: this address as the callback URL, `vyabix-whatsapp-status` as the verify token, and the field `messages`.
+
 ## customer.vyabix.ai
 
 1. In Netlify, Domain management, add `customer.vyabix.ai` as a domain alias of this site, and the DNS record it asks for.
