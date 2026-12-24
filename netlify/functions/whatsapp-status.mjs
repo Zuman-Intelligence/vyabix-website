@@ -5,7 +5,7 @@ import { afterYes, mailTeam } from '../lib/invites.mjs';
 import { safeEqual } from '../lib/security.mjs';
 import { asked, saveYes, setStopped } from '../lib/stop.mjs';
 import { db } from '../lib/store.mjs';
-import { idEnd } from '../lib/whatsapp.mjs';
+import { idEnd, linkReports } from '../lib/whatsapp.mjs';
 
 // Not a secret: it only lets Meta confirm the address once. Every real call is checked by its signature.
 export const VERIFY = 'vyabix-whatsapp-status';
@@ -31,7 +31,10 @@ const text = (body, status = 200) => new Response(body, { status, headers: { 'co
 export default async function handler(req, context) {
   if (req.method === 'GET') {
     const q = new URL(req.url).searchParams, challenge = q.get('hub.challenge') || '';
-    return q.get('hub.verify_token') === VERIFY && /^\w{1,100}$/.test(challenge) ? text(challenge) : text('Not allowed', 403);
+    if (q.get('hub.verify_token') !== VERIFY || !/^\w{1,100}$/.test(challenge)) return text('Not allowed', 403);
+    // Meta sends nothing until the WhatsApp account is linked to the app too. Linking twice changes nothing.
+    console.log('whatsapp account', await linkReports().catch((e) => `not linked: ${e.message}`));
+    return text(challenge);
   }
   if (req.method !== 'POST') return text('Not allowed', 405);
   const secret = process.env.META_APP_SECRET;

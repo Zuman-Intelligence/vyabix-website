@@ -18,6 +18,20 @@ export async function messageOwner(store, phone, name, values, button, language)
 // Meta wants the code twice: in the message and in its "Copy code" button.
 export const sendCode = (phone, code) => sendTemplate(phone, process.env.WHATSAPP_CODE_TEMPLATE || 'vyabix_login_code', [code], code, process.env.WHATSAPP_CODE_LANGUAGE || 'en');
 
+/**
+ * Asks Meta to send this WhatsApp account's reports and replies to our app. Doing it again changes nothing.
+ * Returns what Meta said, for the log.
+ */
+export async function linkReports() {
+  if (!whatsappReady()) return 'WhatsApp settings are missing';
+  const account = process.env.WHATSAPP_ACCOUNT_ID || '2038686936807591';
+  const res = await fetch(`https://graph.facebook.com/${V}/${account}/subscribed_apps`, {
+    method: 'POST', signal: AbortSignal.timeout(8000), headers: { authorization: `Bearer ${process.env.WHATSAPP_TOKEN}` },
+  });
+  const answer = await res.json().catch(() => ({}));
+  return answer.success ? 'linked' : `not linked: (${answer.error?.code ?? res.status}) ${answer.error?.message || ''}`;
+}
+
 /** Meta's message id has the phone number hidden inside, so the log only gets its end. That is enough to match a send with its report. */
 export const idEnd = (id) => String(id || '').replace(/=+$/, '').slice(-12);
 

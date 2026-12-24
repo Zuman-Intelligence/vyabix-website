@@ -34,3 +34,21 @@ test('calls that Meta did not sign are refused', async () => {
   delete process.env.META_APP_SECRET;
   assert.equal((await post('{}')).status, 403);
 });
+
+test('confirming the address also links the WhatsApp account, and a refusal by Meta does not block it', async () => {
+  const saved = { token: process.env.WHATSAPP_TOKEN, id: process.env.WHATSAPP_PHONE_ID };
+  Object.assign(process.env, { WHATSAPP_TOKEN: 'wa-secret', WHATSAPP_PHONE_ID: '99' });
+  const calls = [];
+  let answer = { success: true };
+  mock.method(globalThis, 'fetch', async (url, init) => { calls.push([init.method, String(url)]); return Response.json(answer, { status: answer.success ? 200 : 400 }); });
+  const log = mock.method(console, 'log', () => {});
+  const ask = async () => (await status(new Request(`${URL_}?hub.verify_token=${VERIFY}&hub.challenge=12345`))).text();
+  assert.equal(await ask(), '12345');
+  answer = { error: { code: 10, message: 'No permission' } };
+  assert.equal(await ask(), '12345');
+  const said = JSON.stringify(log.mock.calls.map((c) => c.arguments));
+  mock.restoreAll();
+  for (const [k, v] of [['WHATSAPP_TOKEN', saved.token], ['WHATSAPP_PHONE_ID', saved.id]]) if (v === undefined) delete process.env[k]; else process.env[k] = v;
+  assert.match(calls[0].join(' '), /^POST .*\/\d+\/subscribed_apps$/);
+  assert.match(said, /linked.*not linked: \(10\) No permission/);
+});

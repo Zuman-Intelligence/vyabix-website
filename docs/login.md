@@ -31,7 +31,7 @@ Netlify uses a new or changed setting only after the next deploy. Once both `WHA
 
 ### Was the message delivered?
 
-"Taken by WhatsApp" is not "delivered". Meta reports the rest to `/api/whatsapp/status`, and the log of the `whatsapp-status` function shows it, with the reason for a failure. It needs `META_APP_SECRET`, and in the Meta app, under WhatsApp, Configuration: this address as the callback URL, `vyabix-whatsapp-status` as the verify token, and the field `messages`.
+"Taken by WhatsApp" is not "delivered". Meta reports the rest to `/api/whatsapp/status`, and the log of the `whatsapp-status` function shows it, with the reason for a failure. It needs `META_APP_SECRET`, and in the Meta app, under WhatsApp, Configuration: this address as the callback URL, `vyabix-whatsapp-status` as the verify token, and the field `messages`. The Meta app must be published, or Meta sends only test reports. Saving the address there also links the WhatsApp account (`WHATSAPP_ACCOUNT_ID`, already filled in) to the app; the log says "whatsapp account linked".
 
 ## customer.vyabix.ai
 
