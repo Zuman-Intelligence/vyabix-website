@@ -18,6 +18,9 @@ export async function messageOwner(store, phone, name, values, button, language)
 // Meta wants the code twice: in the message and in its "Copy code" button.
 export const sendCode = (phone, code) => sendTemplate(phone, process.env.WHATSAPP_CODE_TEMPLATE || 'vyabix_login_code', [code], code, process.env.WHATSAPP_CODE_LANGUAGE || 'en');
 
+/** Meta's message id has the phone number hidden inside, so the log only gets its end. That is enough to match a send with its report. */
+export const idEnd = (id) => String(id || '').replace(/=+$/, '').slice(-12);
+
 /** `values` fill the message in order. `button` fills the end of the button's web address, if the template has one. */
 async function sendTemplate(phone, name, values, button, language = 'en') {
   const res = await fetch(`https://graph.facebook.com/${V}/${process.env.WHATSAPP_PHONE_ID}/messages`, {

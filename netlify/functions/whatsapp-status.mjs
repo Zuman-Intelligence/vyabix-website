@@ -5,6 +5,7 @@ import { afterYes } from '../lib/invites.mjs';
 import { safeEqual } from '../lib/security.mjs';
 import { asked, saveYes, setStopped } from '../lib/stop.mjs';
 import { db } from '../lib/store.mjs';
+import { idEnd } from '../lib/whatsapp.mjs';
 
 // Not a secret: it only lets Meta confirm the address once. Every real call is checked by its signature.
 export const VERIFY = 'vyabix-whatsapp-status';
@@ -40,7 +41,7 @@ export default async function handler(req, context) {
     }
     for (const s of value?.statuses || []) {
       const why = (s.errors || []).map((e) => `(${e.code}) ${e.title || ''} ${e.error_data?.details || ''}`.trim()).join('; ');
-      console[why ? 'error' : 'log']('whatsapp message', s.status, s.id, why);
+      console[why ? 'error' : 'log']('whatsapp message', s.status, idEnd(s.id), why);
     }
   }
   return text('ok');

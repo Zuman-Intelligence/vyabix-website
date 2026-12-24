@@ -3,7 +3,7 @@ import { randomBytes, randomInt, scrypt } from 'node:crypto';
 import { promisify } from 'node:util';
 import { InputError } from './registration.mjs';
 import { decrypt, encrypt, safeEqual } from './security.mjs';
-import { sendCode, whatsappReady } from './whatsapp.mjs';
+import { idEnd, sendCode, whatsappReady } from './whatsapp.mjs';
 
 const MINUTE = 60_000;
 const VALID = 10 * MINUTE, WAIT = MINUTE, HOUR = 60 * MINUTE;
@@ -33,7 +33,7 @@ export async function requestCode(store, phone, how) {
   // The owner sees the same answer either way, so the log is where the team can tell the two apart.
   if (!known) return console.log('login code not sent: the number is not registered here');
   const { id, status } = await sendCode(phone, code);
-  console.log('login code taken by WhatsApp:', status, id);
+  console.log('login code taken by WhatsApp:', status, idEnd(id));
 }
 
 export async function checkCode(store, phone, typed) {
