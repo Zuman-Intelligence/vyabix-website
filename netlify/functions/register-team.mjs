@@ -1,12 +1,13 @@
 // The team's private list of registrations, at /register/team/.
 import { runCheck } from '../lib/check.mjs';
-import { googleTesting, revoke } from '../lib/google.mjs';
-import { InputError, STEPS, agreed, autoReplies, email, forgetGoogle, googleStatus, needsRenewal } from '../lib/registration.mjs';
+import { googleReady, googleTesting, revoke, signInUrl } from '../lib/google.mjs';
+import { InputError, STEPS, agreed, autoReplies, email, forgetGoogle, googleStatus, isManaged, needsRenewal } from '../lib/registration.mjs';
 import { delivery, waitingCodes } from '../lib/login.mjs';
 import { quiet } from '../lib/quiet.mjs';
+import { ourAccount, stopManaging } from '../lib/manager.mjs';
 import { linkToken, needsYes, tellOwner } from '../lib/invites.mjs';
 import { allStopped, allYes, setStopped } from '../lib/stop.mjs';
-import { cookie, readCookie, safeEqual, sign, verify } from '../lib/security.mjs';
+import { cookie, newId, readCookie, safeEqual, sign, verify } from '../lib/security.mjs';
 import { db } from '../lib/store.mjs';
 
 const SESSION = 'vyabix_team';
@@ -37,7 +38,7 @@ function row(r, testers, origin, stops, yes) {
     agreed: agreed(r), autoReplies: autoReplies(r),
     problems: last?.problems || [], stats: last?.stats || null,
     link: `${origin}/api/register/open?t=${linkToken(r.id)}`, readyAt: r.readyAt || '', told: r.told || '',
-    renew: needsRenewal(r) && !r.closedAt && !stops.has(r.phone), closedAt: r.closedAt || '', googleKept: Boolean(r.google),
+    renew: needsRenewal(r) && !r.closedAt && !stops.has(r.phone), closedAt: r.closedAt || '', googleKept: Boolean(r.google), managed: isManaged(r),
     quietAt: stuck?.where || '', quietSince: stuck?.since || 0,
     stopped: stops.get(r.phone)?.by || '', yesAt: yes.get(r.phone) || 0, needsYes: Boolean(r.greeted?.includes(r.phone)) && !yes.has(r.phone),
   };
@@ -45,10 +46,16 @@ function row(r, testers, origin, stops, yes) {
 
 const actions = {
   async 'GET list'({ store, url }) {
-    const [regs, testers, waitlist, stops, yes] = await Promise.all([store.registrations(), store.testers(), store.waitlist(), allStopped(store), allYes(store)]);
+    const [us, regs, testers, waitlist, stops, yes] = await Promise.all([ourAccount(store), store.registrations(), store.testers(), store.waitlist(), allStopped(store), allYes(store)]);
     regs.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     waitlist.sort((a, b) => b.at.localeCompare(a.at));
-    return json({ testing: googleTesting(), testers, waitlist, registrations: regs.map((r) => row(r, testers, url.origin, stops, yes)) });
+    return json({ testing: googleTesting(), googleReady: googleReady(), manager: us && { email: us.email, expiresAt: us.expiresAt, ended: us.ended, renew: us.renew }, testers, waitlist, registrations: regs.map((r) => row(r, testers, url.origin, stops, yes)) });
+  },
+  // Signs in Vyabix's own Google account, which becomes manager of the listings.
+  async 'GET google'({ store, url }) {
+    const state = sign('google-team', { n: newId() }, 900), us = await ourAccount(store);
+    const to = signInUrl({ redirectUri: `${url.origin}/api/register/google-callback`, state, email: us?.email, chooseAccount: !us });
+    return new Response(null, { status: 302, headers: { location: to, 'cache-control': 'no-store', 'set-cookie': cookie('vyabix_team_google', state, 900, '/api/register') } });
   },
   // The page asks again every few seconds, so a new code shows up by itself.
   async 'GET codes'({ store, context }) {
@@ -90,6 +97,7 @@ const actions = {
   async 'POST google-remove'({ store, body }) {
     const reg = await store.get(String(body.id));
     if (!reg) return json({ error: 'Not found' }, 404);
+    await stopManaging(store, reg);
     const token = await store.getToken(reg.id, 'google');
     if (token) await revoke(token.refreshToken);
     await store.dropToken(reg.id, 'google');

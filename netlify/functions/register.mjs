@@ -1,8 +1,9 @@
 // Everything behind vyabix.ai/register. See docs/register.md.
 import { exchangeCode, googleReady, googleTesting, listBusinesses, signInUrl } from '../lib/google.mjs';
 import { exchangeMetaCode, metaReady, metaSignInUrl } from '../lib/meta.mjs';
+import { becomeManager, ourAccount, saveOurAccount } from '../lib/manager.mjs';
 import { runCheck } from '../lib/check.mjs';
-import { CONSENTS, InputError, agreed, basics, connectExpiry, finishStep, googleStatus, joined, ownerView, saves, waiting, JOINING } from '../lib/registration.mjs';
+import { CONSENTS, InputError, agreed, basics, connectExpiry, finishStep, googleStatus, joined, managerConsent, ownerView, saves, waiting, JOINING, MANAGER } from '../lib/registration.mjs';
 import { checkCode, delivery, requestCode } from '../lib/login.mjs';
 import { greet, tellTeam } from '../lib/invites.mjs';
 import { cookie, newId, readCookie, safeEqual, sign, verify } from '../lib/security.mjs';
@@ -41,10 +42,11 @@ class RegisteredError extends Error {}
 
 const gets = {
   async state({ url, store, reg, req, context }) {
-    const link = await linked(req, store);
+    const link = await linked(req, store), us = await ourAccount(store);
     return json({
       invited: invited(url.searchParams.get('invite')) || invited(reg?.invite),
       consents: CONSENTS, joining: JOINING, waitingList: googleTesting(),
+      manager: us && !us.ended ? MANAGER.text : '',
       googleReady: googleReady(), metaReady: metaReady(),
       link: link && link.id !== reg?.id ? { ending: link.phone.slice(-4), delivery: delivery(context) } : null,
       registration: reg ? ownerView(reg, await store.testers()) : null,
@@ -73,7 +75,8 @@ const gets = {
     }));
   },
 
-  async 'google-callback'({ url, reg, store }) {
+  async 'google-callback'({ url, reg, store, req }) {
+    if (verify('google-team', url.searchParams.get('state'))) return ourSignIn({ url, store, req });
     const back = (problem) => goTo(`/register/?at=google${problem ? `&problem=${problem}` : ''}`);
     if (!reg || verify('google', url.searchParams.get('state'))?.id !== reg.id) return back('session');
     if (url.searchParams.get('error')) return back('denied');
@@ -119,6 +122,25 @@ const gets = {
     }
   },
 };
+
+// Vyabix's own account comes back through the same address, because Google only knows this one.
+// Only the browser that started it from the team page has the cookie.
+async function ourSignIn({ url, store, req }) {
+  const back = (result) => goTo(`/register/team/?google=${encodeURIComponent(result)}`);
+  const n = verify('google-team', url.searchParams.get('state')).n;
+  if (verify('google-team', readCookie(req, 'vyabix_team_google'))?.n !== n) return back('session');
+  if (url.searchParams.get('error')) return back('denied');
+  try {
+    const got = await exchangeCode(url.searchParams.get('code'), `${url.origin}/api/register/google-callback`);
+    if (!got.scope.includes('business.manage') || !got.refreshToken) return back('scope');
+    await saveOurAccount(store, { ...got, expiresAt: connectExpiry() });
+    return back('ok');
+  } catch (e) {
+    if (e instanceof InputError) return back('other');
+    console.error('google-team', e.status || '', e.reason || '', e.message);
+    return back('google');
+  }
+}
 
 const LOGO_TYPES = { 'image/png': [0x89, 0x50, 0x4e, 0x47], 'image/jpeg': [0xff, 0xd8, 0xff] };
 
@@ -198,6 +220,19 @@ const posts = {
     const pick = reg.google?.businesses?.find((b) => b.location === body.location);
     if (!pick) throw new InputError('Please pick a business from the list.');
     return changed(store, reg, (r) => { Object.assign(r.google, pick); delete r.google.businesses; finishStep(r, 'google'); });
+  },
+
+  async manager({ reg, store }) {
+    if (!agreed(reg)) throw new InputError('Please agree first.');
+    if (googleStatus(reg, await store.testers()) !== 'connected') throw new InputError('Please connect Google first.');
+    let done;
+    try { done = await becomeManager(store, reg, managerConsent()); } catch (e) {
+      if (e instanceof InputError) throw e;
+      console.error('manager', e.status || '', e.reason || '', e.message);
+      throw new InputError('Google didn\'t accept this yet. Please try again, or continue and we\'ll help you on WhatsApp.');
+    }
+    if (!done) throw new InputError('Google is still working on it. Please try again in a minute, or continue and do it later.');
+    return changed(store, reg, () => {});
   },
 
   async 'meta-pick'({ body, reg, store }) {

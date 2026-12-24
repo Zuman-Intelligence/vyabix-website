@@ -52,7 +52,7 @@ export async function remindQuiet(store, now = Date.now()) {
     // Saved first: a reminder that fails is skipped, so nobody can get the same one twice.
     await store.update(reg.id, (r) => { r.reminded = { day: due.day, since: due.since }; });
     try {
-      if (await messageOwner(store, reg.phone, template, [reg.ownerName, reg.businessName], linkToken(reg.id))) sent++;
+      if (await messageOwner(store, reg.phone, template, due.day < 7 ? [reg.businessName] : [reg.ownerName, reg.businessName], linkToken(reg.id))) sent++;
     } catch (e) {
       console.error('reminder', e.message);
     }

@@ -69,6 +69,9 @@ export function db(context) {
     addWaitlist: (entry) => s.setJSON(`wait/${entry.phone}`, entry),
     waitlist: () => all('wait/'),
 
+    getSetting: (name) => s.get(`settings/${name}`, { type: 'json' }),
+    setSetting: (name, value) => s.setJSON(`settings/${name}`, value),
+
     // Gmail IDs already added to Google's test user list.
     async testers() { return (await s.get('settings/testers', { type: 'json' })) || []; },
     setTesters: (list) => s.setJSON('settings/testers', list),

@@ -350,6 +350,7 @@ a.link{display:block;text-align:center}
     <div class="card"><div class="row"><span class="glogo"><svg><use href="#g-color"/></svg></span><div style="flex:1;min-width:0"><b id="gName">Google Business Profile</b><div class="hint" id="gSub">Not connected</div></div><span class="chip" id="gChip">Required</span></div></div>
     <div id="gList" hidden><p class="lab" style="margin:0 0 8px">Which business is this for?</p><div class="biz" id="gBiz"></div></div>
     <div class="note" id="gNote" hidden></div>
+    <div class="note" id="gMan" hidden></div>
     <div class="trust" id="gTrust">
       <div><svg><use href="#shield"/></svg>We use only your Business Profile</div>
       <div><svg><use href="#eye-off"/></svg>We can't read your email or Drive</div>
@@ -358,6 +359,7 @@ a.link{display:block;text-align:center}
     <div class="sp"></div>
     <div class="foot">
       <a class="btn btn-w" id="gBtn" href="/api/register/google-start"><svg><use href="#g-color"/></svg><span>Continue with Google</span></a>
+      <button class="btn btn-p" id="gMake" type="button" hidden>Make Vyabix a manager</button>
       <button class="btn btn-p" id="gNext" type="button" hidden>Continue</button>
       <button class="link" id="gGmail" type="button" hidden>Change my Gmail</button>
       <a class="link" id="gOther" href="/api/register/google-start?choose=1" hidden>Use another Google account</a>

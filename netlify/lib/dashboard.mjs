@@ -1,7 +1,8 @@
 // The numbers on the owner's dashboard. Everything is read from Google and Meta when the page opens and nothing is saved,
 // so the past can be shown without storing Google's content.
-import { accessTokenFrom, readDaily, readPosts, readReviewList } from './google.mjs';
+import { readDaily, readPosts, readReviewList } from './google.mjs';
 import { metaReady, readFacebook, readInstagram } from './meta.mjs';
+import { listingAccess } from './manager.mjs';
 import { googleStatus } from './registration.mjs';
 
 export const PERIODS = [7, 28, 84];
@@ -37,18 +38,10 @@ async function google(store, reg, days, today) {
   const app = { key: 'google', name: 'Google Business Profile', account: reg.google?.title || reg.google?.email || '', metrics: [], posts: [], missing: [] };
   const status = googleStatus(reg, await store.testers());
   if (status !== 'connected') return { ...app, status: status === 'expired' ? 'reconnect' : 'connect' };
-  const saved = await store.getToken(reg.id, 'google');
-  if (!saved) return { ...app, status: 'reconnect' };
-  let access;
-  try {
-    access = await accessTokenFrom(saved.refreshToken);
-  } catch (e) {
-    if (e.reason !== 'invalid_grant') throw e;
-    await store.update(reg.id, (r) => { r.google.lost = true; });
-    return { ...app, status: 'reconnect' };
-  }
+  const { token: access, account, location, ours } = await listingAccess(store, reg);
+  if (!access) return { ...app, status: ours ? 'problem' : 'reconnect' };
   const [daily, posts, reviews] = await Promise.allSettled([
-    readDaily(access, reg.google.location, 2 * days), readPosts(access, reg.google), readReviewList(access, reg.google),
+    readDaily(access, location, 2 * days), readPosts(access, { account, location }), readReviewList(access, { account, location }),
   ]);
   for (const [r, what] of [[daily, 'views, calls and visits'], [posts, 'posts'], [reviews, 'reviews']]) {
     if (r.status === 'rejected') { app.missing.push(what); console.error('dashboard google', what, r.reason.status || '', r.reason.message); }

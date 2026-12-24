@@ -19,7 +19,7 @@ export async function startBlobs() {
 }
 
 const ago = (days) => new Date(Date.now() - days * 864e5).toISOString();
-const idToken = (email) => `x.${Buffer.from(JSON.stringify({ email, sub: '42' })).toString('base64url')}.x`;
+const idToken = (email) => `x.${Buffer.from(JSON.stringify({ email, sub: `id-${email}` })).toString('base64url')}.x`;
 const bakery = {
   name: 'locations/11', title: 'Test Bakery', websiteUri: 'https://bakery.example/', storefrontAddress: { sublocality: 'RS Puram', locality: 'Coimbatore' },
   categories: { primaryCategory: { displayName: 'Bakery' } }, phoneNumbers: { primaryPhone: '098430 12345' },
@@ -32,16 +32,31 @@ export function resetWorld() {
   Object.assign(world, {
     email: 'shop@gmail.com', scope: 'openid https://www.googleapis.com/auth/business.manage', refreshFails: false, reviewsFail: false, v4Off: false,
     locations: [bakery, { ...bakery, name: 'locations/12', title: 'Test Bakery Express', metadata: {} }], calls: [], sent: [], posts: null, reachFails: false, whatsappFails: false,
+    // Vyabix's own account signs in as team@vyabix.test and gets its own tokens.
+    manager: '', managerFails: 0,
   });
 }
 resetWorld();
 
-function reply(url, body) {
+function reply(url, body, { method = 'GET', headers } = {}) {
   const u = new URL(url), p = u.pathname;
   if (u.host === 'oauth2.googleapis.com') {
     if (body.get('grant_type') === 'refresh_token' && world.refreshFails) return [400, { error: 'invalid_grant' }];
-    return [200, { access_token: 'at', refresh_token: 'super-secret-refresh', scope: world.scope, id_token: idToken(world.email) }];
+    if (body.get('refresh_token') === 'team-refresh' && world.teamFails) return [400, { error: 'invalid_grant' }];
+    const us = body.get('refresh_token') === 'team-refresh' || (body.has('code') && world.email === 'team@vyabix.test');
+    return [200, { access_token: us ? 'team-at' : 'at', refresh_token: us ? 'team-refresh' : 'super-secret-refresh', scope: world.scope, id_token: idToken(world.email) }];
   }
+  const us = headers?.authorization === 'Bearer team-at';
+  if (u.host === 'mybusinessaccountmanagement.googleapis.com' && /admins|invitations/.test(p)) {
+    if (method === 'DELETE') { world.manager = ''; return [200, {}]; }
+    if (p.endsWith(':accept')) { world.manager = 'yes'; return [200, {}]; }
+    if (p.endsWith('/invitations')) return [200, us && world.manager === 'invited' && p.startsWith('/v1/accounts/1/') ? { invitations: [{ name: 'accounts/1/invitations/5', role: 'MANAGER', targetLocation: { locationName: bakery.title } }] } : {}];
+    if (world.managerFails) return [world.managerFails, { error: { status: 'PERMISSION_DENIED', message: 'no' } }];
+    if (world.manager) return [409, { error: { status: 'ALREADY_EXISTS', message: 'again' } }];
+    world.manager = 'invited';
+    return [200, { name: `${p.slice(4)}/9`, pendingInvitation: true }];
+  }
+  if (u.host === 'mybusinessbusinessinformation.googleapis.com' && us && p.endsWith('/locations')) return [200, world.manager === 'yes' ? { locations: [bakery] } : {}];
   if (u.host === 'mybusinessaccountmanagement.googleapis.com') return [200, { accounts: [{ name: 'accounts/1' }, { name: 'accounts/2' }] }];
   if (u.host === 'mybusinessbusinessinformation.googleapis.com') return [200, p.endsWith('/locations') ? { locations: world.locations } : bakery];
   if (u.host === 'businessprofileperformance.googleapis.com') {
@@ -90,6 +105,6 @@ globalThis.fetch = async (input, options = {}) => {
   const url = String(input.url || input);
   if (/^https?:\/\/localhost/.test(url)) return realFetch(input, options);
   world.calls.push(url);
-  const [status, body] = reply(url, options.body);
+  const [status, body] = reply(url, options.body, options);
   return Response.json(body, { status });
 };

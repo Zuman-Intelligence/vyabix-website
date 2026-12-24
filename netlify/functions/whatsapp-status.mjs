@@ -57,8 +57,8 @@ export default async function handler(req, context) {
         continue;
       }
       await setStopped(store, phone, wish === 'stop', 'reply', when);
-      // A tap on Stop under a reminder also ends the registration. The team then removes Google access by hand.
-      if (wish === 'stop' && m.button) await wind(store, phone, when, context);
+      // A tap on "Stop" under "Do you want to continue?" also ends the registration; "Stop reminders" doesn't. The team then removes Google access by hand.
+      if (/^stop$/i.test(m.button?.text || '')) await wind(store, phone, when, context);
       if (wish === 'start') for (const reg of await store.byPhone(phone)) if (reg.closedAt) await store.update(reg.id, (r) => { delete r.closedAt; });
     }
     for (const s of value?.statuses || []) {
