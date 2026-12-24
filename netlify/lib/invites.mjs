@@ -68,7 +68,7 @@ export async function tellOwner(store, reg, context) {
   if (!template || !whatsappReady() || context?.deploy?.context !== 'production') return false;
   if (await needsYes(store, reg)) return false;
   try {
-    return await messageOwner(store, reg.phone, template, [reg.ownerName, reg.gmail], linkToken(reg.id));
+    return await messageOwner(store, reg.phone, template, [reg.ownerName], linkToken(reg.id));
   } catch (e) {
     console.error('ready message', e.message);
     return false;
