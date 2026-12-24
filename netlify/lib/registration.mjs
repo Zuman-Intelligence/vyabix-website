@@ -4,17 +4,31 @@ import { googleTesting } from './google.mjs';
 export const STEPS = ['agree', 'google', 'social', 'details', 'team', 'baseline'];
 const CONNECT_DAYS = 7;
 
-// Shown on the "What you get" screen and saved word for word with each acceptance.
-// Change `version` whenever the wording changes.
+// Shown before Google sign-in and saved word for word with each acceptance.
+// Change `version` whenever the wording changes: owners then have to accept it again.
 export const CONSENTS = {
-  version: '2026-12-22',
-  items: [
-    { key: 'terms', required: true, text: 'I agree to the [Terms](/terms/) and [Privacy Policy](/privacy/).' },
-    { key: 'content', required: true, text: 'Vyabix may use my business details and photos to make and publish the posts I approve.' },
-    { key: 'whatsapp', required: true, text: 'Send me service messages on WhatsApp: daily ideas, approvals, enquiries and reports.' },
-    { key: 'reviews', required: false, text: 'Optional: send review requests to customers whose numbers I share.' },
-  ],
+  version: '2026-12-24',
+  agreement: {
+    lead: 'By tapping "I agree", I allow Vyabix to:',
+    points: [
+      'read my Google business listing, reviews and performance figures, to work out my score and prepare my posts',
+      'publish posts and changes on my listing, only after I approve them',
+      'send me ideas, approvals and reports on WhatsApp',
+      'use the photos and videos I send, for my posts',
+      'process this data with its technology provider, Botminds, in the United States',
+    ],
+    end: 'I accept the [Terms](/terms/) and [Privacy Policy](/privacy/). I can stop at any time.',
+  },
+  // Kept as its own record: without it, every reply needs the owner's approval.
+  autoReplies: 'Vyabix may post replies to my 3, 4 and 5 star Google reviews automatically, without asking me each time. I can switch this off at any time.',
 };
+const agreementText = () => [CONSENTS.agreement.lead, ...CONSENTS.agreement.points.map((p) => `- ${p}`), CONSENTS.agreement.end].join('\n');
+
+const lastConsent = (r, key) => (r.consents || []).findLast((c) => c.key === key);
+/** Whether the owner accepted the wording in use now. */
+export const agreed = (r) => { const c = lastConsent(r, 'agreement'); return Boolean(c?.accepted) && c.version === CONSENTS.version; };
+/** Whether replies to 3 to 5 star reviews may go out without asking the owner. */
+export const autoReplies = (r) => agreed(r) && Boolean(lastConsent(r, 'autoReplies')?.accepted);
 
 export class InputError extends Error {}
 
@@ -67,10 +81,10 @@ export const waiting = (d) => ({ name: text(d.name, 80, 'your name'), phone: pho
 export const saves = {
   basics: (d) => { const b = basics(d); return (r) => Object.assign(r, b); },
   agree(d) {
-    const given = Array.isArray(d.accepted) ? d.accepted : [];
-    if (CONSENTS.items.some((c) => c.required && !given.includes(c.key))) throw new InputError('Please tick the first three boxes to go on.');
-    const at = new Date().toISOString();
-    const consents = CONSENTS.items.map((c) => ({ key: c.key, accepted: given.includes(c.key), text: c.text, version: CONSENTS.version, language: 'en', channel: 'register page', at }));
+    // The page sends the version it showed, so nobody accepts wording they did not see.
+    if (d.agree !== true || d.version !== CONSENTS.version) throw new InputError('Our wording has changed. Please reload this page and read it again.');
+    const record = (key, accepted, wording) => ({ key, accepted, text: wording, version: CONSENTS.version, language: 'en', channel: 'register page', at: new Date().toISOString() });
+    const consents = [record('agreement', true, agreementText()), record('autoReplies', d.autoReplies === true, CONSENTS.autoReplies)];
     return (r) => { r.consents = [...(r.consents || []), ...consents]; };
   },
   google: () => () => {},
@@ -111,7 +125,7 @@ export const connectExpiry = () => (googleTesting() ? new Date(Date.now() + CONN
 
 export function nextStep(r, status) {
   const open = STEPS.find((s) => !(r.done || []).includes(s));
-  if (open) return open;
+  if (open) return (r.done || []).includes('agree') && !agreed(r) ? 'agree' : open;
   return status === 'connected' ? 'done' : 'google';
 }
 
@@ -155,6 +169,6 @@ export function ownerView(r, testers) {
     google: { status, email: r.google?.email || '', business: r.google?.location ? r.google : null, businesses: status === 'choose' ? r.google.businesses : [] },
     meta: { page: r.meta?.page || null, pages: r.meta?.page ? [] : r.meta?.pages || [] },
     score: last?.stats ? { score: last.score, good: last.good, gaps: last.gaps, stats: last.stats, report: last.report || null, at: last.at } : null,
-    next: nextStep(r, status),
+    next: nextStep(r, status), agreed: agreed(r), agreedBefore: Boolean(r.consents?.length), autoReplies: autoReplies(r),
   };
 }

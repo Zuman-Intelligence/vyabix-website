@@ -21,7 +21,7 @@
         r.googleVerified === false ? small('Google has not verified this business') : null,
         r.googleExpires && r.google === 'connected' ? small('Access ends ' + day(r.googleExpires)) : null,
         small(r.instagram ? 'Instagram: ' + r.instagram : ''), small(r.facebook ? 'Facebook: ' + r.facebook : ''), small(r.metaConnected ? 'Page connected' : '')]),
-      el('div', {}, [r.score !== null ? el('span', { className:'score', textContent:r.score }) : null, small(r.score !== null ? 'Score on ' + day(r.scoreDay) : 'No score yet'), small(first), small(r.step === 'finished' ? 'Registration finished' : 'Stopped at: ' + STEP[r.step])]),
+      el('div', {}, [r.score !== null ? el('span', { className:'score', textContent:r.score }) : null, small(r.score !== null ? 'Score on ' + day(r.scoreDay) : 'No score yet'), small(first), small(r.step === 'finished' ? 'Registration finished' : 'Stopped at: ' + STEP[r.step]), small(r.agreed ? (r.autoReplies ? 'Agreed, with automatic review replies' : 'Agreed, approves every review reply') : 'Has not accepted the current wording')]),
       r.items || r.language ? el('small', { style:'grid-column:1/-1', textContent:[r.language, 'idea at ' + r.ideaTime, r.items, r.website, r.approver ? 'also approves: ' + r.approver : ''].filter(Boolean).join(' · ') }) : null,
       el('div', { className:'act' }, [
         el('a', { className:'b', target:'_blank', rel:'noopener', href:'https://wa.me/91' + r.phone, textContent:'Open WhatsApp chat' }),
@@ -51,7 +51,7 @@
   $('reload').addEventListener('click', function(){ msg(''); load(); });
   $('testers').addEventListener('submit', function(e){ e.preventDefault(); api('testers', { list:$('tl').value }).then(load).then(function(){ msg('Gmail list saved.', true); }).catch(function(x){ msg(x.message); }); });
   $('csv').addEventListener('click', function(){
-    var cols = ['createdAt','businessName','ownerName','phone','area','gmail','step','google','googleBusiness','googleExpires','instagram','facebook','language','ideaTime','approver','items','website','firstScore','score','scoreDay'];
+    var cols = ['createdAt','businessName','ownerName','phone','area','gmail','step','agreed','autoReplies','google','googleBusiness','googleExpires','instagram','facebook','language','ideaTime','approver','items','website','firstScore','score','scoreDay'];
     // A leading quote stops spreadsheet apps from running a typed-in value as a formula.
     var cell = function(v){ v = String(v === null || v === undefined ? '' : v); if(/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
     var text = [cols.join(',')].concat(data.registrations.map(function(r){ return cols.map(function(c){ return cell(r[c]); }).join(','); })).join('\r\n');
