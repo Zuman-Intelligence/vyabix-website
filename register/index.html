@@ -169,7 +169,11 @@ h1 em{font-style:normal;color:var(--plum-l)}
 .note b{color:#fff}
 
 /* consent */
-.cons{display:grid;gap:10px}
+.terms{padding:16px;border-radius:16px;background:var(--card2);font-size:14.5px;line-height:1.5;color:var(--muted)}
+.terms b{color:var(--fg)}
+.terms ul{margin:10px 0;padding-left:20px;display:grid;gap:6px}
+.terms p{margin:0}
+.terms a{color:var(--plum-l)}
 .cb{display:grid;grid-template-columns:24px 1fr;gap:12px;align-items:start;font-size:14px;color:var(--muted);line-height:1.45;cursor:pointer}
 .cb input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--mango)}
 .cb b{color:var(--fg);font-weight:600}
@@ -209,7 +213,7 @@ h1 em{font-style:normal;color:var(--plum-l)}
 .alert .btn{margin-top:12px}
 .pw{display:grid;gap:12px;padding:16px;border-radius:16px;border:1px solid var(--line2)}
 .pw[hidden]{display:none}
-[data-id="done"] .foot{position:static;background:none}
+[data-id="agree"] .foot,[data-id="done"] .foot{position:static;background:none}
 #pwNote.bad{color:#ffb3b3}
 .mine{margin:4px 20px 8px;padding:8px 8px 8px 14px;border-radius:14px;border:1px solid var(--line2);color:var(--muted);font-size:14.5px;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .mine[hidden]{display:none}
@@ -306,13 +310,15 @@ a.link{display:block;text-align:center}
       <div class="fact"><span class="ic good">✓</span><span><b>25 posts a month</b> on Google, Instagram and Facebook, made from your own photos.</span></div>
       <div class="fact"><span class="ic good">✓</span><span><b>Replies to your Google reviews,</b> and enquiries sent to you on WhatsApp.</span></div>
       <div class="fact"><span class="ic good">✓</span><span><b>A score for your online presence,</b> so you can see it change over time.</span></div>
-      <div class="fact"><span class="ic good">✓</span><span><b>You approve everything</b> on WhatsApp before it goes out.</span></div>
+      <div class="fact"><span class="ic good">✓</span><span><b>You approve every post</b> on WhatsApp before it goes out.</span></div>
     </div>
     <div class="note"><b>Your part: 2 minutes a day.</b> Send one photo, tap approve. Tell us what's confusing too. It helps us make Vyabix better.</div>
     <form id="agreeForm" class="form" novalidate>
-      <div class="cons" id="cons"></div>
+      <div class="note" id="newWords" hidden><b>We've updated what you agree to.</b> Please read it and tap I agree to continue.</div>
+      <div class="terms" id="cons"></div>
+      <label class="cb"><input type="checkbox" id="autoReplies"><span><b>Optional:</b> <span id="autoText"></span></span></label>
       <div class="sp"></div>
-      <div class="foot"><button class="btn btn-p" id="agreeBtn" disabled>I agree</button><p class="fine">Free for our first businesses. No payment details needed.</p></div>
+      <div class="foot"><button class="btn btn-p" id="agreeBtn">I agree</button><p class="fine">Free for our first businesses. No payment details needed.</p></div>
     </form>
   </section>
 
@@ -351,7 +357,7 @@ a.link{display:block;text-align:center}
     <form id="socialForm" class="form" novalidate>
       <div class="field"><label for="si">Instagram name <span class="opt">(optional)</span></label><div class="inp"><span class="pre">@</span><input id="si" autocapitalize="none" autocomplete="off" placeholder="yourshop"></div></div>
       <div class="field"><label for="sf">Facebook Page name or link <span class="opt">(optional)</span></label><div class="inp"><input id="sf" autocapitalize="none" autocomplete="off"></div></div>
-      <p class="hint" style="text-align:center;margin:0">Nothing is ever posted without your approval on WhatsApp.</p>
+      <p class="hint" style="text-align:center;margin:0">No post ever goes out without your approval on WhatsApp.</p>
       <div class="sp"></div>
       <div class="foot"><button class="btn btn-p">Continue</button></div>
     </form>

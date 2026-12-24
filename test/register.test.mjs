@@ -8,6 +8,7 @@ const { readProfile } = await import('../netlify/lib/google.mjs');
 const { scoreProfile } = await import('../netlify/lib/score.mjs');
 const { buildReport, missingWords } = await import('../netlify/lib/report.mjs');
 const { tidy } = await import('../netlify/functions/register-tidy.mjs');
+const { CONSENTS } = await import('../netlify/lib/registration.mjs');
 const { db } = await import('../netlify/lib/store.mjs');
 
 const ORIGIN = 'https://vyabix.ai';
@@ -34,7 +35,9 @@ let n = 0;
 const who = () => ({ invite: 'friends', ownerName: 'Priya', phone: `98430 1${String(1000 + n++)}`, businessName: 'Test Bakery', area: 'Coimbatore', gmail: 'Shop@gmail.com' });
 async function signedUp() { const b = browser(); const r = await b.reg('start', who()); assert.equal(r.status, 200); return b; }
 async function teamUser() { const b = browser(); assert.equal((await b.team('login', { key: 'local-team-key' })).status, 200); return b; }
+const agree = (b, extra) => b.reg('save', { step: 'agree', data: { agree: true, version: CONSENTS.version, ...extra } });
 async function googleBack(b) {
+  await agree(b);
   const start = await b.reg('google-start');
   return b.reg(`google-callback?code=c&state=${new URL(start.to).searchParams.get('state')}`);
 }
@@ -42,8 +45,10 @@ async function googleBack(b) {
 test('a friend registers from invite to first score', async () => {
   const t = await teamUser(); await t.team('testers', { list: 'shop@gmail.com' });
   const b = await signedUp();
-  assert.equal((await b.reg('save', { step: 'agree', data: { accepted: ['terms'] } })).status, 400);
-  await b.reg('save', { step: 'agree', data: { accepted: ['terms', 'content', 'whatsapp'] } });
+  assert.equal((await b.reg('google-start')).to, '/register/?at=mine', 'agreeing comes before Google');
+  assert.equal((await agree(b, { agree: false })).status, 400);
+  assert.equal((await agree(b, { version: 'older' })).status, 400, 'nobody accepts wording they did not see');
+  assert.equal((await agree(b)).body.registration.next, 'google');
 
   const start = new URL((await b.reg('google-start')).to);
   assert.equal(start.searchParams.get('redirect_uri'), `${ORIGIN}/api/register/google-callback`);
@@ -72,8 +77,10 @@ test('a friend registers from invite to first score', async () => {
   const row = (await t.team('list')).body.registrations.find((x) => x.phone === r.phone);
   assert.equal(row.step, 'finished');
   const rec = (await db({ deploy: { context: 'production' } }).get(row.id));
-  assert.equal(rec.consents.length, 4);
-  assert.match(rec.consents[1].text, /photos/);
+  const [agreement, replies] = rec.consents;
+  assert.match(agreement.text, /Botminds, in the United States/);
+  assert.equal(agreement.version, CONSENTS.version); assert.ok(agreement.at);
+  assert.deepEqual([replies.key, replies.accepted, r.autoReplies], ['autoReplies', false, false], 'automatic replies stay off unless ticked');
 });
 
 test('no invite, or a wrong one, cannot register but can join the waiting list', async () => {
@@ -87,7 +94,7 @@ test('no invite, or a wrong one, cannot register but can join the waiting list',
 
 test('Google sign-in waits until the Gmail is on the test user list', async () => {
   const t = await teamUser(); await t.team('testers', { list: 'other@gmail.com' });
-  const b = await signedUp();
+  const b = await signedUp(); await agree(b);
   assert.equal((await b.reg('google-start')).to, '/register/?at=google');
   assert.equal((await b.reg('state')).body.registration.google.status, 'waiting');
   process.env.GOOGLE_TESTING = '0';
@@ -96,7 +103,7 @@ test('Google sign-in waits until the Gmail is on the test user list', async () =
 
 test('a Google answer for one person is refused in another browser', async () => {
   const t = await teamUser(); await t.team('testers', { list: 'shop@gmail.com' });
-  const a = await signedUp(), b = await signedUp();
+  const a = await signedUp(), b = await signedUp(); await agree(a);
   const state = new URL((await a.reg('google-start')).to).searchParams.get('state');
   assert.match((await b.reg(`google-callback?code=c&state=${state}`)).to, /problem=session/);
   assert.match((await a.reg('google-callback?error=access_denied&state=' + state)).to, /problem=denied/);
@@ -187,6 +194,22 @@ test('a browser with a registration can start another one, with its own invite',
   assert.equal(r.status, 200);
   assert.notEqual(r.body.registration.phone, old);
   assert.equal((await browser().reg('start', next)).status, 400, 'a new browser still needs the invite');
+});
+
+test('automatic review replies have their own record, and new wording must be accepted again', async () => {
+  const store = db({ deploy: { context: 'production' } }), t = await teamUser(), b = await signedUp();
+  let r = (await agree(b, { autoReplies: true })).body.registration;
+  assert.deepEqual([r.agreed, r.autoReplies], [true, true]);
+  r = (await agree(b)).body.registration;
+  assert.equal(r.autoReplies, false, 'the latest answer counts');
+  await agree(b, { autoReplies: true });
+  const row = async () => (await t.team('list')).body.registrations.find((x) => x.phone === r.phone);
+  const { id } = await row();
+  await store.update(id, (x) => { x.consents = x.consents.map((c) => ({ ...c, version: '2026-12-22' })); });
+  r = (await b.reg('state')).body.registration;
+  assert.deepEqual([r.next, r.agreed, r.autoReplies], ['agree', false, false]);
+  assert.equal((await row()).agreed, false);
+  assert.equal((await b.reg('google-start')).to, '/register/?at=mine');
 });
 
 test('test deploys do not share data with the live site', async () => {

@@ -2,7 +2,7 @@
 import { exchangeCode, googleReady, listBusinesses, signInUrl } from '../lib/google.mjs';
 import { exchangeMetaCode, metaReady, metaSignInUrl } from '../lib/meta.mjs';
 import { runCheck } from '../lib/check.mjs';
-import { CONSENTS, InputError, basics, connectExpiry, finishStep, googleStatus, ownerView, saves, waiting } from '../lib/registration.mjs';
+import { CONSENTS, InputError, agreed, basics, connectExpiry, finishStep, googleStatus, ownerView, saves, waiting } from '../lib/registration.mjs';
 import { cookie, newId, readCookie, safeEqual, sign, verify } from '../lib/security.mjs';
 import { db } from '../lib/store.mjs';
 
@@ -35,7 +35,7 @@ const gets = {
   async state({ url, store, reg }) {
     return json({
       invited: invited(url.searchParams.get('invite')) || invited(reg?.invite),
-      consents: CONSENTS.items,
+      consents: CONSENTS,
       googleReady: googleReady(), metaReady: metaReady(),
       registration: reg ? ownerView(reg, await store.testers()) : null,
     });
@@ -52,6 +52,7 @@ const gets = {
 
   async 'google-start'({ url, reg, store }) {
     if (!reg) return goTo('/register/');
+    if (!agreed(reg)) return goTo('/register/?at=mine');
     if (!googleReady() || googleStatus(reg, await store.testers()) === 'waiting') return goTo('/register/?at=google');
     return goTo(signInUrl({
       redirectUri: `${url.origin}/api/register/google-callback`,

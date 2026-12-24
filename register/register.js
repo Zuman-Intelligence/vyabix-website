@@ -85,6 +85,7 @@
 
   var enter = {
     basics: function(){ all('#basicsForm input').forEach(function(i){ i.value = reg && reg[i.name] || ''; }); },
+    agree: function(){ $('newWords').hidden = reg.agreed || reg.next === 'agree' && !reg.agreedBefore; $('autoReplies').checked = reg.autoReplies; },
     google: function(){
       var g = reg.google, b = g.business, note = '', st = g.status;
       var ok = st === 'connected', unavailable = !S.googleReady;
@@ -172,7 +173,7 @@
   onSubmit('basicsForm', function(){
     var d = {}; all('#basicsForm input').forEach(function(i){ d[i.name] = i.value; });
     return (reg ? api('save', { step:'basics', data:d }) : api('start', Object.assign({ invite:invite }, d))).then(function(){ show(reg.next); }); });
-  onSubmit('agreeForm', function(){ return api('save', { step:'agree', data:{ accepted: all('#cons input:checked').map(function(c){ return c.value; }) } }).then(after('google')); });
+  onSubmit('agreeForm', function(){ return api('save', { step:'agree', data:{ agree:true, version:S.consents.version, autoReplies:$('autoReplies').checked } }).then(function(){ show(home()); }); });
   function googleLater(){ return api('save', { step:'google', data:{} }).then(after('social')); }
   $('gNext').addEventListener('click', function(){ run(this, googleLater); });
   $('gLater').addEventListener('click', function(){ run(this, googleLater); });
@@ -222,13 +223,15 @@
   /* ---------- start ---------- */
   seg('lang', ['Tamil + English','English','Tamil']); seg('time', ['7:30 AM','9:00 AM','12:00 PM']);
   function consents(){
-    var ok = function(){ $('agreeBtn').disabled = S.consents.some(function(c){ return c.required && !$('c-' + c.key).checked; }); };
-    $('cons').replaceChildren.apply($('cons'), S.consents.map(function(c){
-      var span = el('span'); c.text.split(/(\[[^\]]+\]\([^)]+\))/).forEach(function(t){ var m = /^\[(.+)\]\((.+)\)$/.exec(t); span.append(m ? el('a', { textContent:m[1], href:m[2], target:'_blank' }) : t); });
-      return el('label', { className:'cb' }, [el('input', { type:'checkbox', id:'c-' + c.key, value:c.key, onchange:ok }), span]); })); }
+    var a = S.consents.agreement, end = el('p');
+    a.end.split(/(\[[^\]]+\]\([^)]+\))/).forEach(function(t){ var m = /^\[(.+)\]\((.+)\)$/.exec(t); end.append(m ? el('a', { textContent:m[1], href:m[2], target:'_blank' }) : t); });
+    $('cons').replaceChildren(el('b', { textContent:a.lead }), el('ul', {}, a.points.map(function(p){ return el('li', { textContent:p }); })), end);
+    $('autoText').textContent = S.consents.autoReplies; }
+  // Where an owner's own registration opens. New wording comes first.
+  function home(){ return !reg.agreed && reg.next !== 'basics' ? 'agree' : reg.next === 'baseline' ? 'study' : reg.next; }
   // A finished registration is put aside, so the next business gets an empty page.
   function fresh(){ mine = reg; reg = null; $('mineName').textContent = mine.businessName; $('logoPh').replaceChildren(); $('logoLab').textContent = 'Add logo'; }
-  $('mineOpen').addEventListener('click', function(){ reg = mine; mine = null; show('done'); });
+  $('mineOpen').addEventListener('click', function(){ reg = mine; mine = null; show(home()); });
   $('doneNew').addEventListener('click', function(){ fresh(); show(S.invited ? 'basics' : 'waitlist'); });
   function start(){
     show('loading', false);
@@ -236,9 +239,9 @@
       S = d; reg = d.registration; consents();
       var at = params.get('at'), problem = PROBLEMS[params.get('problem')];
       if(!at && reg && reg.next === 'done' && reg.google.status === 'connected') fresh();
-      var to = !reg ? (S.invited ? 'basics' : 'waitlist') : at === 'google' || at === 'social' ? at : reg.next === 'baseline' ? 'study' : reg.next;
+      var to = !reg ? (S.invited ? 'basics' : 'waitlist') : (at === 'google' || at === 'social') && reg.agreed ? at : home();
       // Back from Google with everything in place: go straight on.
-      if(at === 'google' && !problem && reg && reg.google.status === 'connected') to = reg.next === 'baseline' ? 'study' : reg.next;
+      if(at === 'google' && !problem && reg && reg.google.status === 'connected') to = home();
       show(to, false); history.replaceState({ id:to }, '', '/register/' + (!reg && invite ? '?invite=' + encodeURIComponent(invite) : ''));
       params = new URLSearchParams();
       if(problem) alertBox(problem);

@@ -31,7 +31,7 @@ Redeploy after changing a setting.
 
 ## Data
 
-Stored in Netlify Blobs: `register-live` for the live site, `register-test` for staging and previews. Google and Meta tokens are encrypted (AES-256-GCM) and kept apart from the registration. Each consent is saved with its exact wording, version and time. If the wording in `netlify/lib/registration.mjs` changes, change its version too.
+Stored in Netlify Blobs: `register-live` for the live site, `register-test` for staging and previews. Google and Meta tokens are encrypted (AES-256-GCM) and kept apart from the registration. Each consent is saved with its exact wording, version and time. If the wording in `netlify/lib/registration.mjs` changes, change its version too: every owner then has to accept it again before connecting Google, and `/register/team/` shows who has not. `agreed(r)` and `autoReplies(r)` in that file say what an owner allows. Automatic replies to 3 to 5 star reviews are a separate record, off unless ticked. Nothing sends them yet, and there is no switch for the owner to turn them off later.
 
 The score follows spec v2.4 §6.1 for the parts that are measured (profile, reviews, activity, website link). Local visibility and social are not measured yet. How points are shared out inside each part is in `netlify/lib/score.mjs`. The report under the score (fixes, checklist, search words) is in `netlify/lib/report.mjs`. It uses only the owner's own Google sign-in.
 
