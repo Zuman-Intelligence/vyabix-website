@@ -2,7 +2,7 @@
 // Each is off until its settings are in Netlify. See docs/register.md.
 import nodemailer from 'nodemailer';
 import { sign } from './security.mjs';
-import { sendTemplate, whatsappReady } from './whatsapp.mjs';
+import { messageOwner, whatsappReady } from './whatsapp.mjs';
 
 const LINK_DAYS = 30;
 const GOOGLE_LIST = 'https://console.cloud.google.com/auth/audience?project=kural-513715';
@@ -37,12 +37,11 @@ export async function tellTeam(reg, origin, context) {
 }
 
 /** Tells the owner to come back. The template's button opens the live site, so test sites never send it. */
-export async function tellOwner(reg, context) {
+export async function tellOwner(store, reg, context) {
   const template = process.env.WHATSAPP_READY_TEMPLATE;
   if (!template || !whatsappReady() || context?.deploy?.context !== 'production') return false;
   try {
-    await sendTemplate(reg.phone, template, [reg.ownerName, reg.businessName, reg.gmail], linkToken(reg.id));
-    return true;
+    return await messageOwner(store, reg.phone, template, [reg.ownerName, reg.businessName, reg.gmail], linkToken(reg.id));
   } catch (e) {
     console.error('ready message', e.message);
     return false;
