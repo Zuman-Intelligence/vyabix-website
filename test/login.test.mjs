@@ -114,6 +114,11 @@ test('the team can send one ordinary message to a registered owner from a test s
   assert.deepEqual(res.body, { sent: true });
   assert.equal(sent.length, 1);
   assert.match(JSON.stringify(sent[0]), new RegExp(`91${phone}.*vyabix_thank_you`));
+  const b = browser(STAGING);
+  await b.team('login', { key: 'local-team-key' });
+  assert.equal((await b.team('test-message', { phone: '9000044444' })).body.sent, true);
+  assert.match(JSON.stringify(world.sent.at(-1)), /919000044444/);
+  assert.equal((await b.team('test-message', { phone: '123' })).status, 404);
   const live = await send(LIVE);
   assert.equal(live.res.status, 404);
   assert.equal(live.sent.length, 0);

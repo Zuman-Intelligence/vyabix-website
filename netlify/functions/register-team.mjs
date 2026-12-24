@@ -105,13 +105,13 @@ const actions = {
     await store.update(reg.id, forgetGoogle);
     return json({ ok: true });
   },
-  // Test sites only: one ordinary approved message to a registered owner, to see whether anything from our number arrives. No button on the page.
+  // Test sites only: one ordinary approved message to a registered owner, or to a phone of our own, to see whether anything from our number arrives. No button on the page.
   async 'POST test-message'({ store, body, context }) {
     if (context?.deploy?.context === 'production' || !whatsappReady()) return json({ error: 'Not available here' }, 404);
-    const reg = await store.get(String(body.id));
-    if (!reg) return json({ error: 'Not found' }, 404);
+    const phone = /^\d{10}$/.test(body.phone || '') ? body.phone : (await store.get(String(body.id)))?.phone;
+    if (!phone) return json({ error: 'Not found' }, 404);
     try {
-      return json({ sent: await messageOwner(store, reg.phone, 'vyabix_thank_you', []) });
+      return json({ sent: await messageOwner(store, phone, 'vyabix_thank_you', []) });
     } catch (e) { return json({ sent: false, problem: e.message }); }
   },
   // Someone sent the message by hand from their own WhatsApp.
