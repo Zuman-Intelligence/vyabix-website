@@ -101,6 +101,24 @@ test('a number that is not registered gets the same answers', async () => {
   assert.deepEqual((await b.me('login', { phone: stranger, password: 'x' })).body, (await b.me('login', { phone, password: 'x' })).body);
 });
 
+test('the team can send one ordinary message to a registered owner from a test site only', async () => {
+  const send = async (context) => {
+    const { phone } = await registered(context), b = browser(context);
+    assert.equal((await b.team('test-message', { id: 'x' })).status, 401);
+    await b.team('login', { key: 'local-team-key' });
+    const { id } = (await b.team('list')).body.registrations.find((r) => r.phone === phone);
+    const before = world.sent.length, res = await b.team('test-message', { id });
+    return { res, phone, sent: world.sent.slice(before) };
+  };
+  const { res, phone, sent } = await send(STAGING);
+  assert.deepEqual(res.body, { sent: true });
+  assert.equal(sent.length, 1);
+  assert.match(JSON.stringify(sent[0]), new RegExp(`91${phone}.*vyabix_thank_you`));
+  const live = await send(LIVE);
+  assert.equal(live.res.status, 404);
+  assert.equal(live.sent.length, 0);
+});
+
 test('without WhatsApp, staging shows codes on the team page and live only takes passwords', async () => {
   delete process.env.WHATSAPP_TOKEN;
   const { phone } = await registered(STAGING), b = browser(STAGING);

@@ -10,7 +10,8 @@ const words = (list) => list.map((text) => ({ type: 'text', text }));
 /** For every message we start: ideas, reminders, reports. Returns false, and sends nothing, when the owner asked us to stop. */
 export async function messageOwner(store, phone, name, values, button, language) {
   if (await isStopped(store, phone)) return false;
-  await sendTemplate(phone, name, values, button, language);
+  const { id, status } = await sendTemplate(phone, name, values, button, language);
+  console.log('whatsapp message taken:', name, status, idEnd(id));
   return true;
 }
 

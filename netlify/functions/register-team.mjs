@@ -7,6 +7,7 @@ import { quiet } from '../lib/quiet.mjs';
 import { ourAccount, stopManaging } from '../lib/manager.mjs';
 import { linkToken, needsYes, tellOwner } from '../lib/invites.mjs';
 import { allStopped, allYes, setStopped } from '../lib/stop.mjs';
+import { messageOwner, whatsappReady } from '../lib/whatsapp.mjs';
 import { cookie, newId, readCookie, safeEqual, sign, verify } from '../lib/security.mjs';
 import { db } from '../lib/store.mjs';
 
@@ -103,6 +104,15 @@ const actions = {
     await store.dropToken(reg.id, 'google');
     await store.update(reg.id, forgetGoogle);
     return json({ ok: true });
+  },
+  // Test sites only: one ordinary approved message to a registered owner, to see whether anything from our number arrives. No button on the page.
+  async 'POST test-message'({ store, body, context }) {
+    if (context?.deploy?.context === 'production' || !whatsappReady()) return json({ error: 'Not available here' }, 404);
+    const reg = await store.get(String(body.id));
+    if (!reg) return json({ error: 'Not found' }, 404);
+    try {
+      return json({ sent: await messageOwner(store, reg.phone, 'vyabix_thank_you', []) });
+    } catch (e) { return json({ sent: false, problem: e.message }); }
   },
   // Someone sent the message by hand from their own WhatsApp.
   async 'POST told'({ store, body }) {

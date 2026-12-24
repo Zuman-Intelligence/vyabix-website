@@ -45,3 +45,5 @@ Logins there and on `vyabix.ai/login/` are separate cookies. Connecting an app a
 `netlify/lib/dashboard.mjs` reads Google, Instagram and Facebook each time the dashboard opens and saves nothing, because Google's content may be kept for 30 days at most. History comes from Google and Meta themselves. Google's daily figures run a few days behind. Only the Vyabix score is our own saved history.
 
 Posts are all posts on the page, including ones the owner made. Where an answer is cut short (over 50 reviews or 100 posts), the page shows "50+" or leaves out the comparison.
+
+To see whether ordinary messages arrive when codes don't, a signed-in team member can POST `{ "id": "<registration id>" }` to `/api/register-team/test-message` on a test site. It sends the approved `vyabix_thank_you` message once to that owner. The live site refuses it.
