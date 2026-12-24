@@ -39,7 +39,7 @@ test('confirming the address also links the WhatsApp account, and a refusal by M
   const saved = { token: process.env.WHATSAPP_TOKEN, id: process.env.WHATSAPP_PHONE_ID };
   Object.assign(process.env, { WHATSAPP_TOKEN: 'wa-secret', WHATSAPP_PHONE_ID: '99' });
   const calls = [];
-  let answer = { success: true };
+  let answer = { success: true, health_status: { can_send_message: 'BLOCKED', entities: [{ entity_type: 'WABA', can_send_message: 'BLOCKED', errors: [{ error_code: 141006, error_description: 'No payment', possible_solution: 'Add a card' }] }] } };
   mock.method(globalThis, 'fetch', async (url, init) => { calls.push([init.method, String(url)]); return Response.json(answer, { status: answer.success ? 200 : 400 }); });
   const log = mock.method(console, 'log', () => {});
   const ask = async () => (await status(new Request(`${URL_}?hub.verify_token=${VERIFY}&hub.challenge=12345`))).text();
@@ -50,5 +50,6 @@ test('confirming the address also links the WhatsApp account, and a refusal by M
   mock.restoreAll();
   for (const [k, v] of [['WHATSAPP_TOKEN', saved.token], ['WHATSAPP_PHONE_ID', saved.id]]) if (v === undefined) delete process.env[k]; else process.env[k] = v;
   assert.match(calls[0].join(' '), /^POST .*\/\d+\/subscribed_apps$/);
+  assert.match(said, /whatsapp health.*BLOCKED \| WABA BLOCKED \| \(141006\) No payment Add a card/);
   assert.match(said, /linked.*not linked: \(10\) No permission/);
 });

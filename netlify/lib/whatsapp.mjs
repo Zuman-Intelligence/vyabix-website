@@ -32,6 +32,27 @@ export async function linkReports() {
   return answer.success ? 'linked' : `not linked: (${answer.error?.code ?? res.status}) ${answer.error?.message || ''}`;
 }
 
+/** Meta's own view of whether our number, account and login message can send, and what it says is in the way. For the log. */
+export async function sendingHealth() {
+  if (!whatsappReady()) return 'WhatsApp settings are missing';
+  const ask = async (path) => {
+    const res = await fetch(`https://graph.facebook.com/${V}/${path}`, { signal: AbortSignal.timeout(8000), headers: { authorization: `Bearer ${process.env.WHATSAPP_TOKEN}` } });
+    const answer = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(`(${answer.error?.code ?? res.status}) ${answer.error?.message || ''}`);
+    return answer;
+  };
+  const say = (health) => [health?.can_send_message, ...(health?.entities || []).flatMap((e) => [
+    `${e.entity_type} ${e.can_send_message}`,
+    ...(e.errors || []).map((x) => `(${x.error_code}) ${x.error_description} ${x.possible_solution || ''}`.trim()),
+    ...(e.additional_info || []),
+  ])].join(' | ');
+  const number = await ask(`${process.env.WHATSAPP_PHONE_ID}?fields=name_status,quality_rating,health_status`);
+  const account = process.env.WHATSAPP_ACCOUNT_ID || '2038686936807591', name = process.env.WHATSAPP_CODE_TEMPLATE || 'vyabix_login_code';
+  const { data } = await ask(`${account}/message_templates?name=${name}&fields=name,language,status,category,health_status`);
+  return [`number: name ${number.name_status}, quality ${number.quality_rating} | ${say(number.health_status)}`,
+    ...(data || []).map((t) => `${t.name} ${t.language} ${t.category} ${t.status} | ${say(t.health_status)}`)].join('\n');
+}
+
 /** Meta's message id has the phone number hidden inside, so the log only gets its end. That is enough to match a send with its report. */
 export const idEnd = (id) => String(id || '').replace(/=+$/, '').slice(-12);
 
