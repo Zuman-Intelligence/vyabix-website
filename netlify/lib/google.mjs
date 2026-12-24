@@ -48,6 +48,15 @@ export async function accessTokenFrom(refreshToken) {
   return (await tokenCall({ grant_type: 'refresh_token', refresh_token: refreshToken })).access_token;
 }
 
+/** Gives up our access for good. Access that has already ended counts as done. */
+export async function revoke(refreshToken) {
+  try {
+    await call('https://oauth2.googleapis.com/revoke', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ token: refreshToken }) });
+  } catch (e) {
+    if (e.reason !== 'invalid_token') throw e;
+  }
+}
+
 const get = (url, token) => call(url, { headers: { authorization: `Bearer ${token}` } });
 
 async function pages(url, token, field, max = 5) {

@@ -107,21 +107,21 @@
       $('newWords').hidden = reg.agreed || reg.next === 'agree' && !reg.agreedBefore; $('autoReplies').checked = reg.autoReplies; },
     google: function(){
       var g = reg.google, b = g.business, note = '', st = g.status;
-      var ok = st === 'connected', unavailable = !S.googleReady;
+      var ok = st === 'connected', renew = ok && g.renew, unavailable = !S.googleReady;
       $('gName').textContent = b ? b.title : 'Google Business Profile';
       $('gSub').textContent = b ? [b.area, g.email].filter(Boolean).join(' · ') : g.email || 'Not connected';
-      $('gChip').textContent = ok ? 'Connected' : st === 'expired' ? 'Reconnect' : 'Required'; $('gChip').className = 'chip' + (ok ? ' ok' : st === 'expired' ? ' warn' : '');
+      $('gChip').textContent = renew ? 'Renew' : ok ? 'Connected' : st === 'expired' ? 'Reconnect' : 'Required'; $('gChip').className = 'chip' + (renew ? ' warn' : ok ? ' ok' : st === 'expired' ? ' warn' : '');
       $('gList').hidden = st !== 'choose';
       choices($('gBiz'), g.businesses.map(function(x){ return { title:x.title, sub:[x.area, x.category].filter(Boolean).join(' · '), id:x.location }; }), function(c){ return api('google-pick', { location:c.id }).then(after('social')); });
       if(unavailable) note = 'Google sign-in isn\'t switched on yet. Please finish the other steps. We\'ll message you on WhatsApp when you can connect.';
       else if(st === 'waiting') note = 'We\'re getting Google access ready for ' + reg.gmail + '. Please finish the other steps. We\'ll message you on WhatsApp when you can connect.';
-      else if(st === 'expired') note = 'Google asks you to allow access again every 7 days during our trial. It takes one minute.';
+      else if(st === 'expired' || renew) note = 'Google asks you to allow access again every 7 days during our trial. It takes one minute.';
       else if(ok && !b.verified) note = 'Google hasn\'t verified this business yet, so posts may not show. We\'ll help you with that on WhatsApp.';
       else if(st === 'ready') note = googleSteps();
-      if(!ok && !unavailable && st !== 'waiting' && IN_APP) note = 'Google sign-in doesn\'t work inside this app. Open the menu at the top and choose "Open in browser", then continue.';
+      if((!ok || renew) && !unavailable && st !== 'waiting' && IN_APP) note = 'Google sign-in doesn\'t work inside this app. Open the menu at the top and choose "Open in browser", then continue.';
       $('gNote').hidden = !note; $('gNote').textContent = note;
       var later = unavailable || st === 'waiting';
-      $('gBtn').hidden = ok || later || st === 'choose'; $('gBtn').lastElementChild.textContent = st === 'expired' ? 'Allow access again' : 'Continue with Google';
+      $('gBtn').hidden = ok && !renew || later || st === 'choose'; $('gBtn').lastElementChild.textContent = st === 'expired' || renew ? 'Allow access again' : 'Continue with Google';
       $('gNext').hidden = !(ok || later); $('gNext').textContent = ok ? 'Continue' : 'Finish the other steps';
       $('gGmail').hidden = st !== 'waiting';
       $('gOther').hidden = later || st === 'ready'; $('gClaim').hidden = ok; $('gTrust').hidden = st === 'choose';

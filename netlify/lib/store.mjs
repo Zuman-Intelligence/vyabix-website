@@ -57,6 +57,7 @@ export function db(context) {
 
     // Access tokens are encrypted and kept apart from the registration record.
     putToken: (id, kind, value) => s.set(`token/${kind}/${id}`, encrypt(value)),
+    dropToken: (id, kind) => s.delete(`token/${kind}/${id}`),
     async getToken(id, kind) {
       const t = await s.get(`token/${kind}/${id}`);
       return t ? decrypt(t) : null;

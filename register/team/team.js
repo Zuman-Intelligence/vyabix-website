@@ -16,7 +16,7 @@
       var b = this; b.disabled = true; msg('');
       api('check', { id:r.id }).then(function(d){ return load().then(function(){ msg(d.problem ? 'Checked, but Google refused part of it: ' + d.problem : 'Score updated.', !d.problem); }); }).catch(function(e){ msg(e.message); b.disabled = false; }); } });
     return el('div', { className:'card reg' }, [
-      el('div', {}, [el('b', { textContent:r.businessName }), small(r.ownerName + ' · +91 ' + r.phone), small(r.area), small('Registered ' + day(r.createdAt)), r.stopped ? el('span', { className:'tag warn', textContent:r.stopped === 'reply' ? 'Replied STOP: don\'t message' : 'Asked us to stop: don\'t message' }) : null, r.yesAt ? small('Said yes on WhatsApp ' + day(r.yesAt)) : r.needsYes ? el('span', { className:'tag warn', textContent:'Has not tapped Yes yet' }) : null, r.quietAt ? el('span', { className:'tag warn', textContent:'Quiet since ' + day(r.quietSince) + ': please call. Stopped at: ' + r.quietAt }) : null, same ? el('span', { className:'tag warn', textContent:'Same number registered twice' }) : null]),
+      el('div', {}, [el('b', { textContent:r.businessName }), small(r.ownerName + ' · +91 ' + r.phone), small(r.area), small('Registered ' + day(r.createdAt)), r.closedAt ? el('span', { className:'tag warn', textContent:'Closed: tapped Stop on ' + day(r.closedAt) + (r.googleKept ? '. Remove Google access by ' + day(+new Date(r.closedAt) + 7 * 864e5) : '') }) : r.stopped ? el('span', { className:'tag warn', textContent:r.stopped === 'reply' ? 'Replied STOP: don\'t message' : 'Asked us to stop: don\'t message' }) : null, r.yesAt ? small('Said yes on WhatsApp ' + day(r.yesAt)) : r.needsYes ? el('span', { className:'tag warn', textContent:'Has not tapped Yes yet' }) : null, r.quietAt ? el('span', { className:'tag warn', textContent:'Quiet since ' + day(r.quietSince) + ': please call. Stopped at: ' + r.quietAt }) : null, same ? el('span', { className:'tag warn', textContent:'Same number registered twice' }) : null]),
       el('div', {}, [el('span', { className:'tag ' + g[1], textContent:g[0] }), small(r.googleBusiness), small(r.googleEmail || r.gmail),
         r.googleVerified === false ? small('Google has not verified this business') : null,
         r.googleExpires && r.google === 'connected' ? small('Access ends ' + day(r.googleExpires)) : null,
@@ -27,10 +27,25 @@
         el('a', { className:'b', target:'_blank', rel:'noopener', href:'https://wa.me/91' + r.phone, textContent:'Open WhatsApp chat' }),
         el('button', { type:'button', textContent:'Copy personal link', onclick:function(){ navigator.clipboard.writeText(link).then(function(){ msg('Link for ' + r.businessName + ' copied. Send it only to them: it opens their registration for 30 days.', true); }, function(){ msg('Could not copy. Link: ' + link); }); } }),
         el('button', { type:'button', textContent:r.stopped ? 'They want messages again' : 'Stop messages', onclick:function(){ press(this, function(){ return api('stop', { id:r.id, stopped:!r.stopped }); }); } }),
-        check, r.hasLogo ? el('a', { className:'b', target:'_blank', href:'/api/register-team/logo?id=' + r.id, textContent:'Logo' }) : null])]); }
+        check, r.googleKept && (r.closedAt || r.stopped) ? remove(r) : null, r.hasLogo ? el('a', { className:'b', target:'_blank', href:'/api/register-team/logo?id=' + r.id, textContent:'Logo' }) : null])]); }
 
   // First name, business and Gmail, then what the team does next.
   function hello(r){ return 'Hi ' + r.ownerName + ', you\'re ready to join Vyabix. Please open your personal link and sign in with ' + r.gmail + ' to continue: ' + r.link; }
+  function again(r){ return 'Hi ' + r.ownerName + ', Google asks you to allow access again every 7 days during our trial. Please open your personal link and sign in with ' + (r.googleEmail || r.gmail) + '. It takes one minute: ' + r.link; }
+  function renewRow(r){
+    return el('div', { className:'wr' }, [
+      el('div', {}, [el('b', { textContent:r.businessName }), small(r.ownerName + ' · +91 ' + r.phone + ' · ' + (r.googleEmail || r.gmail))]),
+      el('div', { className:'act' }, [
+        el('span', { className:'tag warn', textContent:r.google === 'expired' ? 'Access has ended' : 'Access ends ' + new Date(r.googleExpires).toLocaleString('en-IN', { day:'numeric', month:'short', hour:'numeric', minute:'2-digit' }) }),
+        el('a', { className:'b p', target:'_blank', rel:'noopener', href:'https://wa.me/91' + r.phone + '?text=' + encodeURIComponent(again(r)), textContent:'Send renewal link' })])]); }
+  function renewals(){
+    var list = data.registrations.filter(function(r){ return r.renew; });
+    $('renew').hidden = !list.length; $('renewH').textContent = 'Google sign-in to renew: ' + list.length;
+    $('rl').replaceChildren.apply($('rl'), list.map(renewRow)); }
+  // The first press only asks, because the owner would have to sign in again.
+  function remove(r){ return el('button', { type:'button', textContent:'Remove Google access', onclick:function(){
+    if(!this.dataset.sure){ this.dataset.sure = 1; this.textContent = 'Press again to remove it for good'; return; }
+    press(this, function(){ return api('google-remove', { id:r.id }).then(function(){ setTimeout(function(){ msg('Google access for ' + r.businessName + ' is removed.', true); }); }); }); } }); }
   function press(b, work){ b.disabled = true; msg(''); return work().then(load).catch(function(e){ msg(e.message); b.disabled = false; }); }
   function waitRow(r){
     var added = r.google !== 'waiting';
@@ -51,7 +66,7 @@
     $('hl').replaceChildren.apply($('hl'), list.map(waitRow)); }
 
   function render(){
-    holds();
+    holds(); renewals();
     var rs = data.registrations, done = rs.filter(function(r){ return r.google === 'connected'; }).length;
     $('count').textContent = rs.length + ' registered, ' + done + ' with Google connected';
     $('testers').hidden = !data.testing; $('tl').value = data.testers.join('\n');

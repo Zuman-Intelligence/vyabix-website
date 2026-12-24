@@ -30,6 +30,7 @@ input,textarea{font:inherit;width:100%;padding:10px 12px;border:1px solid #cbc3d
 <div id="app" hidden style="display:grid;gap:20px">
   <div class="bar"><p id="count"></p><div><button id="reload" type="button">Refresh list</button> <button id="csv" type="button">Download CSV</button></div></div>
   <div id="hold" class="card" hidden><h2 id="holdH"></h2><p>1. Copy the Gmail. 2. Add it in Google, under Test users. 3. Press "I've added it". This list updates by itself.</p><div><a class="b" target="_blank" rel="noopener" href="https://console.cloud.google.com/auth/audience?project=kural-513715">Open Google's list</a></div><div id="hl"></div></div>
+  <div id="renew" class="card" hidden><h2 id="renewH"></h2><p>Google ends access 7 days after each sign-in while our app is in testing. The Gmail IDs stay on Google's list, so don't add them again. Only the owner can sign in, so send them their link.</p><div id="rl"></div></div>
   <div id="codes" class="card" hidden><h2>Login codes</h2><p>WhatsApp codes aren't switched on yet, so codes for this test site show here by themselves, a few seconds after someone asks. Each works for 10 minutes.</p><div id="cl" aria-live="polite"></div></div>
   <form id="testers" class="card"><h2>Gmail IDs added in Google</h2><p>"I've added it" puts a Gmail here for you. To correct the list by hand, write one per line, 100 at most.</p><textarea id="tl" rows="5" aria-label="Gmail IDs"></textarea><div><button class="p">Save list</button></div></form>
   <div id="list" style="display:grid;gap:12px"></div>
