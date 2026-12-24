@@ -7,13 +7,13 @@ const CONNECT_DAYS = 7;
 // Shown before Google sign-in and saved word for word with each acceptance.
 // Change `version` whenever the wording changes: owners then have to accept it again.
 export const CONSENTS = {
-  version: '2026-12-24',
+  version: '2026-12-24b',
   agreement: {
     lead: 'By tapping "I agree", I allow Vyabix to:',
     points: [
       'read my Google business listing, reviews and performance figures, to work out my score and prepare my posts',
       'publish posts and changes on my listing, only after I approve them',
-      'send me ideas, approvals and reports on WhatsApp',
+      'send me ideas, approvals, reminders and reports on WhatsApp. I can reply STOP at any time',
       'use the photos and videos I send, for my posts',
       'process this data with its technology provider, Botminds, in the United States',
     ],
