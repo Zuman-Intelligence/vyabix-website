@@ -3,11 +3,11 @@ import { runCheck } from '../lib/check.mjs';
 import { googleTesting } from '../lib/google.mjs';
 import { InputError, STEPS, agreed, autoReplies, email, googleStatus } from '../lib/registration.mjs';
 import { delivery, waitingCodes } from '../lib/login.mjs';
+import { linkToken, tellOwner } from '../lib/invites.mjs';
 import { cookie, readCookie, safeEqual, sign, verify } from '../lib/security.mjs';
 import { db } from '../lib/store.mjs';
 
 const SESSION = 'vyabix_team';
-const LINK_DAYS = 30;
 
 export const config = {
   path: '/api/register-team/:action',
@@ -33,7 +33,7 @@ function row(r, testers, origin) {
     firstScore: first?.score ?? null, firstDay: first?.day || '', score: last?.score ?? null, scoreDay: last?.day || '',
     agreed: agreed(r), autoReplies: autoReplies(r),
     problems: last?.problems || [], stats: last?.stats || null,
-    link: `${origin}/api/register/open?t=${sign('link', { id: r.id }, LINK_DAYS * 86400)}`,
+    link: `${origin}/api/register/open?t=${linkToken(r.id)}`, readyAt: r.readyAt || '', told: r.told || '',
   };
 }
 
@@ -58,6 +58,24 @@ const actions = {
     if (list.length > 100) throw new InputError('Google allows 100 test users at most.');
     await store.setTesters(list);
     return json({ testers: list });
+  },
+  // The Gmail is in Google's list now, so the owner can come back and sign in.
+  async 'POST ready'({ store, body, context }) {
+    const reg = await store.get(String(body.id));
+    if (!reg) return json({ error: 'Not found' }, 404);
+    const testers = await store.testers();
+    if (!testers.includes(reg.gmail)) {
+      if (testers.length >= 100) throw new InputError('Google allows 100 test users at most.');
+      await store.setTesters([...testers, reg.gmail]);
+    }
+    const sent = await tellOwner(reg, context);
+    await store.update(reg.id, (r) => { r.readyAt = new Date().toISOString(); r.told = sent ? 'whatsapp' : ''; });
+    return json({ sent });
+  },
+  // Someone sent the message by hand from their own WhatsApp.
+  async 'POST told'({ store, body }) {
+    const saved = await store.update(String(body.id), (r) => { r.told = 'by hand'; });
+    return saved ? json({ ok: true }) : json({ error: 'Not found' }, 404);
   },
   async 'POST check'({ store, body }) {
     const reg = await store.get(String(body.id));

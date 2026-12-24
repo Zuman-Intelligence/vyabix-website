@@ -22,6 +22,10 @@ export const CONSENTS = {
   // Kept as its own record: without it, every reply needs the owner's approval.
   autoReplies: 'Vyabix may post replies to my 3, 4 and 5 star Google reviews automatically, without asking me each time. I can switch this off at any time.',
 };
+// Accepted by joining, because the first WhatsApp message goes out before "I agree".
+export const JOINING = 'By joining, I allow Vyabix to message me on WhatsApp about my registration.';
+export const joined = () => ({ key: 'joining', accepted: true, text: JOINING, version: '2026-12-24', language: 'en', channel: 'register page', at: new Date().toISOString() });
+
 const agreementText = () => [CONSENTS.agreement.lead, ...CONSENTS.agreement.points.map((p) => `- ${p}`), CONSENTS.agreement.end].join('\n');
 
 const lastConsent = (r, key) => (r.consents || []).findLast((c) => c.key === key);
@@ -71,7 +75,7 @@ export const basics = (d) => ({
   ownerName: text(d.ownerName, 80, 'your name'),
   phone: phone(d.phone),
   businessName: text(d.businessName, 120, 'your business name'),
-  area: text(d.area, 120, 'your area and city'),
+  area: text(d.area, 120),
   gmail: email(d.gmail),
 });
 
@@ -124,6 +128,8 @@ export function googleStatus(r, testers) {
 export const connectExpiry = () => (googleTesting() ? new Date(Date.now() + CONNECT_DAYS * 864e5).toISOString() : null);
 
 export function nextStep(r, status) {
+  // The team has to add the Gmail in Google before anything else can work.
+  if (status === 'waiting') return 'hold';
   const open = STEPS.find((s) => !(r.done || []).includes(s));
   if (open) return (r.done || []).includes('agree') && !agreed(r) ? 'agree' : open;
   return status === 'connected' ? 'done' : 'google';
@@ -169,6 +175,6 @@ export function ownerView(r, testers) {
     google: { status, email: r.google?.email || '', business: r.google?.location ? r.google : null, businesses: status === 'choose' ? r.google.businesses : [] },
     meta: { page: r.meta?.page || null, pages: r.meta?.page ? [] : r.meta?.pages || [] },
     score: last?.stats ? { score: last.score, good: last.good, gaps: last.gaps, stats: last.stats, report: last.report || null, at: last.at } : null,
-    next: nextStep(r, status), agreed: agreed(r), agreedBefore: Boolean(r.consents?.length), autoReplies: autoReplies(r),
+    next: nextStep(r, status), agreed: agreed(r), agreedBefore: (r.done || []).includes('agree'), autoReplies: autoReplies(r),
   };
 }

@@ -84,7 +84,19 @@
   function after(id){ return function(){ show(id); }; }
 
   var enter = {
-    basics: function(){ all('#basicsForm input').forEach(function(i){ i.value = reg && reg[i.name] || ''; }); },
+    code: function(){
+      $('cLead').textContent = 'To keep your details safe, we\'ll send a code to your WhatsApp number ending in ' + S.link.ending + '.';
+      var off = S.link.delivery === 'off';
+      $('cGo').hidden = off; $('cHelp').hidden = !off; $('cOff').textContent = off ? 'We can\'t send codes right now.' : 'Didn\'t get it?';
+      if(off) $('cLead').textContent = 'We need to confirm it\'s you before showing your details.';
+      $('cField').hidden = true; $('cc').value = ''; $('cGo').textContent = 'Send my code'; $('cAgain').hidden = true; },
+    basics: function(){
+      var back = reg && reg.next === 'agree' && !reg.agreedBefore;
+      $('bHead').replaceChildren(back ? 'Welcome back, ' + reg.ownerName + '!' : 'Welcome to ', back ? '' : el('em', { textContent:'Vyabix' }));
+      $('bLead').textContent = back ? 'You can sign in with Google now. Please check your details, then continue.' : 'You\'re one of our first businesses, so it\'s free. ' + (S.waitingList ? 'Join the waiting list first. It takes a minute.' : 'This takes about 5 minutes.');
+      $('bGo').textContent = back ? 'Continue' : reg ? 'Save' : S.waitingList ? 'Join the waiting list' : 'Continue'; $('bJoin').textContent = reg ? '' : S.joining;
+      all('#basicsForm input').forEach(function(i){ i.value = reg && reg[i.name] || ''; }); },
+    hold: function(){ $('hPhone').textContent = pretty(reg.phone); $('hGmail').textContent = reg.gmail; },
     agree: function(){ $('newWords').hidden = reg.agreed || reg.next === 'agree' && !reg.agreedBefore; $('autoReplies').checked = reg.autoReplies; },
     google: function(){
       var g = reg.google, b = g.business, note = '', st = g.status;
@@ -172,12 +184,14 @@
   onSubmit('waitForm', function(){ return api('waitlist', { name:$('wn').value, phone:$('wp').value, business:$('wb').value }).then(after('waitdone')); });
   onSubmit('basicsForm', function(){
     var d = {}; all('#basicsForm input').forEach(function(i){ d[i.name] = i.value; });
-    return (reg ? api('save', { step:'basics', data:d }) : api('start', Object.assign({ invite:invite }, d))).then(function(){ show(reg.next); }); });
+    return (reg ? api('save', { step:'basics', data:d }) : api('start', Object.assign({ invite:invite }, d))).then(function(){ show(home()); }); });
   onSubmit('agreeForm', function(){ return api('save', { step:'agree', data:{ agree:true, version:S.consents.version, autoReplies:$('autoReplies').checked } }).then(function(){ show(home()); }); });
   function googleLater(){ return api('save', { step:'google', data:{} }).then(after('social')); }
   $('gNext').addEventListener('click', function(){ run(this, googleLater); });
   $('gLater').addEventListener('click', function(){ run(this, googleLater); });
-  $('gGmail').addEventListener('click', after('basics'));
+  $('gGmail').addEventListener('click', after('basics')); $('hEdit').addEventListener('click', after('basics'));
+  // Someone who left the page open sees the next step as soon as they come back to it.
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden && cur === 'hold') api('state').then(function(){ if(cur === 'hold' && reg && reg.next !== 'hold') show(arrive()); }).catch(function(){}); });
   onSubmit('socialForm', function(){ return api('save', { step:'social', data:{ instagram:$('si').value, facebook:$('sf').value } }).then(after('details')); });
   onSubmit('detailsForm', function(){
     var items = all('.itemrow').map(function(r){ var i = all('input', r); return { name:i[0].value, price:i[1].value }; });
@@ -228,9 +242,16 @@
     $('cons').replaceChildren(el('b', { textContent:a.lead }), el('ul', {}, a.points.map(function(p){ return el('li', { textContent:p }); })), end);
     $('autoText').textContent = S.consents.autoReplies; }
   // Where an owner's own registration opens. New wording comes first.
-  function home(){ return !reg.agreed && reg.next !== 'basics' ? 'agree' : reg.next === 'baseline' ? 'study' : reg.next; }
+  function home(){ return reg.next === 'hold' ? 'hold' : !reg.agreed ? 'agree' : reg.next === 'baseline' ? 'study' : reg.next; }
   // A finished registration is put aside, so the next business gets an empty page.
   function fresh(){ mine = reg; reg = null; $('mineName').textContent = mine.businessName; $('logoPh').replaceChildren(); $('logoLab').textContent = 'Add logo'; }
+  // Someone back from the waiting list first sees what they gave us.
+  function arrive(){ return reg.next === 'agree' && !reg.agreedBefore ? 'basics' : home(); }
+  function askCode(){ return api('link-code', {}).then(function(){
+    $('cField').hidden = false; $('cAgain').hidden = false; $('cHelp').hidden = false; $('cGo').textContent = 'Continue'; $('cc').focus();
+    $('cLead').textContent = S.link.delivery === 'team' ? 'Test site: your code is on the team page.' : 'We sent a code to your WhatsApp number ending in ' + S.link.ending + '.'; }); }
+  onSubmit('codeForm', function(){ return $('cField').hidden ? askCode() : api('link-verify', { code:$('cc').value.replace(/\s/g, '') }).then(function(){ show(arrive()); }); });
+  $('cAgain').addEventListener('click', function(){ run(this, askCode); });
   $('mineOpen').addEventListener('click', function(){ reg = mine; mine = null; show(home()); });
   $('doneNew').addEventListener('click', function(){ fresh(); show(S.invited ? 'basics' : 'waitlist'); });
   function start(){
@@ -239,7 +260,7 @@
       S = d; reg = d.registration; consents();
       var at = params.get('at'), problem = PROBLEMS[params.get('problem')];
       if(!at && reg && reg.next === 'done' && reg.google.status === 'connected') fresh();
-      var to = !reg ? (S.invited ? 'basics' : 'waitlist') : (at === 'google' || at === 'social') && reg.agreed ? at : home();
+      var to = at === 'code' && S.link ? 'code' : at === 'mine' && reg ? arrive() : !reg ? (S.invited ? 'basics' : 'waitlist') : (at === 'google' || at === 'social') && reg.agreed && reg.next !== 'hold' ? at : home();
       // Back from Google with everything in place: go straight on.
       if(at === 'google' && !problem && reg && reg.google.status === 'connected') to = home();
       show(to, false); history.replaceState({ id:to }, '', '/register/' + (!reg && invite ? '?invite=' + encodeURIComponent(invite) : ''));

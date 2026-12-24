@@ -105,7 +105,7 @@ const signedIn = {
   'GET connect'({ url, reg }) {
     const site = url.hostname === CUSTOMER_HOST ? MAIN_SITE : url.origin;
     const at = reg.completedAt ? `&at=${url.searchParams.get('app') === 'google' ? 'google' : 'social'}` : '';
-    const location = `${site}/api/register/open?t=${sign('link', { id: reg.id }, 120)}${at}`;
+    const location = `${site}/api/register/open?t=${sign('connect', { id: reg.id }, 120)}${at}`;
     return new Response(null, { status: 302, headers: { location, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } });
   },
 };

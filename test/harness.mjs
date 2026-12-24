@@ -31,7 +31,7 @@ export const world = {};
 export function resetWorld() {
   Object.assign(world, {
     email: 'shop@gmail.com', scope: 'openid https://www.googleapis.com/auth/business.manage', refreshFails: false, reviewsFail: false, v4Off: false,
-    locations: [bakery, { ...bakery, name: 'locations/12', title: 'Test Bakery Express', metadata: {} }], calls: [], sent: [], posts: null, reachFails: false,
+    locations: [bakery, { ...bakery, name: 'locations/12', title: 'Test Bakery Express', metadata: {} }], calls: [], sent: [], posts: null, reachFails: false, whatsappFails: false,
   });
 }
 resetWorld();
@@ -73,7 +73,10 @@ function reply(url, body) {
   if (p.endsWith('/localPosts')) return [200, world.posts ? { localPosts: world.posts } : {}];
   if (p.endsWith('/oauth/access_token')) return [200, { access_token: 'meta-secret' }];
   if (p.endsWith('/me/accounts')) return [200, { data: [{ id: '7', name: 'Test Page', access_token: 'page-secret', instagram_business_account: { id: '8', username: 'testbakery', followers_count: 820 } }] }];
-  if (p.endsWith('/messages')) { world.sent.push({ to: JSON.parse(body).to, code: JSON.parse(body).template.components[0].parameters[0].text }); return [200, {}]; }
+  if (p.endsWith('/messages')) {
+    if (world.whatsappFails) return [400, { error: { code: 1, message: 'refused' } }];
+    const { to, template } = JSON.parse(body), texts = template.components.map((c) => c.parameters.map((x) => x.text));
+    world.sent.push({ to, code: texts[0][0], name: template.name, values: texts[0], button: texts[1]?.[0] }); return [200, {}]; }
   if (p.endsWith('/8/insights')) return world.reachFails ? [400, { error: { message: 'no' } }] : [200, { data: [{ name: 'reach', values: [{ value: 40, end_time: ago(1) }] }] }];
   if (p.endsWith('/8/media')) return [200, { data: [{ id: 'm1', caption: 'New cake', timestamp: ago(2), like_count: 12, comments_count: 3, permalink: 'https://www.instagram.com/p/x/' }] }];
   if (p.endsWith('/8')) return [200, { username: 'testbakery', followers_count: 830 }];
