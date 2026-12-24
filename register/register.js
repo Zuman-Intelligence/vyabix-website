@@ -3,6 +3,8 @@
   var WA_NUMBER = '919597639777';
   var params = new URLSearchParams(location.search);
   if(params.get('team') === '1'){ location.replace('/register/demo/' + location.search); return; }
+  // Some approved WhatsApp templates have a button to /register?t=<personal link>, and Meta fixes that address.
+  if(params.get('t')){ location.replace('/api/register/open?t=' + encodeURIComponent(params.get('t'))); return; }
 
   var $ = function(id){ return document.getElementById(id); };
   var all = function(q, root){ return [].slice.call((root || document).querySelectorAll(q)); };
