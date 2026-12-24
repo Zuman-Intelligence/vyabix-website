@@ -83,6 +83,7 @@ const gets = {
       const businesses = await listBusinesses(got.accessToken);
       await store.putToken(reg.id, 'google', { refreshToken: got.refreshToken });
       await store.update(reg.id, (r) => {
+        r.activeAt = new Date().toISOString();
         // Signing in again after the 7 days keeps the business that was picked before.
         const before = businesses.find((b) => b.location === r.google?.location);
         const pick = before || (businesses.length === 1 ? businesses[0] : null);
@@ -110,7 +111,7 @@ const gets = {
       if (!pages.length) return back('nopage');
       await store.putToken(reg.id, 'meta', { pages: pages.map((p) => ({ id: p.id, token: p.token })) });
       const shown = pages.map(({ token, ...p }) => p);
-      await store.update(reg.id, (r) => { r.meta = { connectedAt: new Date().toISOString(), pages: shown, page: shown.length === 1 ? shown[0] : null }; });
+      await store.update(reg.id, (r) => { r.activeAt = new Date().toISOString(); r.meta = { connectedAt: new Date().toISOString(), pages: shown, page: shown.length === 1 ? shown[0] : null }; });
       return back('');
     } catch (e) {
       console.error('meta-callback', e.message);
@@ -157,7 +158,8 @@ const posts = {
     if (!/^\d{6}$/.test(body.code || '') || !(await checkCode(store, reg.phone, body.code))) {
       throw new InputError('That code isn\'t right, or it has expired. Please check it or ask for a new one.');
     }
-    return json({ registration: ownerView(reg, await store.testers()) }, 200, { 'set-cookie': session(reg.id) });
+    const saved = await store.update(reg.id, (r) => { r.activeAt = new Date().toISOString(); });
+    return json({ registration: ownerView(saved, await store.testers()) }, 200, { 'set-cookie': session(reg.id) });
   },
 
   async waitlist({ body, store }) {
@@ -211,7 +213,7 @@ const posts = {
 };
 
 async function changed(store, reg, change) {
-  const saved = await store.update(reg.id, change);
+  const saved = await store.update(reg.id, (r) => { change(r); r.activeAt = new Date().toISOString(); });
   return json({ registration: ownerView(saved, await store.testers()) });
 }
 
