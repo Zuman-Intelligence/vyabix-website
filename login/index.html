@@ -49,6 +49,15 @@
     <p class="fine">New to Vyabix? <a href="/register/" id="toRegister">Register your business</a></p>
   </section>
 
+  <section class="view narrow" data-view="number">
+    <button class="back" type="button" data-go="login"><svg><use href="#chev"/></svg>Back</button>
+    <div class="head"><h1>Get a code on WhatsApp</h1><p class="lead">Enter the WhatsApp number you registered with. No password needed.</p></div>
+    <form id="numberForm" class="form" novalidate>
+      <div class="field"><label for="codePhone">WhatsApp number</label><div class="inp"><span class="pre">+91</span><input id="codePhone" inputmode="numeric" autocomplete="tel-national" placeholder="98765 43210"></div></div>
+      <button class="btn btn-p">Send my code</button>
+    </form>
+  </section>
+
   <section class="view narrow" data-view="code">
     <button class="back" type="button" data-go="login"><svg><use href="#chev"/></svg>Back</button>
     <div class="head"><h1>Enter your code</h1><p class="lead" id="codeLead"></p></div>

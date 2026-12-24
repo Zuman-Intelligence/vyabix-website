@@ -51,7 +51,16 @@ async function sendCode() {
     ? `Test site: codes don't go to WhatsApp yet. If ${number} is registered here, its code is on the team page, /register/team/.`
     : `If ${number} is registered with Vyabix, a code is on its way to that WhatsApp. It works for 10 minutes.`;
 }
-all('[data-code]').forEach((b) => b.addEventListener('click', () => run(b, () => { phone = $('phone').value; return sendCode(); })));
+// Without a full number there is nothing to send to, so ask for the number alone, away from the password box.
+all('[data-code]').forEach((b) => b.addEventListener('click', () => {
+  phone = $('phone').value;
+  if (phone.replace(/\D/g, '').length >= 10) { run(b, sendCode); return; }
+  show('number'); $('codePhone').value = phone; $('codePhone').focus();
+}));
+onSubmit('numberForm', async () => {
+  phone = $('codePhone').value; $('phone').value = phone;
+  try { await sendCode(); } catch (e) { $('codePhone').focus(); throw e; }
+});
 $('again').addEventListener('click', (e) => run(e.target, sendCode));
 onSubmit('codeForm', async () => {
   const { hasPassword } = await api('verify', { phone, code: $('code').value.replace(/\D/g, '') });
