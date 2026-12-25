@@ -28,7 +28,7 @@
         el('a', { className:'b', target:'_blank', rel:'noopener', href:'https://wa.me/91' + r.phone, textContent:'Open WhatsApp chat' }),
         el('button', { type:'button', textContent:'Copy personal link', onclick:function(){ navigator.clipboard.writeText(link).then(function(){ msg('Link for ' + r.businessName + ' copied. Send it only to them: it opens their registration for 30 days.', true); }, function(){ msg('Could not copy. Link: ' + link); }); } }),
         el('button', { type:'button', textContent:r.stopped ? 'They want messages again' : 'Stop messages', onclick:function(){ press(this, function(){ return api('stop', { id:r.id, stopped:!r.stopped }); }); } }),
-        check, r.googleKept && (r.closedAt || r.stopped) ? remove(r) : null, r.hasLogo ? el('a', { className:'b', target:'_blank', href:'/api/register-team/logo?id=' + r.id, textContent:'Logo' }) : null])]); }
+        check, r.googleKept && (r.closedAt || r.stopped) ? remove(r) : null, data.testSite ? over(r) : null, r.hasLogo ? el('a', { className:'b', target:'_blank', href:'/api/register-team/logo?id=' + r.id, textContent:'Logo' }) : null])]); }
 
   // First name, business and Gmail, then what the team does next.
   function hello(r){ return 'Hi ' + r.ownerName + ', you\'re ready to join Vyabix. Please open your personal link and sign in with ' + r.gmail + ' to continue: ' + r.link + '\n\nSince we are still testing, you may see a Google warning. Tap Continue to proceed.'; }
@@ -47,6 +47,10 @@
   function remove(r){ return el('button', { type:'button', textContent:'Remove Google access', onclick:function(){
     if(!this.dataset.sure){ this.dataset.sure = 1; this.textContent = 'Press again to remove it for good'; return; }
     press(this, function(){ return api('google-remove', { id:r.id }).then(function(){ setTimeout(function(){ msg('Google access for ' + r.businessName + ' is removed.', true); }); }); }); } }); }
+  // Test sites only.
+  function over(r){ return el('button', { type:'button', textContent:'Start this test over', onclick:function(){
+    if(!this.dataset.sure){ this.dataset.sure = 1; this.textContent = 'Press again to clear +91 ' + r.phone; return; }
+    press(this, function(){ return api('start-over', { id:r.id }).then(function(){ setTimeout(function(){ msg('+91 ' + r.phone + ' can join again from the beginning.', true); }); }); }); } }); }
   function ours(){
     var m = data.manager, n = data.registrations.filter(function(r){ return r.managed; }).length;
     $('ours').hidden = !data.googleReady; $('ours').classList.toggle('late', Boolean(m && m.renew));

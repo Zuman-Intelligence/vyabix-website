@@ -46,11 +46,11 @@ function row(r, testers, origin, stops, yes) {
 }
 
 const actions = {
-  async 'GET list'({ store, url }) {
+  async 'GET list'({ store, url, context }) {
     const [us, regs, testers, waitlist, stops, yes] = await Promise.all([ourAccount(store), store.registrations(), store.testers(), store.waitlist(), allStopped(store), allYes(store)]);
     regs.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     waitlist.sort((a, b) => b.at.localeCompare(a.at));
-    return json({ testing: googleTesting(), googleReady: googleReady(), manager: us && { email: us.email, expiresAt: us.expiresAt, ended: us.ended, renew: us.renew }, testers, waitlist, registrations: regs.map((r) => row(r, testers, url.origin, stops, yes)) });
+    return json({ testSite: context?.deploy?.context !== 'production', testing: googleTesting(), googleReady: googleReady(), manager: us && { email: us.email, expiresAt: us.expiresAt, ended: us.ended, renew: us.renew }, testers, waitlist, registrations: regs.map((r) => row(r, testers, url.origin, stops, yes)) });
   },
   // Signs in Vyabix's own Google account, which becomes manager of the listings.
   async 'GET google'({ store, url }) {
@@ -113,6 +113,15 @@ const actions = {
     try {
       return json({ sent: await messageOwner(store, phone, 'vyabix_thank_you', []) });
     } catch (e) { return json({ sent: false, problem: e.message }); }
+  },
+  // Test sites only: the same number and Gmail can then join again from the beginning. Google's own list is not touched.
+  async 'POST start-over'({ store, body, context }) {
+    if (context?.deploy?.context === 'production') return json({ error: 'Not available here' }, 404);
+    const reg = await store.get(String(body.id));
+    if (!reg) return json({ error: 'Not found' }, 404);
+    const moved = await store.setAside(reg);
+    await store.setTesters((await store.testers()).filter((t) => t !== reg.gmail));
+    return json({ ok: true, moved: moved.map((key) => key.split('/')[0]) });
   },
   // Someone sent the message by hand from their own WhatsApp.
   async 'POST told'({ store, body }) {
