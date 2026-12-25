@@ -157,9 +157,6 @@ function drawSettings() {
   // Turning this on is a consent, so its exact wording is shown beside the button.
   if (r) toggle('replies', r.on, r.on ? 'Vyabix may reply to your 3, 4 and 5 star Google reviews without asking you. Replies to 1 and 2 star reviews always wait for your approval.'
     : `Every reply waits for your approval. If you turn this on, you agree: "${r.text}"`, 'Turn off automatic replies', 'I agree, turn on automatic replies');
-  const who = `+91 ${set.phone.slice(0, 5)} ${set.phone.slice(5)}${set.several ? ', for all your businesses' : ''}`;
-  toggle('messages', set.messages, set.messages ? `We send ideas, approvals, reminders and reports to ${who}. If you turn this off, only login codes are sent, and posts that need your approval will wait.`
-    : `Nothing is sent to ${who}, except login codes. Posts that need your approval are waiting. If you turn this on, you agree to get ideas, approvals, reminders and reports on WhatsApp.`, 'Stop WhatsApp messages', 'I agree, send me messages');
   const p = set.posts; $('postsSet').hidden = !p;
   if (p) for (const [id, list, now] of [['postLang', p.languages, p.language], ['postTime', p.ideaTimes, p.ideaTime]]) $(id).replaceChildren(...list.map((x) => el('option', { textContent: x, selected: x === now })));
   $('passSet').hidden = !SAMPLE && start.delivery === 'off';
@@ -167,7 +164,6 @@ function drawSettings() {
 /** Saves one change, then shows it. The sample page only shows it. */
 const save = async (action, body, then) => { if (!SAMPLE) await api(`${action}${of()}`, body); then(); drawSettings(); };
 $('repliesSwitch').addEventListener('click', (e) => run(e.currentTarget, () => { const r = set.autoReplies, on = !r.on; return save('auto-replies', { on, version: r.version }, () => { r.on = on; }); }));
-$('messagesSwitch').addEventListener('click', (e) => run(e.currentTarget, () => { const on = !set.messages; return save('messages', { on }, () => { set.messages = on; }); }));
 onSubmit('postsForm', () => { const p = { language: $('postLang').value, ideaTime: $('postTime').value }; return save('posts', p, () => { Object.assign(set.posts, p); $('postsSaved').textContent = 'Saved'; }); });
 $('postsForm').addEventListener('change', () => { $('postsSaved').textContent = ''; });
 $('passChange').addEventListener('click', (e) => { if (!SAMPLE) run(e.currentTarget, () => { phone = set.phone; return sendCode(); }); });

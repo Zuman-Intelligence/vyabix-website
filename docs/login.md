@@ -52,11 +52,10 @@ WhatsApp messages with a button to `https://vyabix.ai/r/<code>` open the login, 
 
 ## Settings
 
-`/login/#settings`, opened with the Settings button after logging in. On phones, Log out is on this page too. Changes apply to the business shown, except WhatsApp messages.
+`/login/#settings`, opened with the Settings button after logging in. On phones, Log out is on this page too. Changes apply to the business shown.
 
 - **Automatic review replies:** shown once the owner has accepted "I agree". Turning it on shows the consent wording beside the button. Every change is saved as a new `autoReplies` consent with its time and `channel: settings page`. Nothing posts replies yet. Whatever does must call `autoReplies(registration)` in `netlify/lib/registration.mjs` right before each reply, so that switching off works at once.
-- **WhatsApp messages:** the same stop list as STOP replies (`netlify/lib/stop.mjs`), so it covers every business on that number. Login codes still go out.
 - **Post language and idea time:** the choices made at registration. Nothing reads them yet, and the page says so.
 - **Password:** sends a WhatsApp code, then uses the usual "Set a new password" page. Hidden while codes can't be sent.
 
-Left out on purpose: the second person who can approve. It gives someone else approval rights, so it needs a fresh code from the owner and that person's own confirmation first.
+Left out on purpose: a switch for WhatsApp messages. Owners stop them by replying STOP, and get them again by replying START, or the team presses "They want messages again" on the team page. Also left out: the second person who can approve. It gives someone else approval rights, so it needs a fresh code from the owner and that person's own confirmation first.

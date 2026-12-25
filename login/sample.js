@@ -36,7 +36,7 @@ export function sample(days) {
 }
 
 export const sampleSettings = () => ({
-  business: { id: 'sample', name: 'Sample Bakery' }, several: false, phone: '9876543210', messages: true,
+  business: { id: 'sample', name: 'Sample Bakery' }, phone: '9876543210',
   autoReplies: { on: false, text: 'Vyabix may post replies to my 3, 4 and 5 star Google reviews automatically, without asking me each time. I can switch this off at any time.' },
   posts: { language: 'Tamil + English', ideaTime: '9:00 AM', languages: ['Tamil + English', 'English', 'Tamil'], ideaTimes: ['7:30 AM', '9:00 AM', '12:00 PM'] },
 });

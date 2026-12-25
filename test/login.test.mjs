@@ -7,8 +7,6 @@ const { default: register } = await import('../netlify/functions/register.mjs');
 const { default: team } = await import('../netlify/functions/register-team.mjs');
 const { default: customer } = await import('../netlify/functions/customer.mjs');
 const { CONSENTS } = await import('../netlify/lib/registration.mjs');
-const { isStopped } = await import('../netlify/lib/stop.mjs');
-const { messageOwner } = await import('../netlify/lib/whatsapp.mjs');
 const { tidy } = await import('../netlify/functions/register-tidy.mjs');
 const { db } = await import('../netlify/lib/store.mjs');
 
@@ -184,7 +182,7 @@ test('owners change their settings, and each review reply choice is kept', async
   const { b, phone } = await registered(), me = await loggedIn(phone);
   const now = async () => (await me.me('settings')).body;
   let s = await now();
-  assert.deepEqual([s.phone, s.messages, s.autoReplies, s.posts], [phone, true, null, null], 'nothing to switch before "I agree"');
+  assert.deepEqual([s.phone, s.autoReplies, s.posts], [phone, null, null], 'nothing to switch before "I agree"');
   assert.equal((await me.me('auto-replies', { on: true, version: CONSENTS.version })).status, 400);
   assert.equal((await me.me('posts', { language: 'Tamil', ideaTime: '9:00 AM' })).status, 400);
 
@@ -204,23 +202,15 @@ test('owners change their settings, and each review reply choice is kept', async
   assert.equal((await me.me('posts', { language: 'Tamil', ideaTime: '9:00 AM' })).status, 200);
   const after = await store.get(r.id);
   assert.deepEqual([after.details, after.team], [{ items: [], language: 'Tamil', website: 'https://a.in/' }, { approver: '9876500000', ideaTime: '9:00 AM' }], 'the rest stays');
-
-  assert.equal((await me.me('messages', { on: false })).status, 200);
-  assert.equal((await now()).messages, false);
-  assert.equal(await messageOwner(store, phone, 'idea', ['x']), false, 'the same list as a STOP reply');
-  await me.me('messages', { on: true });
-  assert.equal(await isStopped(store, phone), false);
 });
 
 test('settings need a login, and never touch another owner\'s business', async () => {
   const a = await registered(), z = await registered(), me = await loggedIn(a.phone), [other] = await store.byPhone(z.phone);
-  for (const [path, body] of [['settings'], ['auto-replies', { on: false }], ['messages', { on: false }], ['posts', { language: 'Tamil', ideaTime: '9:00 AM' }]]) {
+  for (const [path, body] of [['settings'], ['auto-replies', { on: false }], ['posts', { language: 'Tamil', ideaTime: '9:00 AM' }]]) {
     assert.equal((await browser().me(path, body)).status, 401, path);
     if (body) assert.equal((await me.me(`${path}?business=${other.id}`, body)).status, 404, path);
   }
   assert.notEqual((await me.me(`settings?business=${other.id}`)).body.business.id, other.id);
-  assert.equal(await isStopped(store, a.phone), false);
-  assert.equal(await isStopped(store, z.phone), false);
 });
 
 async function connected() {

@@ -3,7 +3,6 @@ import { PERIODS, dashboard } from '../lib/dashboard.mjs';
 import { checkCode, checkPassword, delivery, loginVersion, requestCode, savePassword } from '../lib/login.mjs';
 import { InputError, changePosts, phone, settingsOf, switchAutoReplies } from '../lib/registration.mjs';
 import { cookie, readCookie, sign, verify } from '../lib/security.mjs';
-import { isStopped, setStopped } from '../lib/stop.mjs';
 import { db } from '../lib/store.mjs';
 
 const SESSION = 'vyabix_customer', PATH = '/api/customer';
@@ -107,15 +106,8 @@ const signedIn = {
     return json({ ok: true });
   },
 
-  async 'GET settings'({ store, owner, list, reg }) {
-    return json({ business: { id: reg.id, name: reg.businessName }, several: list.length > 1, phone: owner, messages: !(await isStopped(store, owner)), ...settingsOf(reg) });
-  },
-
-  // One list per phone number, shared with STOP replies, so it covers all of the owner's businesses. Login codes still go out.
-  async 'POST messages'({ store, body, owner }) {
-    if (typeof body.on !== 'boolean') throw new InputError('Please pick on or off.');
-    await setStopped(store, owner, !body.on, 'settings');
-    return json({ ok: true });
+  'GET settings'({ owner, reg }) {
+    return json({ business: { id: reg.id, name: reg.businessName }, phone: owner, ...settingsOf(reg) });
   },
 
   async 'POST posts'({ store, body, reg }) {
