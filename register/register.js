@@ -291,7 +291,8 @@
       var to = at === 'code' && S.link ? 'code' : !reg ? (S.invited ? 'basics' : 'waitlist') : (at === 'google' || at === 'social') && reg.agreed && reg.next !== 'hold' ? at : home();
       // Back from Google with everything in place: go straight on.
       if(at === 'google' && !problem && reg && reg.google.status === 'connected' && !offer()) to = home();
-      show(to, false); history.replaceState({ id:to }, '', '/register/' + (!reg && invite ? '?invite=' + encodeURIComponent(invite) : ''));
+      show(to, false); // The code screen keeps its address: phones often reload the page after a look at WhatsApp for the code.
+      history.replaceState({ id:to }, '', '/register/' + (to === 'code' ? '?at=code' : !reg && invite ? '?invite=' + encodeURIComponent(invite) : ''));
       params = new URLSearchParams();
       if(problem) alertBox(problem);
     }).catch(function(e){ show('offline', false); alertBox(e.message); });

@@ -22,7 +22,8 @@ button,input,select{font:inherit;color:inherit}
 @media (min-width:600px){body{padding:24px 0;background:radial-gradient(60% 60% at 50% 20%,#1c1226,#07050a)}.app{min-height:calc(100dvh - 48px);border-radius:28px;box-shadow:0 40px 120px -40px #000,0 0 0 1px var(--line);overflow:hidden}}
 
 /* top bar */
-.top{position:sticky;top:0;z-index:5;padding:14px 18px 10px;background:linear-gradient(var(--bg) 70%,rgba(15,10,20,0));display:grid;gap:12px}
+.top{position:sticky;top:0;z-index:5;padding:14px 18px 10px;background:var(--bg);display:grid;gap:12px}
+.top::after{content:"";position:absolute;left:0;right:0;top:100%;height:12px;background:linear-gradient(var(--bg),rgba(15,10,20,0));pointer-events:none}
 .top-r{display:flex;align-items:center;gap:12px}
 .back{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:transparent;display:grid;place-items:center;cursor:pointer}
 .back[hidden]{display:grid!important;visibility:hidden}
