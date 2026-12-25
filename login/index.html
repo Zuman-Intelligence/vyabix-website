@@ -26,7 +26,8 @@
 
 <header class="top"><div class="in">
   <a class="brand" id="home" href="/"><svg class="mark"><use href="#mark-inv"/></svg><span class="wm">vyab<span class="si">ı<svg viewBox="0 0 24 24"><use href="#spark"/></svg></span>x</span></a>
-  <a class="help wa" href="#" data-msg="Hi Vyabix, I need help with logging in." target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg>Help</a>
+  <a class="help wa" id="help" aria-label="Help on WhatsApp" href="#" data-msg="Hi Vyabix, I need help with logging in." target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg><span>Help</span></a>
+  <button class="help" id="toSettings" type="button" hidden>Settings</button>
   <button class="help" id="logout" type="button" hidden>Log out</button>
 </div></header>
 
@@ -89,11 +90,6 @@
     </div>
     <div class="finish" id="finish" hidden><div><b>Finish your registration</b><span>A few steps are left before Vyabix can start posting for you.</span></div><a class="btn btn-p" href="#">Continue</a></div>
     <div class="apps" id="apps"></div>
-    <section class="app" id="replies" aria-labelledby="repliesName" hidden>
-      <div class="ah"><div><b id="repliesName">Automatic review replies</b></div><span class="chip" id="repliesNow" role="status"></span></div>
-      <p class="why" id="repliesWhy"></p>
-      <button class="btn btn-s" type="button" id="repliesSwitch"></button>
-    </section>
     <p class="fine left" id="stamp"></p>
   </section>
 
@@ -107,6 +103,38 @@
       <div class="card" id="postsCard" hidden><h2>Posts in this period</h2><ul class="posts" id="posts"></ul></div>
       <details class="card" id="tableCard"><summary id="tableSum"></summary><table><thead><tr><th id="tDay"></th><th id="tNum"></th></tr></thead><tbody id="rows"></tbody></table></details>
     </div>
+  </section>
+
+  <section class="view" data-view="settings">
+    <button class="back" type="button" id="fromSettings"><svg><use href="#chev"/></svg>Dashboard</button>
+    <div class="head"><h1>Settings</h1><p class="lead" id="setFor"></p></div>
+    <div class="settings">
+      <section class="app" id="replies" hidden>
+        <div class="ah"><div><h2>Automatic review replies</h2></div><span class="chip" id="repliesNow" role="status"></span></div>
+        <p class="why" id="repliesWhy"></p>
+        <button class="btn btn-s" type="button" id="repliesSwitch"></button>
+      </section>
+      <section class="app">
+        <div class="ah"><div><h2>WhatsApp messages from Vyabix</h2></div><span class="chip" id="messagesNow" role="status"></span></div>
+        <p class="why" id="messagesWhy"></p>
+        <button class="btn btn-s" type="button" id="messagesSwitch"></button>
+      </section>
+      <section class="app" id="postsSet" hidden>
+        <h2>Your posts</h2>
+        <form id="postsForm" class="form" novalidate>
+          <div class="field"><label for="postLang">Language for your posts</label><select id="postLang"></select></div>
+          <div class="field"><label for="postTime">When should the daily idea arrive?</label><select id="postTime"></select></div>
+          <p class="hint">We'll use these when your daily ideas start.</p>
+          <div><button class="btn btn-p">Save</button> <span class="saved" id="postsSaved" role="status"></span></div>
+        </form>
+      </section>
+      <section class="app" id="passSet">
+        <h2>Password</h2>
+        <p class="why">We'll send a code to your WhatsApp first, to check it's you. A new password logs out your other phones and computers.</p>
+        <button class="btn btn-s" type="button" id="passChange">Change my password</button>
+      </section>
+    </div>
+    <p class="fine left"><a href="/privacy/">Privacy Policy</a> · <a href="/terms/">Terms of Service</a> · <a class="wa" href="#" data-msg="Hi Vyabix, I want to cancel or ask about my data." target="_blank" rel="noopener">Cancel, or ask about my data</a></p>
   </section>
 </main>
 <div class="tip" id="tip" hidden></div>

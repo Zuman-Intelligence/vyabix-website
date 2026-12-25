@@ -3,7 +3,7 @@
 import { readDaily, readPosts, readReviewList } from './google.mjs';
 import { metaReady, readFacebook, readInstagram } from './meta.mjs';
 import { listingAccess } from './manager.mjs';
-import { CONSENTS, agreed, autoReplies, googleStatus, outOf } from './registration.mjs';
+import { googleStatus, outOf } from './registration.mjs';
 
 export const PERIODS = [7, 28, 84];
 const DAY = 864e5;
@@ -116,6 +116,5 @@ export async function dashboard(store, reg, days) {
     social(store, reg, days, today),
   ]);
   const scores = (reg.snapshots || []).map((s) => ({ day: s.day, score: s.score, outOf: outOf(s) }));
-  return { days, today, business: { id: reg.id, name: reg.businessName, area: reg.area, owner: reg.ownerName }, finished: Boolean(reg.completedAt), scores,
-    autoReplies: agreed(reg) ? { on: autoReplies(reg), text: CONSENTS.autoReplies, version: CONSENTS.version } : null, apps: [g, ...s] };
+  return { days, today, business: { id: reg.id, name: reg.businessName, area: reg.area, owner: reg.ownerName }, finished: Boolean(reg.completedAt), scores, apps: [g, ...s] };
 }
