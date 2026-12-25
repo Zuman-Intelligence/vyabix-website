@@ -21,14 +21,14 @@ export function sign(purpose, payload, ttlSeconds) {
   return `${body}.${createHmac('sha256', key(purpose)).update(body).digest('base64url')}`;
 }
 
-/** Returns the payload, or null if the signature is wrong or it has expired. */
-export function verify(purpose, token) {
+/** Returns the payload, or null if the signature is wrong or it has expired. `late` lets an expired one through, only to tell what it was for. */
+export function verify(purpose, token, late = false) {
   const [body, mac] = String(token || '').split('.');
   if (!body || !mac) return null;
   if (!safeEqual(mac, createHmac('sha256', key(purpose)).update(body).digest('base64url'))) return null;
   try {
     const payload = JSON.parse(Buffer.from(body, 'base64url').toString());
-    return payload.exp > Date.now() / 1000 ? payload : null;
+    return late || payload.exp > Date.now() / 1000 ? payload : null;
   } catch {
     return null;
   }

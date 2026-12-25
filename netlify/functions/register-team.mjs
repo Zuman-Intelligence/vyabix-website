@@ -1,6 +1,6 @@
 // The team's private list of registrations, at /register/team/.
 import { runCheck } from '../lib/check.mjs';
-import { googleReady, googleTesting, revoke, signInUrl } from '../lib/google.mjs';
+import { SIGN_IN, googleReady, googleTesting, revoke, signInUrl } from '../lib/google.mjs';
 import { InputError, STEPS, agreed, autoReplies, email, forgetGoogle, googleStatus, isManaged, needsRenewal, outOf } from '../lib/registration.mjs';
 import { delivery, waitingCodes } from '../lib/login.mjs';
 import { quiet } from '../lib/quiet.mjs';
@@ -54,9 +54,9 @@ const actions = {
   },
   // Signs in Vyabix's own Google account, which becomes manager of the listings.
   async 'GET google'({ store, url }) {
-    const state = sign('google-team', { n: newId() }, 900), us = await ourAccount(store);
+    const state = sign('google-team', { n: newId() }, SIGN_IN), us = await ourAccount(store);
     const to = signInUrl({ redirectUri: `${url.origin}/api/register/google-callback`, state, email: us?.email, chooseAccount: !us });
-    return new Response(null, { status: 302, headers: { location: to, 'cache-control': 'no-store', 'set-cookie': cookie('vyabix_team_google', state, 900, '/api/register') } });
+    return new Response(null, { status: 302, headers: { location: to, 'cache-control': 'no-store', 'set-cookie': cookie('vyabix_team_google', state, SIGN_IN, '/api/register') } });
   },
   // The page asks again every few seconds, so a new code shows up by itself.
   async 'GET codes'({ store, context }) {

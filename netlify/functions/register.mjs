@@ -1,5 +1,5 @@
 // Everything behind vyabix.ai/register. See docs/register.md.
-import { exchangeCode, googleReady, googleTesting, listBusinesses, signInUrl } from '../lib/google.mjs';
+import { SIGN_IN, exchangeCode, googleReady, googleTesting, listBusinesses, signInUrl } from '../lib/google.mjs';
 import { exchangeMetaCode, metaReady, metaSignInUrl } from '../lib/meta.mjs';
 import { becomeManager, ourAccount, saveOurAccount } from '../lib/manager.mjs';
 import { runCheck } from '../lib/check.mjs';
@@ -70,13 +70,14 @@ const gets = {
     if (!googleReady() || googleStatus(reg, await store.testers()) === 'waiting') return goTo('/register/?at=google');
     return goTo(signInUrl({
       redirectUri: `${url.origin}/api/register/google-callback`,
-      state: sign('google', { id: reg.id, n: newId() }, 900),
+      state: sign('google', { id: reg.id, n: newId() }, SIGN_IN),
       email: reg.gmail, chooseAccount: url.searchParams.has('choose'),
     }));
   },
 
   async 'google-callback'({ url, reg, store, req }) {
-    if (verify('google-team', url.searchParams.get('state'))) return ourSignIn({ url, store, req });
+    // A late one goes back to the team page too, never into the registration this browser has open.
+    if (verify('google-team', url.searchParams.get('state'), true)) return ourSignIn({ url, store, req });
     const back = (problem) => goTo(`/register/?at=google${problem ? `&problem=${problem}` : ''}`);
     if (!reg || verify('google', url.searchParams.get('state'))?.id !== reg.id) return back('session');
     if (url.searchParams.get('error')) return back('denied');
@@ -127,8 +128,8 @@ const gets = {
 // Only the browser that started it from the team page has the cookie.
 async function ourSignIn({ url, store, req }) {
   const back = (result) => goTo(`/register/team/?google=${encodeURIComponent(result)}`);
-  const n = verify('google-team', url.searchParams.get('state')).n;
-  if (verify('google-team', readCookie(req, 'vyabix_team_google'))?.n !== n) return back('session');
+  const n = verify('google-team', url.searchParams.get('state'))?.n;
+  if (!n || verify('google-team', readCookie(req, 'vyabix_team_google'))?.n !== n) return back('session');
   if (url.searchParams.get('error')) return back('denied');
   try {
     const got = await exchangeCode(url.searchParams.get('code'), `${url.origin}/api/register/google-callback`);
