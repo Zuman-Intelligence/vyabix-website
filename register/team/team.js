@@ -31,7 +31,7 @@
         check, r.googleKept && (r.closedAt || r.stopped) ? remove(r) : null, r.hasLogo ? el('a', { className:'b', target:'_blank', href:'/api/register-team/logo?id=' + r.id, textContent:'Logo' }) : null])]); }
 
   // First name, business and Gmail, then what the team does next.
-  function hello(r){ return 'Hi ' + r.ownerName + ', you\'re ready to join Vyabix. Please open your personal link and sign in with ' + r.gmail + ' to continue: ' + r.link; }
+  function hello(r){ return 'Hi ' + r.ownerName + ', you\'re ready to join Vyabix. Please open your personal link and sign in with ' + r.gmail + ' to continue: ' + r.link + '\n\nSince we are still testing, you may see a Google warning. Tap Continue to proceed.'; }
   function again(r){ return 'Hi ' + r.ownerName + ', Google asks you to allow access again every 7 days during our trial. Please open your personal link and sign in with ' + (r.googleEmail || r.gmail) + '. It takes one minute: ' + r.link; }
   function renewRow(r){
     return el('div', { className:'wr' }, [

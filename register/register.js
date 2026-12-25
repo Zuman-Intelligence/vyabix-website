@@ -266,7 +266,7 @@
   // Where an owner's own registration opens. New wording comes first.
   // Google refuses sign-in inside Facebook's and Instagram's own browsers, so those see the Google screen's advice first.
   function straight(){ return reg.next === 'agree' && !reg.agreedBefore && S.googleReady && reg.google.status === 'ready' && !IN_APP; }
-  function googleSteps(){ return 'On Google\'s page, choose ' + reg.gmail + '. If Google says it hasn\'t verified the app, tap Continue. Then tick every box and tap Continue again.'; }
+  function googleSteps(){ return 'On Google\'s page, choose ' + reg.gmail + '. ' + (S.waitingList ? 'Since we are still testing, you may see a Google warning. Tap Continue to proceed.' : 'If Google says it hasn\'t verified the app, tap Continue.') + ' Then tick every box and tap Continue again.'; }
   function offer(){ var g = reg.google; return Boolean(S.manager) && g.status === 'connected' && !g.managed && !g.renew; }
   function home(){ return reg.next === 'hold' ? 'hold' : !reg.agreed ? 'agree' : reg.next === 'baseline' ? 'study' : reg.next; }
   // A finished registration is put aside, so the next business gets an empty page.
