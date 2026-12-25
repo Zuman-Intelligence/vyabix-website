@@ -58,4 +58,4 @@ WhatsApp messages with a button to `https://vyabix.ai/r/<code>` open the login, 
 - **Post language and idea time:** the choices made at registration. Nothing reads them yet, and the page says so.
 - **Password:** sends a WhatsApp code, then uses the usual "Set a new password" page. Hidden while codes can't be sent.
 
-Left out on purpose: a switch for WhatsApp messages. Owners stop them by replying STOP, and get them again by replying START, or the team presses "They want messages again" on the team page. Also left out: the second person who can approve. It gives someone else approval rights, so it needs a fresh code from the owner and that person's own confirmation first.
+Left out on purpose: a switch for WhatsApp messages. Owners stop them by replying STOP, and get them again by replying START, or the team presses "They want messages again" on the team page. Settings tells only people who have stopped about START. Also left out: the second person who can approve. It gives someone else approval rights, so it needs a fresh code from the owner and that person's own confirmation first.

@@ -153,6 +153,7 @@ function toggle(name, on, why, turnOff, turnOn) {
 }
 function drawSettings() {
   $('setFor').textContent = set.business.name;
+  $('stopped').hidden = !set.stopped;
   const r = set.autoReplies; $('replies').hidden = !r;
   // Turning this on is a consent, so its exact wording is shown beside the button.
   if (r) toggle('replies', r.on, r.on ? 'Vyabix may reply to your 3, 4 and 5 star Google reviews without asking you. Replies to 1 and 2 star reviews always wait for your approval.'

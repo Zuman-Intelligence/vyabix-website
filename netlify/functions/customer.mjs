@@ -3,6 +3,7 @@ import { PERIODS, dashboard } from '../lib/dashboard.mjs';
 import { checkCode, checkPassword, delivery, loginVersion, requestCode, savePassword } from '../lib/login.mjs';
 import { InputError, changePosts, phone, settingsOf, switchAutoReplies } from '../lib/registration.mjs';
 import { cookie, readCookie, sign, verify } from '../lib/security.mjs';
+import { isStopped } from '../lib/stop.mjs';
 import { db } from '../lib/store.mjs';
 
 const SESSION = 'vyabix_customer', PATH = '/api/customer';
@@ -106,8 +107,8 @@ const signedIn = {
     return json({ ok: true });
   },
 
-  'GET settings'({ owner, reg }) {
-    return json({ business: { id: reg.id, name: reg.businessName }, phone: owner, ...settingsOf(reg) });
+  async 'GET settings'({ store, owner, reg }) {
+    return json({ business: { id: reg.id, name: reg.businessName }, phone: owner, stopped: await isStopped(store, owner), ...settingsOf(reg) });
   },
 
   async 'POST posts'({ store, body, reg }) {

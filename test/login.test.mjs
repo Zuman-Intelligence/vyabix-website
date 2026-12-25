@@ -7,6 +7,7 @@ const { default: register } = await import('../netlify/functions/register.mjs');
 const { default: team } = await import('../netlify/functions/register-team.mjs');
 const { default: customer } = await import('../netlify/functions/customer.mjs');
 const { CONSENTS } = await import('../netlify/lib/registration.mjs');
+const { setStopped } = await import('../netlify/lib/stop.mjs');
 const { tidy } = await import('../netlify/functions/register-tidy.mjs');
 const { db } = await import('../netlify/lib/store.mjs');
 
@@ -182,7 +183,7 @@ test('owners change their settings, and each review reply choice is kept', async
   const { b, phone } = await registered(), me = await loggedIn(phone);
   const now = async () => (await me.me('settings')).body;
   let s = await now();
-  assert.deepEqual([s.phone, s.autoReplies, s.posts], [phone, null, null], 'nothing to switch before "I agree"');
+  assert.deepEqual([s.phone, s.stopped, s.autoReplies, s.posts], [phone, false, null, null], 'nothing to switch before "I agree"');
   assert.equal((await me.me('auto-replies', { on: true, version: CONSENTS.version })).status, 400);
   assert.equal((await me.me('posts', { language: 'Tamil', ideaTime: '9:00 AM' })).status, 400);
 
@@ -202,6 +203,11 @@ test('owners change their settings, and each review reply choice is kept', async
   assert.equal((await me.me('posts', { language: 'Tamil', ideaTime: '9:00 AM' })).status, 200);
   const after = await store.get(r.id);
   assert.deepEqual([after.details, after.team], [{ items: [], language: 'Tamil', website: 'https://a.in/' }, { approver: '9876500000', ideaTime: '9:00 AM' }], 'the rest stays');
+
+  await setStopped(store, phone, true, 'reply', 1000);
+  assert.equal((await now()).stopped, true);
+  await setStopped(store, phone, false, 'reply', 2000);
+  assert.equal((await now()).stopped, false);
 });
 
 test('settings need a login, and never touch another owner\'s business', async () => {
