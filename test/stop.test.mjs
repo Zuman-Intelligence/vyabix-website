@@ -69,6 +69,16 @@ test('joining starts the chat, and a tap on Yes is kept', async () => {
   delete process.env.WHATSAPP_JOINED_TEMPLATE;
 });
 
+test('without the setting, only the staging site sends the joined message', async () => {
+  const { greet } = await import('../netlify/lib/invites.mjs');
+  const reg = await store.create({ phone: '9876502008', ownerName: 'A', businessName: 'B' });
+  await greet(store, reg, LIVE);
+  await greet(store, reg, { deploy: { context: 'deploy-preview' } });
+  assert.equal(world.sent.length, 0);
+  await greet(store, reg, { deploy: { context: 'branch-deploy' } });
+  assert.deepEqual(world.sent.map((m) => m.name), ['vyabix_waitlist_welcome']);
+});
+
 test('the team can stop messages for someone who told them by phone', async () => {
   const reg = await store.create({ phone: '9876502002', ownerName: 'Priya', businessName: 'Test Bakery', gmail: 'p@gmail.com' });
   const call = async (path, body) => (await team(new Request(`https://vyabix.ai/api/register-team/${path}`, {

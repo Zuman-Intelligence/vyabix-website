@@ -43,7 +43,9 @@ export async function mailTeam(message, context) {
 
 /** Starts the WhatsApp chat as soon as someone joins. Its "Yes" button comes back to whatsapp-status.mjs. */
 export async function greet(store, reg, context) {
-  const template = process.env.WHATSAPP_JOINED_TEMPLATE, before = reg.greeted || [];
+  // The staging site has it on without a setting. The live site waits for the setting.
+  const template = process.env.WHATSAPP_JOINED_TEMPLATE || (context?.deploy?.context === 'branch-deploy' ? 'vyabix_waitlist_welcome' : '');
+  const before = reg.greeted || [];
   // Three numbers at most, so nobody can use one registration to message strangers.
   if (!template || !whatsappReady() || before.includes(reg.phone) || before.length >= 3) return;
   reg.greeted = [...before, reg.phone];
