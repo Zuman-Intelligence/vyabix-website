@@ -219,6 +219,7 @@ h1 em{font-style:normal;color:var(--plum-l)}
 #pwNote.bad{color:#ffb3b3}
 .mine{margin:4px 20px 8px;padding:8px 8px 8px 14px;border-radius:14px;border:1px solid var(--line2);color:var(--muted);font-size:14.5px;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .mine[hidden]{display:none}
+.again{margin:0;color:var(--muted);font-size:14.5px}.again .link{display:inline;padding:6px 2px}
 .mine span{min-width:0;overflow-wrap:anywhere}
 .mine b{color:var(--fg)}
 .mine .link{flex:none}
@@ -277,6 +278,7 @@ a.link{display:block;text-align:center}
   <section class="scr" data-id="waitlist">
     <h1>We're opening Vyabix in <em>small groups</em></h1>
     <p class="lead">Leave your number and we'll message you on WhatsApp when your place is ready.</p>
+    <p class="again" data-find hidden>Already started registering? <button class="link" type="button">Continue here</button></p>
     <form id="waitForm" class="form" novalidate>
       <div class="field"><label for="wn">Your name</label><div class="inp"><input id="wn" autocomplete="name"></div></div>
       <div class="field"><label for="wp">WhatsApp number</label><div class="inp"><span class="pre">+91</span><input id="wp" inputmode="numeric" autocomplete="tel-national" placeholder="98765 43210"></div></div>
@@ -294,6 +296,7 @@ a.link{display:block;text-align:center}
   <section class="scr" data-id="basics" data-stage="0">
     <h1 id="bHead">Welcome to <em>Vyabix</em></h1>
     <p class="lead" id="bLead"></p>
+    <p class="again" data-find hidden>Already joined? <button class="link" type="button">Continue here</button></p>
     <form id="basicsForm" class="form" novalidate>
       <div class="field"><label for="bo">Your name</label><div class="inp"><input id="bo" name="ownerName" autocomplete="name"></div></div>
       <div class="field"><label for="bp">WhatsApp number</label><div class="inp"><span class="pre">+91</span><input id="bp" name="phone" inputmode="numeric" autocomplete="tel-national" placeholder="98765 43210" aria-describedby="bph"></div><span class="hint" id="bph">Your daily ideas and approvals come here.</span></div>
@@ -301,6 +304,17 @@ a.link{display:block;text-align:center}
       <div class="field"><label for="bg">Google account that manages your listing</label><div class="inp"><input id="bg" name="gmail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" placeholder="yourshop@gmail.com" spellcheck="false" aria-describedby="bgh"></div><span class="hint" id="bgh">The email you sign in to Google with to edit your business on Google Maps. An address like info@yourshop.com works only if you use it to sign in to Google. We never ask for its password.</span></div>
       <div class="sp"></div>
       <div class="foot"><button class="btn btn-p" id="bGo">Continue</button><p class="fine"><span id="bJoin"></span> See our <a href="/privacy/" target="_blank">Privacy Policy</a>.</p></div>
+    </form>
+  </section>
+  <section class="scr" data-id="find">
+    <h1>Welcome back to <em>Vyabix</em></h1>
+    <p class="lead" id="fLead"></p>
+    <form id="findForm" class="form" novalidate>
+      <div class="field"><label for="fp">WhatsApp number</label><div class="inp"><span class="pre">+91</span><input id="fp" inputmode="numeric" autocomplete="tel-national" placeholder="98765 43210"></div></div>
+      <div class="field" id="fField" hidden><label for="fc">6-digit code</label><div class="inp"><input id="fc" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></div><span class="hint">It works for 10 minutes.</span></div>
+      <div class="sp"></div>
+      <div class="foot"><button class="btn btn-p" id="fGo">Send my code</button><button class="link" type="button" id="fAgain" hidden>Send a new code</button><button class="link" type="button" id="fJoin">I haven't joined yet</button></div>
+      <p class="hint" id="fHelp" hidden>No code? Check the number above, or <a class="wa" href="#" data-msg="Hi Vyabix, I need help opening my registration." target="_blank" rel="noopener">message us on WhatsApp</a>.</p>
     </form>
   </section>
   <section class="scr" data-id="code">

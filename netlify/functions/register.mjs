@@ -3,7 +3,7 @@ import { SIGN_IN, exchangeCode, googleReady, googleTesting, listBusinesses, sign
 import { exchangeMetaCode, metaReady, metaSignInUrl } from '../lib/meta.mjs';
 import { becomeManager, ourAccount, saveOurAccount } from '../lib/manager.mjs';
 import { runCheck } from '../lib/check.mjs';
-import { CONSENTS, InputError, agreed, basics, connectExpiry, finishStep, googleStatus, joined, managerConsent, ownerView, saves, waiting, JOINING, MANAGER } from '../lib/registration.mjs';
+import { CONSENTS, InputError, agreed, basics, connectExpiry, finishStep, googleStatus, joined, managerConsent, ownerView, phone, saves, waiting, JOINING, MANAGER } from '../lib/registration.mjs';
 import { checkCode, delivery, requestCode } from '../lib/login.mjs';
 import { greet, tellTeam } from '../lib/invites.mjs';
 import { cookie, newId, readCookie, safeEqual, sign, verify } from '../lib/security.mjs';
@@ -40,6 +40,13 @@ async function refuseTaken(store, phone, ownId) {
 }
 class RegisteredError extends Error {}
 
+const WRONG_CODE = 'That code isn\'t right, or it has expired. Please check it or ask for a new one.';
+/** After the right code: this browser holds the registration from now on. */
+async function opened(store, reg) {
+  const saved = await store.update(reg.id, (r) => { r.activeAt = new Date().toISOString(); });
+  return json({ registration: ownerView(saved, await store.testers()) }, 200, { 'set-cookie': session(reg.id) });
+}
+
 const gets = {
   async state({ url, store, reg, req, context }) {
     const link = await linked(req, store), us = await ourAccount(store);
@@ -47,7 +54,7 @@ const gets = {
       invited: invited(url.searchParams.get('invite')) || invited(reg?.invite),
       consents: CONSENTS, joining: JOINING, waitingList: googleTesting(),
       manager: us && !us.ended ? MANAGER.text : '',
-      googleReady: googleReady(), metaReady: metaReady(),
+      googleReady: googleReady(), metaReady: metaReady(), delivery: delivery(context),
       link: link && link.id !== reg?.id ? { ending: link.phone.slice(-4), delivery: delivery(context) } : null,
       registration: reg ? ownerView(reg, await store.testers()) : null,
     });
@@ -175,14 +182,30 @@ const posts = {
     return json({ ok: true });
   },
 
+  // "Already joined? Continue here": the way back without the personal link. The answer is the same for every number.
+  async 'find-code'({ body, store, context }) {
+    const how = delivery(context), to = phone(body.phone);
+    if (how === 'off') throw new InputError('We can\'t send codes right now. Please message us on WhatsApp.');
+    await requestCode(store, to, how, context || {});
+    return json({ ok: true });
+  },
+
+  async 'find-verify'({ body, store }) {
+    const from = phone(body.phone);
+    if (!/^\d{6}$/.test(body.code || '') || !(await checkCode(store, from, body.code))) throw new InputError(WRONG_CODE);
+    const all = (await store.byPhone(from)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const reg = all.find((r) => !r.completedAt) || all[0];
+    if (!reg) throw new InputError(WRONG_CODE);
+    return opened(store, reg);
+  },
+
   async 'link-verify'({ body, store, req }) {
     const reg = await linked(req, store);
     if (!reg) throw new InputError('Please open your personal link again.');
     if (!/^\d{6}$/.test(body.code || '') || !(await checkCode(store, reg.phone, body.code))) {
-      throw new InputError('That code isn\'t right, or it has expired. Please check it or ask for a new one.');
+      throw new InputError(WRONG_CODE);
     }
-    const saved = await store.update(reg.id, (r) => { r.activeAt = new Date().toISOString(); });
-    return json({ registration: ownerView(saved, await store.testers()) }, 200, { 'set-cookie': session(reg.id) });
+    return opened(store, reg);
   },
 
   async waitlist({ body, store }) {
@@ -265,7 +288,7 @@ export default async function handler(req, context) {
     if (req.method === 'GET') return await gets[action]({ url, store, reg, req, context });
 
     if (req.headers.get('origin') !== url.origin) return json({ error: 'Not allowed' }, 403);
-    if (!reg && !['start', 'waitlist', 'link-code', 'link-verify'].includes(action)) return json({ error: 'Please open your registration link again.', code: 'session' }, 401);
+    if (!reg && !['start', 'waitlist', 'link-code', 'link-verify', 'find-code', 'find-verify'].includes(action)) return json({ error: 'Please open your registration link again.', code: 'session' }, 401);
     const body = await req.json().catch(() => ({}));
     return await posts[action]({ body, store, reg, req, url, context });
   } catch (e) {

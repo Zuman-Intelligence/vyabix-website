@@ -17,9 +17,10 @@ export function delivery(context) {
 
 /**
  * Makes and sends a code. A number that isn't registered gets the same answer and the same limits,
- * so nobody can use this page to find out who is a customer.
+ * so nobody can use this page to find out who is a customer. With `behind` (the function's context), the sending
+ * happens after the answer, so neither the time it takes nor a failure at WhatsApp tells the two apart.
  */
-export async function requestCode(store, phone, how) {
+export async function requestCode(store, phone, how, behind) {
   const known = (await store.byPhone(phone)).length > 0;
   const code = String(randomInt(1_000_000)).padStart(6, '0');
   const now = Date.now();
@@ -32,8 +33,10 @@ export async function requestCode(store, phone, how) {
   if (how !== 'whatsapp') return;
   // The owner sees the same answer either way, so the log is where the team can tell the two apart.
   if (!known) return console.log('login code not sent: the number is not registered here');
-  const { id, status } = await sendCode(phone, code);
-  console.log('login code taken by WhatsApp:', status, idEnd(id));
+  const sending = sendCode(phone, code).then(({ id, status }) => console.log('login code taken by WhatsApp:', status, idEnd(id)));
+  if (!behind) return sending;
+  const safely = sending.catch((e) => console.error('login code', e.message));
+  if (behind.waitUntil) behind.waitUntil(safely); else await safely;
 }
 
 export async function checkCode(store, phone, typed) {

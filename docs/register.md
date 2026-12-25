@@ -4,6 +4,7 @@
 |---|---|
 | `/register/?invite=CODE` | Registration for invited friends. Free, no payment step. |
 | `/register/` | Without an invite: a waiting list form. With an unfinished registration in that browser: continues it. With a finished one: an empty page for the next business, and a link back to the finished one. A WhatsApp number that is already registered gets a link to `/login/` instead of a second registration. |
+| `/register/?at=find` | "Already joined? Continue here": the WhatsApp number, a code, then their registration where they stopped. For people who lost the personal link or use another browser. It answers the same for every number. |
 | `/register/team/` | Private list of registrations, scores and personal links. Needs `TEAM_KEY`. |
 | `/login/` | Customer login and dashboard: see [login.md](login.md). |
 | `/register/demo/` | The earlier clickable design with sample data (`?team=1` for the notes). |
