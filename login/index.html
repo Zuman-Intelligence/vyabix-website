@@ -105,32 +105,30 @@
     </div>
   </section>
 
-  <section class="view" data-view="settings">
+  <section class="view slim" data-view="settings">
     <button class="back" type="button" id="fromSettings"><svg><use href="#chev"/></svg>Dashboard</button>
     <div class="head"><h1>Settings</h1><p class="lead" id="setFor"></p></div>
     <p class="offer" id="stopped" hidden>You stopped our WhatsApp messages. Reply START in our chat to get them again.</p>
-    <div class="settings">
-      <section class="app" id="replies" hidden>
-        <div class="ah"><div><h2>Automatic review replies</h2></div><span class="chip" id="repliesNow" role="status"></span></div>
-        <p class="why" id="repliesWhy"></p>
-        <button class="btn btn-s" type="button" id="repliesSwitch"></button>
-      </section>
-      <section class="app" id="postsSet" hidden>
-        <h2>Your posts</h2>
-        <form id="postsForm" class="form" novalidate>
-          <div class="field"><label for="postLang">Language for your posts</label><select id="postLang"></select></div>
-          <div class="field"><label for="postTime">When should the daily idea arrive?</label><select id="postTime"></select></div>
-          <p class="hint">We'll use these when your daily ideas start.</p>
-          <div><button class="btn btn-p">Save</button> <span class="saved" id="postsSaved" role="status"></span></div>
-        </form>
-      </section>
-      <section class="app" id="passSet">
-        <h2>Password</h2>
-        <p class="why">We'll send a code to your WhatsApp first, to check it's you. A new password logs out your other phones and computers.</p>
-        <button class="btn btn-s" type="button" id="passChange">Change my password</button>
-      </section>
-    </div>
-    <p class="fine left"><a href="/privacy/">Privacy Policy</a> · <a href="/terms/">Terms of Service</a> · <a class="wa" href="#" data-msg="Hi Vyabix, I want to cancel or ask about my data." target="_blank" rel="noopener">Cancel, or ask about my data</a></p>
+    <div class="group" id="setPosts"><h2>Posts and reviews</h2><div class="rows">
+      <a class="row" href="#settings/replies" id="rowReplies"><span>Automatic review replies</span><span class="val" id="valReplies"></span></a>
+      <a class="row" href="#settings/language" id="rowLanguage"><span>Post language</span><span class="val" id="valLanguage"></span></a>
+      <a class="row" href="#settings/time" id="rowTime"><span>Daily idea time</span><span class="val" id="valTime"></span></a>
+    </div></div>
+    <div class="group" id="setLogin"><h2>Login</h2><div class="rows">
+      <a class="row" href="#settings/password"><span>Password</span><span class="val">Change</span></a>
+    </div></div>
+    <div class="group"><h2>Help and policies</h2><div class="rows">
+      <a class="row wa" href="#" data-msg="Hi Vyabix, I want to cancel or ask about my data." target="_blank" rel="noopener"><span>Cancel, or ask about my data</span></a>
+      <a class="row" href="/privacy/"><span>Privacy Policy</span></a>
+      <a class="row" href="/terms/"><span>Terms of Service</span></a>
+    </div></div>
+  </section>
+
+  <section class="view slim" data-view="setting">
+    <button class="back" type="button" id="toList"><svg><use href="#chev"/></svg>Settings</button>
+    <div class="head"><h1 id="oneName"></h1><p class="lead" id="oneWhy"></p></div>
+    <div class="rows" id="oneChoices" role="radiogroup" aria-labelledby="oneName"></div>
+    <button class="btn" type="button" id="oneBtn"></button>
   </section>
 </main>
 <div class="tip" id="tip" hidden></div>

@@ -27,9 +27,9 @@ const onSubmit = (id, work) => $(id).addEventListener('submit', (e) => { e.preve
 function show(view) {
   alertBox(''); $('tip').hidden = true;
   all('.view').forEach((v) => v.classList.toggle('on', v.dataset.view === view));
-  const inside = view === 'dash' || view === 'metric' || view === 'settings';
-  $('logout').hidden = !inside || SAMPLE; $('toSettings').hidden = !inside || view === 'settings';
-  document.title = `${view === 'settings' ? 'Settings' : inside ? 'Dashboard' : 'Log in'} | Vyabix`;
+  const inside = view === 'dash' || view === 'metric' || view.startsWith('setting');
+  $('logout').hidden = !inside || SAMPLE; $('toSettings').hidden = !inside || view.startsWith('setting');
+  document.title = `${view.startsWith('setting') ? 'Settings' : inside ? 'Dashboard' : 'Log in'} | Vyabix`;
   const first = document.querySelector('.view.on input:not([hidden])'); if (first && matchMedia('(pointer:fine)').matches) first.focus();
 }
 
@@ -138,37 +138,71 @@ function dash() {
   $('apps').replaceChildren(...data.apps.map(card));
 }
 
-/* ---------- settings ---------- */
-let set = null, saved = 0;
+/* ---------- settings: a list of rows, each opening its own page at #settings/<name> ---------- */
+let set = null, opening = 0;
 const of = () => `?business=${encodeURIComponent(data.business.id)}`;
 async function settings() {
-  $('postsSaved').textContent = '';
-  const mine = ++saved, got = SAMPLE ? set || sampleSettings() : await api(`settings${of()}`);
-  if (mine !== saved || location.hash !== '#settings') return;
-  set = got; drawSettings(); show('settings');
+  const mine = ++opening;
+  if (set?.business.id !== data.business.id) {
+    const got = SAMPLE ? sampleSettings() : await api(`settings${of()}`);
+    if (mine !== opening || !location.hash.startsWith('#settings')) return;
+    set = got;
+  }
+  const one = SETTING[location.hash.split('/')[1]];
+  if (one?.shown()) { drawOne(one); show('setting'); } else { drawList(); show('settings'); }
 }
-function toggle(name, on, why, turnOff, turnOn) {
-  $(`${name}Now`).textContent = on ? 'On' : 'Off'; $(`${name}Now`).classList.toggle('ok', on);
-  $(`${name}Why`).textContent = why; $(`${name}Switch`).textContent = on ? turnOff : turnOn;
+/** Saves one change. The sample page only shows it. */
+const save = (action, body) => (SAMPLE ? null : api(`${action}${of()}`, body));
+const toList = () => { location.hash = 'settings'; };
+/** Language and time are saved together, so the other one is sent as it is. */
+const posts = (key, list) => ({
+  why: () => 'We\'ll use this when your daily ideas start.', shown: () => set.posts,
+  choices: () => set.posts[list], now: () => set.posts[key],
+  async pick(v) { const { language, ideaTime } = set.posts, next = { language, ideaTime, [key]: v }; await save('posts', next); Object.assign(set.posts, next); },
+});
+const SETTING = {
+  replies: {
+    name: 'Automatic review replies', shown: () => set.autoReplies,
+    // Turning this on is a consent, so its exact wording is shown above the button.
+    why: () => (set.autoReplies.on ? 'On. Vyabix may reply to your 3, 4 and 5 star Google reviews without asking you. Replies to 1 and 2 star reviews always wait for your approval.'
+      : `Off. Every reply waits for your approval. If you turn this on, you agree: "${set.autoReplies.text}"`),
+    button: () => (set.autoReplies.on ? ['Turn off automatic replies', 'btn-s'] : ['I agree, turn on', 'btn-p']),
+    async press() { const r = set.autoReplies, on = !r.on; await save('auto-replies', { on, version: r.version }); r.on = on; toList(); },
+  },
+  language: { name: 'Post language', ...posts('language', 'languages') },
+  time: { name: 'Daily idea time', ...posts('ideaTime', 'ideaTimes') },
+  password: {
+    name: 'Password', shown: () => SAMPLE || start.delivery !== 'off',
+    why: () => 'We\'ll send a code to your WhatsApp first, to check it\'s you. A new password logs out your other phones and computers.',
+    button: () => ['Send me a code', 'btn-p'],
+    async press() {
+      if (SAMPLE) return;
+      phone = set.phone; await sendCode();
+      history.replaceState(null, '', '#settings'); // Back, and a saved password, lead to the list
+    },
+  },
+};
+function drawList() {
+  $('setFor').textContent = set.business.name; $('stopped').hidden = !set.stopped;
+  const { autoReplies: r, posts: p } = set;
+  $('rowReplies').hidden = !r; $('valReplies').textContent = r?.on ? 'On' : 'Off';
+  $('rowLanguage').hidden = $('rowTime').hidden = !p; $('valLanguage').textContent = p?.language || ''; $('valTime').textContent = p?.ideaTime || '';
+  $('setPosts').hidden = !r && !p; $('setLogin').hidden = !SETTING.password.shown();
 }
-function drawSettings() {
-  $('setFor').textContent = set.business.name;
-  $('stopped').hidden = !set.stopped;
-  const r = set.autoReplies; $('replies').hidden = !r;
-  // Turning this on is a consent, so its exact wording is shown beside the button.
-  if (r) toggle('replies', r.on, r.on ? 'Vyabix may reply to your 3, 4 and 5 star Google reviews without asking you. Replies to 1 and 2 star reviews always wait for your approval.'
-    : `Every reply waits for your approval. If you turn this on, you agree: "${r.text}"`, 'Turn off automatic replies', 'I agree, turn on automatic replies');
-  const p = set.posts; $('postsSet').hidden = !p;
-  if (p) for (const [id, list, now] of [['postLang', p.languages, p.language], ['postTime', p.ideaTimes, p.ideaTime]]) $(id).replaceChildren(...list.map((x) => el('option', { textContent: x, selected: x === now })));
-  $('passSet').hidden = !SAMPLE && start.delivery === 'off';
+function drawOne(one) {
+  $('oneName').textContent = one.name; $('oneWhy').textContent = one.why();
+  $('oneChoices').hidden = !one.choices; $('oneBtn').hidden = !one.button;
+  if (one.choices) {
+    $('oneChoices').replaceChildren(...one.choices().map((v) => {
+      const box = el('input', { type: 'radio', name: 'choice', checked: v === one.now() }), row = el('label', { className: 'row' }, [el('span', { textContent: v }), box]);
+      box.addEventListener('change', () => run(row, async () => { try { await one.pick(v); } catch (e) { drawOne(one); throw e; } toList(); }));
+      return row;
+    }));
+  }
+  if (one.button) { const [text, tone] = one.button(); $('oneBtn').textContent = text; $('oneBtn').className = `btn ${tone}`; $('oneBtn').onclick = (e) => run(e.currentTarget, one.press); }
 }
-/** Saves one change, then shows it. The sample page only shows it. */
-const save = async (action, body, then) => { if (!SAMPLE) await api(`${action}${of()}`, body); then(); drawSettings(); };
-$('repliesSwitch').addEventListener('click', (e) => run(e.currentTarget, () => { const r = set.autoReplies, on = !r.on; return save('auto-replies', { on, version: r.version }, () => { r.on = on; }); }));
-onSubmit('postsForm', () => { const p = { language: $('postLang').value, ideaTime: $('postTime').value }; return save('posts', p, () => { Object.assign(set.posts, p); $('postsSaved').textContent = 'Saved'; }); });
-$('postsForm').addEventListener('change', () => { $('postsSaved').textContent = ''; });
-$('passChange').addEventListener('click', (e) => { if (!SAMPLE) run(e.currentTarget, () => { phone = set.phone; return sendCode(); }); });
-$('toSettings').addEventListener('click', () => { location.hash = 'settings'; });
+$('toSettings').addEventListener('click', toList);
+$('toList').addEventListener('click', toList);
 $('fromSettings').addEventListener('click', () => { location.hash = ''; });
 
 /* ---------- one number in detail ---------- */
@@ -220,7 +254,7 @@ function metric(app, m) {
 
 function route() {
   if (!data) return undefined;
-  if (location.hash === '#settings') return settings();
+  if (location.hash.startsWith('#settings')) return settings();
   const [a, k] = location.hash.slice(1).split('/'), app = data.apps.find((x) => x.key === a), m = app?.metrics.find((x) => x.key === k);
   if (m) metric(app, m); else dash();
   return undefined;
