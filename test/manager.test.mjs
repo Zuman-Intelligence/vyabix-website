@@ -81,6 +81,32 @@ test('a manager cannot add a manager, and the owner is told why', async () => {
   assert.equal((await store.get(reg.id)).managed, undefined);
 });
 
+test('a slow invitation is waited for, and a second tap finds the first one', async () => {
+  await signInOurs();
+  world.inviteSlow = 1;
+  assert.equal((await make(await owner())).status, 200, 'Google showed it on the second look');
+
+  Object.assign(world, { manager: '', inviteSlow: 99, inviteAgain: 400 });
+  const reg = await owner(), first = await make(reg), second = await make(reg);
+  assert.deepEqual([first.status, second.status], [400, 400]);
+  assert.match((await second.json()).error, /still working/, 'being invited already is not an error');
+  world.inviteSlow = 0;
+  assert.equal((await make(reg)).status, 200);
+  assert.equal((await store.get(reg.id)).managerAsked, undefined);
+});
+
+test('accepting Google\'s email by hand is picked up by the next check, but only for someone who asked', async () => {
+  await signInOurs();
+  world.inviteSlow = 99;
+  const reg = await owner(), quiet = await owner();
+  await make(reg);
+  world.manager = 'yes';
+  for (const r of [reg, quiet]) await runCheck(store, await store.get(r.id));
+  const saved = await store.get(reg.id);
+  assert.deepEqual([saved.managed.location, saved.consents.at(-1).key], ['locations/11', 'manager']);
+  assert.equal((await store.get(quiet.id)).managed, undefined);
+});
+
 test('the team is warned two days before our sign-in ends', async () => {
   await signInOurs();
   const mails = [], send = async (m) => mails.push(m);
