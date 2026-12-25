@@ -20,6 +20,9 @@ async function call(url, options) {
   return body;
 }
 
+/** Seconds someone may take on Google's pages. The "app isn't verified" warning makes people stop and ask. */
+export const SIGN_IN = 3600;
+
 export function signInUrl({ redirectUri, state, email, chooseAccount }) {
   const u = new URL('https://accounts.google.com/o/oauth2/v2/auth');
   u.search = new URLSearchParams({

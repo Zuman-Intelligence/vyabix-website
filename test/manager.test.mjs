@@ -90,3 +90,10 @@ test('the team is warned two days before our sign-in ends', async () => {
   assert.match(mails[0].subject, /renew/i);
   assert.match(mails[1].subject, /URGENT/);
 });
+
+test('a team sign-in that took too long goes back to the team page, not into the registration open in that browser', async () => {
+  const reg = await owner(), late = sign('google-team', { n: 'x' }, -5);
+  const res = await register(new Request(`${O}/api/register/google-callback?code=c&state=${encodeURIComponent(late)}`, { headers: { cookie: `vyabix_reg=${sign('session', { id: reg.id }, 60)}; vyabix_team_google=${late}` } }), live);
+  assert.equal(res.headers.get('location'), '/register/team/?google=session');
+  assert.deepEqual((await store.get(reg.id)).google, reg.google);
+});
