@@ -37,7 +37,7 @@ let n = 0;
 const who = () => ({ invite: 'friends', ownerName: 'Priya', phone: `98430 1${String(1000 + n++)}`, businessName: 'Test Bakery', area: 'Coimbatore', gmail: 'Shop@gmail.com' });
 async function signedUp() { const b = browser(); const r = await b.reg('start', who()); assert.equal(r.status, 200); return b; }
 async function teamUser() { const b = browser(); assert.equal((await b.team('login', { key: 'local-team-key' })).status, 200); return b; }
-const agree = (b, extra) => b.reg('save', { step: 'agree', data: { agree: true, version: CONSENTS.version, ...extra } });
+const agree = (b, extra) => b.reg('save', { step: 'agree', data: { agree: true, version: CONSENTS.version, autoReplies: false, ...extra } });
 async function googleBack(b) {
   await agree(b);
   const start = await b.reg('google-start');
@@ -83,7 +83,7 @@ test('a friend registers from invite to first score', async () => {
   assert.equal(joining.key, 'joining');
   assert.match(agreement.text, /Botminds, in the United States/);
   assert.equal(agreement.version, CONSENTS.version); assert.ok(agreement.at);
-  assert.deepEqual([replies.key, replies.accepted, r.autoReplies], ['autoReplies', false, false], 'automatic replies stay off unless ticked');
+  assert.deepEqual([replies.key, replies.accepted, r.autoReplies], ['autoReplies', false, false], 'automatic replies stay off without a yes');
 });
 
 test('no invite, or a wrong one, cannot register but can join the waiting list', async () => {
@@ -208,6 +208,7 @@ test('a browser with a registration can start another one, with its own invite',
 
 test('automatic review replies have their own record, and new wording must be accepted again', async () => {
   const store = db({ deploy: { context: 'production' } }), t = await teamUser(), b = await signedUp();
+  assert.equal((await agree(b, { autoReplies: undefined })).status, 400, 'they have to choose');
   let r = (await agree(b, { autoReplies: true })).body.registration;
   assert.deepEqual([r.agreed, r.autoReplies], [true, true]);
   r = (await agree(b)).body.registration;

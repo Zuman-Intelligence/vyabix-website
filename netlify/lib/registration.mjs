@@ -98,8 +98,9 @@ export const saves = {
   agree(d) {
     // The page sends the version it showed, so nobody accepts wording they did not see.
     if (d.agree !== true || d.version !== CONSENTS.version) throw new InputError('Our wording has changed. Please reload this page and read it again.');
+    if (typeof d.autoReplies !== 'boolean') throw new InputError('Please choose whether we may reply to your 3, 4 and 5 star reviews.');
     const agreement = { key: 'agreement', accepted: true, text: agreementText(), version: CONSENTS.version, language: 'en', channel: 'register page', at: new Date().toISOString() };
-    const consents = [agreement, autoReplyRecord(d.autoReplies === true, 'register page')];
+    const consents = [agreement, autoReplyRecord(d.autoReplies, 'register page')];
     return (r) => { r.consents = [...(r.consents || []), ...consents]; };
   },
   google: () => () => {},
