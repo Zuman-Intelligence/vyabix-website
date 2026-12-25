@@ -6,6 +6,7 @@ import { bars, change, insights } from '../login/insights.js';
 const { default: register } = await import('../netlify/functions/register.mjs');
 const { default: team } = await import('../netlify/functions/register-team.mjs');
 const { default: customer } = await import('../netlify/functions/customer.mjs');
+const { CONSENTS } = await import('../netlify/lib/registration.mjs');
 const { tidy } = await import('../netlify/functions/register-tidy.mjs');
 const { db } = await import('../netlify/lib/store.mjs');
 
@@ -175,6 +176,23 @@ test('owners see only their own business, and connecting opens it on the main si
   const main = browser();
   assert.equal((await main.reg(to.pathname.split('/').pop() + to.search)).to, '/register/?at=google');
   assert.equal((await main.reg('state')).body.registration.phone, a.phone);
+});
+
+test('owners can switch automatic review replies off and on again, and each choice is kept', async () => {
+  const { b, phone } = await registered(), me = await loggedIn(phone);
+  assert.equal((await me.me('dashboard')).body.autoReplies, null, 'nothing to switch before "I agree"');
+  assert.equal((await me.me('auto-replies', { on: true, version: CONSENTS.version })).status, 400);
+  await b.reg('save', { step: 'agree', data: { agree: true, version: CONSENTS.version, autoReplies: true } });
+  assert.deepEqual((await me.me('dashboard')).body.autoReplies, { on: true, text: CONSENTS.autoReplies, version: CONSENTS.version });
+  assert.equal((await browser().me('auto-replies', { on: false })).status, 401);
+  assert.equal((await me.me('auto-replies', {})).status, 400);
+  assert.deepEqual((await me.me('auto-replies', { on: false })).body, { on: false });
+  assert.equal((await me.me('dashboard')).body.autoReplies.on, false);
+  assert.equal((await b.reg('state')).body.registration.autoReplies, false);
+  assert.equal((await me.me('auto-replies', { on: true, version: 'old' })).status, 400, 'on needs the wording in use now');
+  assert.equal((await me.me('auto-replies', { on: true, version: CONSENTS.version })).status, 200);
+  const [r] = await store.byPhone(phone);
+  assert.deepEqual(r.consents.filter((c) => c.key === 'autoReplies').map((c) => [c.accepted, c.channel]), [[true, 'register page'], [false, 'dashboard'], [true, 'dashboard']]);
 });
 
 async function connected() {
