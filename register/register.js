@@ -141,7 +141,7 @@
       $('mName').textContent = p ? p.name : 'Facebook Page and Instagram';
       $('mSub').textContent = p ? (p.instagram ? '@' + p.instagram.username : 'No Instagram Business account linked to this Page') : 'Not connected';
       $('mChip').textContent = p ? 'Connected' : 'Optional'; $('mChip').className = 'chip' + (p ? ' ok' : '');
-      $('mList').hidden = !reg.meta.pages.length; $('mBtn').hidden = !!p;
+      $('mList').hidden = !reg.meta.pages.length; $('mBtn').hidden = !!p; $('mBack').hidden = true;
       choices($('mPages'), reg.meta.pages.map(function(x){ return { title:x.name, sub:x.instagram ? '@' + x.instagram.username : 'No Instagram linked', id:x.id }; }), function(c){ return api('meta-pick', { page:c.id }).then(function(){ enter.social(); }); });
       $('si').value = s.instagram || (p && p.instagram && p.instagram.username) || ''; $('sf').value = s.facebook || (p && p.name) || '';
     },
@@ -214,6 +214,10 @@
   $('gGmail').addEventListener('click', after('basics')); $('hEdit').addEventListener('click', after('basics'));
   // Someone who left the page open sees the next step as soon as they come back to it.
   document.addEventListener('visibilitychange', function(){ if(!document.hidden && cur === 'hold') api('state').then(function(){ if(cur === 'hold' && reg && reg.next !== 'hold') show(home()); }).catch(function(){}); });
+  // After its own login, Facebook sometimes shows its home page instead of coming back. In a new tab, this page stays open.
+  // A second try works, because they are logged in by then. Apps' own browsers have no tabs.
+  if(!IN_APP){ $('mBtn').target = '_blank'; $('mBtn').addEventListener('click', function(){ $('mBack').hidden = false; }); }
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden && cur === 'social' && !$('mBack').hidden) api('state').then(function(){ if(cur === 'social' && reg && (reg.meta.page || reg.meta.pages.length)) enter.social(); }).catch(function(){}); });
   onSubmit('socialForm', function(){ return api('save', { step:'social', data:{ instagram:$('si').value, facebook:$('sf').value } }).then(after('details')); });
   onSubmit('detailsForm', function(){
     var items = all('.itemrow').map(function(r){ var i = all('input', r); return { name:i[0].value, price:i[1].value }; });

@@ -20,7 +20,7 @@ async function call(url, options) {
   return body;
 }
 
-/** Seconds someone may take on Google's pages. The "app isn't verified" warning makes people stop and ask. */
+/** Seconds someone may take on Google's or Facebook's pages. The "app isn't verified" warning makes people stop and ask. */
 export const SIGN_IN = 3600;
 
 export function signInUrl({ redirectUri, state, email, chooseAccount }) {

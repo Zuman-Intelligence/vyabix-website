@@ -103,7 +103,7 @@ const gets = {
 
   async 'meta-start'({ url, reg }) {
     if (!reg || !metaReady()) return goTo('/register/?at=social');
-    return goTo(metaSignInUrl({ redirectUri: `${url.origin}/api/register/meta-callback`, state: sign('meta', { id: reg.id, n: newId() }, 900) }));
+    return goTo(metaSignInUrl({ redirectUri: `${url.origin}/api/register/meta-callback`, state: sign('meta', { id: reg.id, n: newId() }, SIGN_IN) }));
   },
 
   async 'meta-callback'({ url, reg, store }) {
