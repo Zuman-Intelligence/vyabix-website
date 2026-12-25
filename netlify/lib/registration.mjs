@@ -40,6 +40,8 @@ export const agreed = (r) => { const c = lastConsent(r, 'agreement'); return Boo
 /** Whether replies to 3 to 5 star reviews may go out without asking the owner. */
 export const autoReplies = (r) => agreed(r) && Boolean(lastConsent(r, 'autoReplies')?.accepted);
 
+const autoReplyRecord = (accepted, channel) => ({ key: 'autoReplies', accepted, text: CONSENTS.autoReplies, version: CONSENTS.version, language: 'en', channel, at: new Date().toISOString() });
+
 export class InputError extends Error {}
 
 const text = (v, max, label) => {
@@ -93,8 +95,8 @@ export const saves = {
   agree(d) {
     // The page sends the version it showed, so nobody accepts wording they did not see.
     if (d.agree !== true || d.version !== CONSENTS.version) throw new InputError('Our wording has changed. Please reload this page and read it again.');
-    const record = (key, accepted, wording) => ({ key, accepted, text: wording, version: CONSENTS.version, language: 'en', channel: 'register page', at: new Date().toISOString() });
-    const consents = [record('agreement', true, agreementText()), record('autoReplies', d.autoReplies === true, CONSENTS.autoReplies)];
+    const agreement = { key: 'agreement', accepted: true, text: agreementText(), version: CONSENTS.version, language: 'en', channel: 'register page', at: new Date().toISOString() };
+    const consents = [agreement, autoReplyRecord(d.autoReplies === true, 'register page')];
     return (r) => { r.consents = [...(r.consents || []), ...consents]; };
   },
   google: () => () => {},
@@ -114,6 +116,16 @@ export const saves = {
     return (r) => { r.team = team; };
   },
 };
+
+/** The dashboard switch. Off always works. On needs the wording in use now, shown beside the button, and a current "I agree". */
+export function switchAutoReplies(d) {
+  if (typeof d.on !== 'boolean') throw new InputError('Please pick on or off.');
+  const consent = autoReplyRecord(d.on, 'dashboard');
+  return (r) => {
+    if (d.on && (d.version !== CONSENTS.version || !agreed(r))) throw new InputError('Our wording has changed. Please reload this page and read it again.');
+    r.consents = [...(r.consents || []), consent];
+  };
+}
 
 export function finishStep(r, step) {
   r.done = [...new Set([...(r.done || []), step])];

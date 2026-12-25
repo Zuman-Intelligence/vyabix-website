@@ -1,7 +1,7 @@
 // Everything behind vyabix.ai/login: signing in with a password or a WhatsApp code, and the dashboard. See docs/login.md.
 import { PERIODS, dashboard } from '../lib/dashboard.mjs';
 import { checkCode, checkPassword, delivery, loginVersion, requestCode, savePassword } from '../lib/login.mjs';
-import { InputError, phone } from '../lib/registration.mjs';
+import { InputError, phone, switchAutoReplies } from '../lib/registration.mjs';
 import { cookie, readCookie, sign, verify } from '../lib/security.mjs';
 import { db } from '../lib/store.mjs';
 
@@ -99,6 +99,11 @@ const signedIn = {
   async 'GET dashboard'({ store, url, list, reg }) {
     const days = Number(url.searchParams.get('days'));
     return json({ ...await dashboard(store, reg, PERIODS.includes(days) ? days : 28), businesses: list.map((r) => ({ id: r.id, name: r.businessName })) });
+  },
+
+  async 'POST auto-replies'({ store, body, reg }) {
+    await store.update(reg.id, switchAutoReplies(body));
+    return json({ on: body.on });
   },
 
   // Connecting an app happens on the registration page, so this opens the owner's own registration there.

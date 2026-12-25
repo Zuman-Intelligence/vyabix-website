@@ -131,10 +131,25 @@ function dash() {
   const google = data.apps.find((a) => a.upTo);
   $('stamp').textContent = score + (google ? `Google's figures run a few days behind. These go up to ${dayText(google.upTo)}.` : '');
   $('finish').hidden = data.finished;
+  replies();
   $('biz').hidden = data.businesses.length < 2;
   $('biz').replaceChildren(...data.businesses.map((b) => el('option', { value: b.id, textContent: b.name, selected: b.id === data.business.id })));
   $('apps').replaceChildren(...data.apps.map(card));
 }
+
+/** Turning this on is a consent, so its exact wording is shown beside the button. */
+function replies() {
+  const a = data.autoReplies; $('replies').hidden = !a;
+  if (!a) return;
+  $('repliesNow').textContent = a.on ? 'On' : 'Off'; $('repliesNow').classList.toggle('ok', a.on);
+  $('repliesWhy').textContent = a.on ? 'Vyabix may reply to your 3, 4 and 5 star Google reviews without asking you. Replies to 1 and 2 star reviews always wait for your approval.'
+    : `Every reply waits for your approval. If you turn this on, you agree: "${a.text}"`;
+  $('repliesSwitch').textContent = a.on ? 'Turn off automatic replies' : 'I agree, turn on automatic replies';
+}
+$('repliesSwitch').addEventListener('click', (e) => run(e.currentTarget, async () => {
+  const { on } = await api(`auto-replies${business ? `?business=${encodeURIComponent(business)}` : ''}`, { on: !data.autoReplies.on, version: data.autoReplies.version });
+  data.autoReplies.on = on; replies();
+}));
 
 /* ---------- one number in detail ---------- */
 /** A round number for the top of the chart that halves cleanly. */

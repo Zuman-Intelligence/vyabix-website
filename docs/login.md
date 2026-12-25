@@ -49,3 +49,7 @@ Posts are all posts on the page, including ones the owner made. Where an answer 
 To see whether ordinary messages arrive when codes don't, a signed-in team member can POST `{ "id": "<registration id>" }` to `/api/register-team/test-message` on a test site. It sends the approved `vyabix_thank_you` message once to that owner. Send `{ "phone": "<10 digits>" }` instead to reach one of our own phones. The live site refuses it.
 
 WhatsApp messages with a button to `https://vyabix.ai/r/<code>` open the login, then the dashboard. The code is not looked at, so it opens nothing by itself.
+
+## Automatic review replies
+
+Owners who have accepted "I agree" see a switch on the dashboard. Turning it on shows the consent wording beside the button. Every change is saved as a new `autoReplies` consent with its time and `channel: dashboard`. Nothing posts replies yet. Whatever does must call `autoReplies(registration)` in `netlify/lib/registration.mjs` right before each reply, so that switching off works at once.
