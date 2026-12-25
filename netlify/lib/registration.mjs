@@ -177,6 +177,7 @@ export const outOf = (snapshot) => snapshot.outOf || 100;
 export function forgetGoogle(r) {
   delete r.google;
   delete r.managed;
+  delete r.managerAsked;
   r.done = (r.done || []).filter((s) => s !== 'google');
   r.snapshots = r.snapshots?.map(scoreOnly);
 }

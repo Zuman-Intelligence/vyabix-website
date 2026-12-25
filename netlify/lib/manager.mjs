@@ -69,6 +69,24 @@ const matches = (invitation, google) => {
   return t.placeId && google.placeId ? t.placeId === google.placeId : t.locationName === google.title;
 };
 
+const pause = (ms) => new Promise((r) => { setTimeout(r, ms); });
+/** Google needs a moment to show a new invitation or listing, so this looks a few times. */
+async function soon(look) {
+  for (const ms of [0, 1500, 2500]) {
+    await pause(ms);
+    const seen = await look();
+    if (seen) return seen;
+  }
+  return null;
+}
+
+const listingOf = async (ours, { location }) => (await listBusinesses(ours)).find((b) => b.location === location);
+const saveManaged = (store, reg, us, listing, record, admin = '') => store.update(reg.id, (r) => {
+  r.managed = { location: listing.location, account: listing.account, admin: admin || r.managed?.admin || '', email: us.email, at: new Date().toISOString() };
+  r.consents = [...(r.consents || []), record];
+  delete r.managerAsked;
+});
+
 /**
  * Invites our account with the owner's access, accepts with ours, and checks that the listing is there.
  * Safe to run again. Returns true once we are manager, false while Google still has to show the invitation.
@@ -76,33 +94,56 @@ const matches = (invitation, google) => {
 export async function becomeManager(store, reg, record) {
   const us = await ourAccount(store), ours = us && await ourToken(store);
   if (!ours) throw new InputError('This isn\'t ready on our side yet. Please continue, and we\'ll message you.');
-  const { location } = reg.google;
-  const found = async () => (await listBusinesses(ours)).find((b) => b.location === location);
-  let listing = await found(), admin = '';
+  let listing = await listingOf(ours, reg.google), admin = '';
   if (!listing) {
-    const theirs = await ownersToken(store, reg);
-    if (!theirs) {
-      await store.update(reg.id, (r) => { r.google.lost = true; });
-      throw new InputError('Google access has ended. Please allow access again first.');
-    }
-    try {
-      admin = (await addManager(theirs, location, us.email)).name || '';
-    } catch (e) {
-      if (e.status === 403) throw new InputError('Google lets only an owner of the listing add a manager. Please sign in with the owner\'s Google account.');
-      if (e.status !== 409) throw e; // 409: invited before
-    }
-    const waiting = (await listInvitations(ours)).filter((i) => matches(i, reg.google));
+    // From here on they have asked. If a person accepts Google's email later, catchUp() still finds it.
+    await store.update(reg.id, (r) => { r.managerAsked = { location: r.google.location, record }; });
+    let seen = [];
     // Two listings with the same name and no place ID can't be told apart, so a person has to accept.
-    if (waiting.length !== 1) return false;
-    await acceptInvitation(ours, waiting[0].name);
-    listing = await found();
+    const invitation = async () => {
+      seen = await listInvitations(ours);
+      const fits = seen.filter((i) => matches(i, reg.google));
+      return fits.length === 1 ? fits[0] : null;
+    };
+    let waiting = await invitation();
+    if (!waiting) {
+      const theirs = await ownersToken(store, reg);
+      if (!theirs) {
+        await store.update(reg.id, (r) => { r.google.lost = true; });
+        throw new InputError('Google access has ended. Please allow access again first.');
+      }
+      try {
+        admin = (await addManager(theirs, reg.google.location, us.email)).name || '';
+      } catch (e) {
+        if (e.status === 403) throw new InputError('Google lets only an owner of the listing add a manager. Please sign in with the owner\'s Google account.');
+        // A second invitation is refused with 409 or a plain 400, so ask Google whether the first one is there.
+        if (e.status !== 409 && !(e.status === 400 && (await listManagers(theirs, reg.google.location)).some((a) => a.admin === us.email))) throw e;
+      }
+      waiting = await soon(invitation);
+    }
+    if (!waiting) {
+      console.warn('manager: no matching invitation among', seen.length, JSON.stringify(seen.map((i) => ({ role: i.role, place: Boolean(i.targetLocation?.placeId), name: i.targetLocation?.locationName === reg.google.title }))));
+      return false;
+    }
+    await acceptInvitation(ours, waiting.name);
+    listing = await soon(() => listingOf(ours, reg.google));
     if (!listing) return false;
   }
-  await store.update(reg.id, (r) => {
-    r.managed = { location, account: listing.account, admin: admin || r.managed?.admin || '', email: us.email, at: new Date().toISOString() };
-    r.consents = [...(r.consents || []), record];
-  });
+  await saveManaged(store, reg, us, listing, record, admin);
   return true;
+}
+
+/** For someone who asked us to manage the listing while Google was slow: records it once Google shows us the listing. */
+export async function catchUp(store, reg) {
+  if (!reg.managerAsked || isManaged(reg) || reg.managerAsked.location !== reg.google?.location) return reg;
+  try {
+    const us = await ourAccount(store), ours = us && await ourToken(store);
+    const listing = ours && await listingOf(ours, reg.google);
+    return listing ? await saveManaged(store, reg, us, listing, reg.managerAsked.record) : reg;
+  } catch (e) {
+    console.error('manager, catching up', e.status || '', e.message);
+    return reg;
+  }
 }
 
 /** Takes our account off the listing, for people who leave. */

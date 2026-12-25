@@ -33,7 +33,7 @@ export function resetWorld() {
     email: 'shop@gmail.com', scope: 'openid https://www.googleapis.com/auth/business.manage', refreshFails: false, reviewsFail: false, v4Off: false,
     locations: [bakery, { ...bakery, name: 'locations/12', title: 'Test Bakery Express', metadata: {} }], calls: [], sent: [], posts: null, reachFails: false, whatsappFails: false,
     // Vyabix's own account signs in as team@vyabix.test and gets its own tokens.
-    manager: '', managerFails: 0,
+    manager: '', managerFails: 0, inviteSlow: 0, inviteAgain: 409,
   });
 }
 resetWorld();
@@ -50,9 +50,11 @@ function reply(url, body, { method = 'GET', headers } = {}) {
   if (u.host === 'mybusinessaccountmanagement.googleapis.com' && /admins|invitations/.test(p)) {
     if (method === 'DELETE') { world.manager = ''; return [200, {}]; }
     if (p.endsWith(':accept')) { world.manager = 'yes'; return [200, {}]; }
+    if (us && p === '/v1/accounts/1/invitations' && world.manager === 'invited' && world.inviteSlow-- > 0) return [200, {}];
+    if (method === 'GET' && p.endsWith('/admins')) return [200, world.manager ? { admins: [{ name: `${p.slice(4)}/9`, admin: 'team@vyabix.test', pendingInvitation: world.manager === 'invited' }] } : {}];
     if (p.endsWith('/invitations')) return [200, us && world.manager === 'invited' && p.startsWith('/v1/accounts/1/') ? { invitations: [{ name: 'accounts/1/invitations/5', role: 'MANAGER', targetLocation: { locationName: bakery.title } }] } : {}];
     if (world.managerFails) return [world.managerFails, { error: { status: 'PERMISSION_DENIED', message: 'no' } }];
-    if (world.manager) return [409, { error: { status: 'ALREADY_EXISTS', message: 'again' } }];
+    if (world.manager) return [world.inviteAgain, { error: { status: 'ALREADY_EXISTS', message: 'again' } }];
     world.manager = 'invited';
     return [200, { name: `${p.slice(4)}/9`, pendingInvitation: true }];
   }

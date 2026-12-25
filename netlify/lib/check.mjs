@@ -1,11 +1,12 @@
 // Reads the connected Google profile and saves today's score.
 import { readProfile, summary } from './google.mjs';
-import { listingAccess } from './manager.mjs';
+import { catchUp, listingAccess } from './manager.mjs';
 import { addSnapshot } from './registration.mjs';
 import { buildReport } from './report.mjs';
 import { scoreProfile } from './score.mjs';
 
-export async function runCheck(store, reg) {
+export async function runCheck(store, found) {
+  const reg = await catchUp(store, found);
   const { token, account, location, problem } = await listingAccess(store, reg);
   if (!token) return { reg: await store.get(reg.id), problem };
   const profile = await readProfile(token, { account, location });
