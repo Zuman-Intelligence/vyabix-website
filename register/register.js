@@ -78,6 +78,7 @@
     }
     $('mine').hidden = !mine || (id !== 'basics' && id !== 'waitlist');
     $('back').hidden = ['agree','google','social','details','team'].indexOf(id) < 0;
+    all('[data-find]').forEach(function(p){ p.hidden = Boolean(reg) || !S || S.delivery === 'off'; });
     if(enter[id]) enter[id]();
     if(push !== false) history.pushState({ id:id }, '', '/register/');
     window.scrollTo(0,0);
@@ -93,6 +94,8 @@
       $('cGo').hidden = off; $('cHelp').hidden = !off; $('cOff').textContent = off ? 'We can\'t send codes right now.' : 'Didn\'t get it?';
       if(off) $('cLead').textContent = 'We need to confirm it\'s you before showing your details.';
       $('cField').hidden = true; $('cc').value = ''; $('cGo').textContent = 'Send my code'; $('cAgain').hidden = true; },
+    find: function(){
+      var sent = pending(); $('fp').value = sent || ''; $('fc').value = ''; asked(Boolean(sent)); },
     basics: function(){
       $('bLead').textContent = 'You\'re one of our first businesses, so it\'s free. ' + (S.waitingList ? 'Join the waiting list first. It takes a minute.' : 'This takes about 5 minutes.');
       $('bGo').textContent = reg ? 'Save' : S.waitingList ? 'Join the waiting list' : 'Continue'; $('bJoin').textContent = reg ? '' : S.joining;
@@ -280,6 +283,25 @@
     $('cLead').textContent = S.link.delivery === 'team' ? 'Test site: your code is on the team page.' : 'We sent a code to your WhatsApp number ending in ' + S.link.ending + '.'; }); }
   onSubmit('codeForm', function(){ return $('cField').hidden ? askCode() : api('link-verify', { code:$('cc').value.replace(/\s/g, '') }).then(function(){ show(home()); }); });
   $('cAgain').addEventListener('click', function(){ run(this, askCode); });
+  // The way back for someone who joined on another browser, or closed a private window. The page says the same for every number.
+  // The number is kept for 10 minutes in this tab, because phones often reload the page after a look at WhatsApp for the code.
+  function pending(){ try { var p = JSON.parse(sessionStorage.getItem('vyabixFind')); return p && Date.now() - p.at < 6e5 ? p.phone : ''; } catch(e){ return ''; } }
+  function asked(sent){
+    $('fField').hidden = $('fAgain').hidden = $('fHelp').hidden = !sent; $('fGo').textContent = sent ? 'Continue' : 'Send my code';
+    $('fLead').textContent = !sent ? 'Type the WhatsApp number you joined with. We\'ll send it a code, and you carry on where you stopped.'
+      : S.delivery === 'team' ? 'Test site: if this number has joined, its code is on the team page.' : 'If this number has joined, a code is on its way to its WhatsApp.'; }
+  function findCode(){ var n = $('fp').value; return api('find-code', { phone:n }).then(function(){
+    try { sessionStorage.setItem('vyabixFind', JSON.stringify({ phone:n, at:Date.now() })); } catch(e){}
+    asked(true); $('fc').focus(); }); }
+  function findAddress(){ return '/register/?at=find' + (invite ? '&invite=' + encodeURIComponent(invite) : ''); }
+  onSubmit('findForm', function(){ return $('fField').hidden ? findCode() : api('find-verify', { phone:$('fp').value, code:$('fc').value.replace(/\s/g, '') }).then(function(){
+    try { sessionStorage.removeItem('vyabixFind'); } catch(e){}
+    mine = null; show(home()); }); });
+  $('fAgain').addEventListener('click', function(){ run(this, findCode); });
+  // Another number needs its own code.
+  $('fp').addEventListener('input', function(){ if(!$('fField').hidden) asked(false); });
+  $('fJoin').addEventListener('click', function(){ show(S.invited ? 'basics' : 'waitlist'); });
+  all('[data-find] .link').forEach(function(b){ b.addEventListener('click', function(){ show('find'); history.replaceState({ id:'find' }, '', findAddress()); }); });
   $('mineOpen').addEventListener('click', function(){ reg = mine; mine = null; show(home()); });
   $('doneNew').addEventListener('click', function(){ fresh(); show(S.invited ? 'basics' : 'waitlist'); });
   function start(){
@@ -288,11 +310,11 @@
       S = d; reg = d.registration; consents();
       var at = params.get('at'), problem = PROBLEMS[params.get('problem')];
       if(!at && reg && reg.next === 'done' && reg.google.status === 'connected') fresh();
-      var to = at === 'code' && S.link ? 'code' : !reg ? (S.invited ? 'basics' : 'waitlist') : (at === 'google' || at === 'social') && reg.agreed && reg.next !== 'hold' ? at : home();
+      var to = at === 'code' && S.link ? 'code' : at === 'find' && !reg && S.delivery !== 'off' ? 'find' : !reg ? (S.invited ? 'basics' : 'waitlist') : (at === 'google' || at === 'social') && reg.agreed && reg.next !== 'hold' ? at : home();
       // Back from Google with everything in place: go straight on.
       if(at === 'google' && !problem && reg && reg.google.status === 'connected' && !offer()) to = home();
       show(to, false); // The code screen keeps its address: phones often reload the page after a look at WhatsApp for the code.
-      history.replaceState({ id:to }, '', '/register/' + (to === 'code' ? '?at=code' : !reg && invite ? '?invite=' + encodeURIComponent(invite) : ''));
+      history.replaceState({ id:to }, '', to === 'find' ? findAddress() : '/register/' + (to === 'code' ? '?at=code' : !reg && invite ? '?invite=' + encodeURIComponent(invite) : ''));
       params = new URLSearchParams();
       if(problem) alertBox(problem);
     }).catch(function(e){ show('offline', false); alertBox(e.message); });

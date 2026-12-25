@@ -364,3 +364,27 @@ test('report: says so when only the shop\'s name brings people in, without addin
   const busy = buildReport({ info, reviews: null, media: null, posts: null, searches: [...searches, { word: 'interior designer near me', exact: true, people: 400 }] });
   assert.doesNotMatch(busy.headline, /Your name brings/);
 });
+
+test('"Continue here" opens the registration after a code, and answers the same for every number', async () => {
+  Object.assign(process.env, { WHATSAPP_TOKEN: 't', WHATSAPP_PHONE_ID: '1' });
+  try {
+    const owner = who();
+    await browser().reg('start', owner);
+    const other = browser(), stranger = '9000000001', sent = world.sent.length;
+    const known = await other.reg('find-code', { phone: owner.phone }), unknown = await other.reg('find-code', { phone: stranger });
+    assert.deepEqual([known.status, known.body], [unknown.status, unknown.body]);
+    assert.equal(world.sent.length, sent + 1, 'only the registered number gets a code');
+    const code = world.sent.at(-1).code;
+    const wrong = await other.reg('find-verify', { phone: owner.phone, code: code === '000000' ? '111111' : '000000' }), none = await other.reg('find-verify', { phone: stranger, code });
+    assert.deepEqual([wrong.status, wrong.body], [none.status, none.body]);
+    assert.equal((await other.reg('state')).body.registration, null);
+    assert.equal((await other.reg('find-verify', { phone: owner.phone, code })).body.registration.phone, owner.phone.replace(/\D/g, ''));
+    assert.equal((await other.reg('state')).body.registration.phone, owner.phone.replace(/\D/g, ''), 'this browser now carries on');
+    const again = [await other.reg('find-code', { phone: owner.phone }), await other.reg('find-code', { phone: stranger })];
+    assert.deepEqual([again[0].status, again[0].body], [again[1].status, again[1].body]);
+    world.whatsappFails = true;
+    const third = who();
+    await browser().reg('start', third);
+    assert.equal((await other.reg('find-code', { phone: third.phone })).status, 200, 'a failure at WhatsApp does not give the number away');
+  } finally { delete process.env.WHATSAPP_TOKEN; delete process.env.WHATSAPP_PHONE_ID; }
+});
