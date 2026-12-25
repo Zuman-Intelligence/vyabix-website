@@ -36,8 +36,8 @@ function browser(context = LIVE, origin = 'https://vyabix.ai') {
   return { jar, reg: send(register, '/api/register/'), me: send(customer, '/api/customer/'), team: send(team, '/api/register-team/') };
 }
 let n = 0;
-async function registered(context) {
-  const b = browser(context), phone = `987650${String(1000 + n++)}`;
+async function registered(context, phone = `987650${String(1000 + n++)}`) {
+  const b = browser(context);
   assert.equal((await b.reg('start', { invite: 'friends', ownerName: 'Priya', phone, businessName: 'Test Bakery', area: 'Coimbatore', gmail: 'shop@gmail.com' })).status, 200);
   return { b, phone };
 }
@@ -282,4 +282,29 @@ test('the daily tidy removes old codes and old wrong-password counts, never pass
   assert.equal(await store.getLogin('code', phone), null);
   assert.equal(await store.getLogin('password', '9000022222'), null);
   assert.ok((await store.getLogin('password', phone)).hash);
+});
+
+test('on a test site the team can clear a number so it joins again from the beginning', async () => {
+  const { phone, b } = await registered(STAGING), other = await registered(STAGING);
+  assert.equal((await b.team('start-over', { id: 'x' })).status, 401);
+  await b.team('login', { key: 'local-team-key' });
+  const rows = async () => (await b.team('list')).body.registrations;
+  const { id } = (await rows()).find((r) => r.phone === phone);
+  await b.team('stop', { id, stopped: true });
+  const { status, body } = await b.team('start-over', { id });
+  assert.equal(status, 200);
+  for (const kind of ['reg', 'stop']) assert.ok(body.moved.includes(kind), kind);
+  assert.ok(!(await rows()).some((r) => r.phone === phone));
+  assert.ok((await rows()).some((r) => r.phone === other.phone), 'others stay');
+  assert.equal((await b.team('start-over', { id })).status, 404);
+  const again = await registered(STAGING, phone);
+  assert.equal(again.phone, phone);
+  assert.equal((await rows()).find((r) => r.phone === phone).stopped, '');
+
+  const live = await registered(LIVE);
+  await live.b.team('login', { key: 'local-team-key' });
+  const { testSite, registrations } = (await live.b.team('list')).body;
+  assert.equal(testSite, false);
+  assert.equal((await live.b.team('start-over', { id: registrations.find((r) => r.phone === live.phone).id })).status, 404);
+  assert.ok((await live.b.team('list')).body.registrations.some((r) => r.phone === live.phone));
 });

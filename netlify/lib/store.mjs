@@ -55,6 +55,23 @@ export function db(context) {
     logins: (kind) => all(`${kind}/`),
     dropLogin: (kind, phone) => s.delete(`${kind}/${phone}`),
 
+    // Test sites: moves everything about one registration out of the way, so its number can join again.
+    // Copies first, so a failure halfway loses nothing.
+    async setAside(reg) {
+      const keys = [`reg/${reg.id}`, `token/google/${reg.id}`, `token/meta/${reg.id}`, `logo/${reg.id}`];
+      const shared = (await all('reg/')).some((r) => r.phone === reg.phone && r.id !== reg.id);
+      if (!shared) keys.push(...['wait', 'code', 'password', 'stop', 'yes'].map((kind) => `${kind}/${reg.phone}`));
+      const to = `aside/${new Date().toISOString()}`, moved = [];
+      for (const key of keys) {
+        const hit = await s.getWithMetadata(key, { type: 'arrayBuffer' });
+        if (!hit) continue;
+        await s.set(`${to}/${key}`, new Blob([hit.data]), { metadata: hit.metadata });
+        moved.push(key);
+      }
+      for (const key of moved) await s.delete(key);
+      return moved;
+    },
+
     // Access tokens are encrypted and kept apart from the registration record.
     putToken: (id, kind, value) => s.set(`token/${kind}/${id}`, encrypt(value)),
     dropToken: (id, kind) => s.delete(`token/${kind}/${id}`),
