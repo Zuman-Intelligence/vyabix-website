@@ -1,5 +1,5 @@
 import { bars, change, dayText, insights, num, span, weekday } from './insights.js';
-import { sample } from './sample.js';
+import { sample, sampleSettings } from './sample.js';
 
 const WA_NUMBER = '919597639777';
 const SAMPLE = new URLSearchParams(location.search).has('sample');
@@ -27,8 +27,9 @@ const onSubmit = (id, work) => $(id).addEventListener('submit', (e) => { e.preve
 function show(view) {
   alertBox(''); $('tip').hidden = true;
   all('.view').forEach((v) => v.classList.toggle('on', v.dataset.view === view));
-  const inside = view === 'dash' || view === 'metric';
-  $('logout').hidden = !inside || SAMPLE; document.title = `${inside ? 'Dashboard' : 'Log in'} | Vyabix`;
+  const inside = view === 'dash' || view === 'metric' || view === 'settings';
+  $('logout').hidden = !inside || SAMPLE; $('toSettings').hidden = !inside || view === 'settings';
+  document.title = `${view === 'settings' ? 'Settings' : inside ? 'Dashboard' : 'Log in'} | Vyabix`;
   const first = document.querySelector('.view.on input:not([hidden])'); if (first && matchMedia('(pointer:fine)').matches) first.focus();
 }
 
@@ -69,9 +70,10 @@ onSubmit('codeForm', async () => {
 });
 onSubmit('setForm', async () => { await api('password', { password: $('newpass').value }); $('newpass').value = ''; await openDash(); });
 $('skip').addEventListener('click', (e) => run(e.target, openDash));
-all('[data-go]').forEach((b) => b.addEventListener('click', () => show(b.dataset.go)));
+// From "Change my password", Back returns to Settings.
+all('[data-go]').forEach((b) => b.addEventListener('click', () => { if (data) run(b, route); else show(b.dataset.go); }));
 all('[data-eye]').forEach((b) => b.addEventListener('click', () => { const i = $(b.dataset.eye), hide = i.type === 'text'; i.type = hide ? 'password' : 'text'; b.textContent = hide ? 'Show' : 'Hide'; }));
-$('logout').addEventListener('click', (e) => run(e.target, async () => { await api('logout', {}); data = null; business = ''; history.replaceState(null, '', location.pathname); show('login'); }));
+$('logout').addEventListener('click', (e) => run(e.target, async () => { await api('logout', {}); data = null; set = null; business = ''; history.replaceState(null, '', location.pathname); show('login'); }));
 
 /* ---------- dashboard ---------- */
 const LOGO = { google: 'g-color', instagram: 'i-ig', facebook: 'i-fb' };
@@ -96,7 +98,7 @@ async function load() {
   } finally { if (mine === asked) { $('apps').classList.remove('wait'); $('chart').classList.remove('wait'); } }
   return mine === asked;
 }
-async function openDash() { if (await load()) route(); }
+async function openDash() { if (await load()) await route(); }
 
 function tile(app, m) {
   const b = bars(m.series), top = Math.max(1, ...b.map((x) => x.n));
@@ -131,25 +133,46 @@ function dash() {
   const google = data.apps.find((a) => a.upTo);
   $('stamp').textContent = score + (google ? `Google's figures run a few days behind. These go up to ${dayText(google.upTo)}.` : '');
   $('finish').hidden = data.finished;
-  replies();
   $('biz').hidden = data.businesses.length < 2;
   $('biz').replaceChildren(...data.businesses.map((b) => el('option', { value: b.id, textContent: b.name, selected: b.id === data.business.id })));
   $('apps').replaceChildren(...data.apps.map(card));
 }
 
-/** Turning this on is a consent, so its exact wording is shown beside the button. */
-function replies() {
-  const a = data.autoReplies; $('replies').hidden = !a;
-  if (!a) return;
-  $('repliesNow').textContent = a.on ? 'On' : 'Off'; $('repliesNow').classList.toggle('ok', a.on);
-  $('repliesWhy').textContent = a.on ? 'Vyabix may reply to your 3, 4 and 5 star Google reviews without asking you. Replies to 1 and 2 star reviews always wait for your approval.'
-    : `Every reply waits for your approval. If you turn this on, you agree: "${a.text}"`;
-  $('repliesSwitch').textContent = a.on ? 'Turn off automatic replies' : 'I agree, turn on automatic replies';
+/* ---------- settings ---------- */
+let set = null, saved = 0;
+const of = () => `?business=${encodeURIComponent(data.business.id)}`;
+async function settings() {
+  $('postsSaved').textContent = '';
+  const mine = ++saved, got = SAMPLE ? set || sampleSettings() : await api(`settings${of()}`);
+  if (mine !== saved || location.hash !== '#settings') return;
+  set = got; drawSettings(); show('settings');
 }
-$('repliesSwitch').addEventListener('click', (e) => run(e.currentTarget, async () => {
-  const { on } = await api(`auto-replies${business ? `?business=${encodeURIComponent(business)}` : ''}`, { on: !data.autoReplies.on, version: data.autoReplies.version });
-  data.autoReplies.on = on; replies();
-}));
+function toggle(name, on, why, turnOff, turnOn) {
+  $(`${name}Now`).textContent = on ? 'On' : 'Off'; $(`${name}Now`).classList.toggle('ok', on);
+  $(`${name}Why`).textContent = why; $(`${name}Switch`).textContent = on ? turnOff : turnOn;
+}
+function drawSettings() {
+  $('setFor').textContent = set.business.name;
+  const r = set.autoReplies; $('replies').hidden = !r;
+  // Turning this on is a consent, so its exact wording is shown beside the button.
+  if (r) toggle('replies', r.on, r.on ? 'Vyabix may reply to your 3, 4 and 5 star Google reviews without asking you. Replies to 1 and 2 star reviews always wait for your approval.'
+    : `Every reply waits for your approval. If you turn this on, you agree: "${r.text}"`, 'Turn off automatic replies', 'I agree, turn on automatic replies');
+  const who = `+91 ${set.phone.slice(0, 5)} ${set.phone.slice(5)}${set.several ? ', for all your businesses' : ''}`;
+  toggle('messages', set.messages, set.messages ? `We send ideas, approvals, reminders and reports to ${who}. If you turn this off, only login codes are sent, and posts that need your approval will wait.`
+    : `Nothing is sent to ${who}, except login codes. Posts that need your approval are waiting. If you turn this on, you agree to get ideas, approvals, reminders and reports on WhatsApp.`, 'Stop WhatsApp messages', 'I agree, send me messages');
+  const p = set.posts; $('postsSet').hidden = !p;
+  if (p) for (const [id, list, now] of [['postLang', p.languages, p.language], ['postTime', p.ideaTimes, p.ideaTime]]) $(id).replaceChildren(...list.map((x) => el('option', { textContent: x, selected: x === now })));
+  $('passSet').hidden = !SAMPLE && start.delivery === 'off';
+}
+/** Saves one change, then shows it. The sample page only shows it. */
+const save = async (action, body, then) => { if (!SAMPLE) await api(`${action}${of()}`, body); then(); drawSettings(); };
+$('repliesSwitch').addEventListener('click', (e) => run(e.currentTarget, () => { const r = set.autoReplies, on = !r.on; return save('auto-replies', { on, version: r.version }, () => { r.on = on; }); }));
+$('messagesSwitch').addEventListener('click', (e) => run(e.currentTarget, () => { const on = !set.messages; return save('messages', { on }, () => { set.messages = on; }); }));
+onSubmit('postsForm', () => { const p = { language: $('postLang').value, ideaTime: $('postTime').value }; return save('posts', p, () => { Object.assign(set.posts, p); $('postsSaved').textContent = 'Saved'; }); });
+$('postsForm').addEventListener('change', () => { $('postsSaved').textContent = ''; });
+$('passChange').addEventListener('click', (e) => { if (!SAMPLE) run(e.currentTarget, () => { phone = set.phone; return sendCode(); }); });
+$('toSettings').addEventListener('click', () => { location.hash = 'settings'; });
+$('fromSettings').addEventListener('click', () => { location.hash = ''; });
 
 /* ---------- one number in detail ---------- */
 /** A round number for the top of the chart that halves cleanly. */
@@ -199,11 +222,13 @@ function metric(app, m) {
 }
 
 function route() {
-  if (!data) return;
+  if (!data) return undefined;
+  if (location.hash === '#settings') return settings();
   const [a, k] = location.hash.slice(1).split('/'), app = data.apps.find((x) => x.key === a), m = app?.metrics.find((x) => x.key === k);
   if (m) metric(app, m); else dash();
+  return undefined;
 }
-window.addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); });
+window.addEventListener('hashchange', () => { run($('toSettings'), async () => { await route(); window.scrollTo(0, 0); }); });
 window.addEventListener('scroll', () => { $('tip').hidden = true; }, { passive: true });
 $('toDash').addEventListener('click', () => { location.hash = ''; });
 all('.seg button').forEach((b) => b.addEventListener('click', () => run(b, async () => { const old = days; days = +b.dataset.days; press(); try { if (await load()) route(); } catch (e) { days = old; press(); throw e; } })));

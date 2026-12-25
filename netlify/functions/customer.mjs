@@ -1,8 +1,9 @@
 // Everything behind vyabix.ai/login: signing in with a password or a WhatsApp code, and the dashboard. See docs/login.md.
 import { PERIODS, dashboard } from '../lib/dashboard.mjs';
 import { checkCode, checkPassword, delivery, loginVersion, requestCode, savePassword } from '../lib/login.mjs';
-import { InputError, phone, switchAutoReplies } from '../lib/registration.mjs';
+import { InputError, changePosts, phone, settingsOf, switchAutoReplies } from '../lib/registration.mjs';
 import { cookie, readCookie, sign, verify } from '../lib/security.mjs';
+import { isStopped, setStopped } from '../lib/stop.mjs';
 import { db } from '../lib/store.mjs';
 
 const SESSION = 'vyabix_customer', PATH = '/api/customer';
@@ -103,7 +104,23 @@ const signedIn = {
 
   async 'POST auto-replies'({ store, body, reg }) {
     await store.update(reg.id, switchAutoReplies(body));
-    return json({ on: body.on });
+    return json({ ok: true });
+  },
+
+  async 'GET settings'({ store, owner, list, reg }) {
+    return json({ business: { id: reg.id, name: reg.businessName }, several: list.length > 1, phone: owner, messages: !(await isStopped(store, owner)), ...settingsOf(reg) });
+  },
+
+  // One list per phone number, shared with STOP replies, so it covers all of the owner's businesses. Login codes still go out.
+  async 'POST messages'({ store, body, owner }) {
+    if (typeof body.on !== 'boolean') throw new InputError('Please pick on or off.');
+    await setStopped(store, owner, !body.on, 'settings');
+    return json({ ok: true });
+  },
+
+  async 'POST posts'({ store, body, reg }) {
+    await store.update(reg.id, changePosts(body));
+    return json({ ok: true });
   },
 
   // Connecting an app happens on the registration page, so this opens the owner's own registration there.
@@ -129,7 +146,11 @@ export default async function handler(req, context) {
     if (!Object.hasOwn(signedIn, action)) return json({ error: 'Not found' }, 404);
     if (!owner) return signIn();
     const list = await mine(store, owner);
-    const reg = list.find((r) => r.id === url.searchParams.get('business')) || list[0];
+    const asked = url.searchParams.get('business');
+    const found = list.find((r) => r.id === asked);
+    // A change never falls back to another business.
+    if (req.method === 'POST' && asked && !found) return json({ error: 'Not found' }, 404);
+    const reg = found || list[0];
     return reg ? await signedIn[action]({ store, url, body, owner, session, list, reg }) : signIn();
   } catch (e) {
     if (e instanceof InputError) return json({ error: e.message }, 400);

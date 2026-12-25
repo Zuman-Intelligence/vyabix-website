@@ -69,6 +69,9 @@ const choice = (v, list) => {
   return v;
 };
 
+export const LANGUAGES = ['Tamil + English', 'English', 'Tamil'];
+export const IDEA_TIMES = ['7:30 AM', '9:00 AM', '12:00 PM'];
+
 const website = (v) => {
   const s = text(v, 300);
   if (!s) return '';
@@ -108,24 +111,39 @@ export const saves = {
   details(d) {
     const items = (Array.isArray(d.items) ? d.items : []).slice(0, 20)
       .map((i) => ({ name: text(i.name, 80), price: text(i.price, 20) })).filter((i) => i.name);
-    const details = { items, language: choice(d.language, ['Tamil + English', 'English', 'Tamil']), website: website(d.website) };
+    const details = { items, language: choice(d.language, LANGUAGES), website: website(d.website) };
     return (r) => { r.details = details; };
   },
   team(d) {
-    const team = { approver: phone(d.approver, { optional: true }), ideaTime: choice(d.ideaTime, ['7:30 AM', '9:00 AM', '12:00 PM']) };
+    const team = { approver: phone(d.approver, { optional: true }), ideaTime: choice(d.ideaTime, IDEA_TIMES) };
     return (r) => { r.team = team; };
   },
 };
 
-/** The dashboard switch. Off always works. On needs the wording in use now, shown beside the button, and a current "I agree". */
+/** The switch on the owner's Settings page. Off always works. On needs the wording in use now, shown beside the button, and a current "I agree". */
 export function switchAutoReplies(d) {
   if (typeof d.on !== 'boolean') throw new InputError('Please pick on or off.');
-  const consent = autoReplyRecord(d.on, 'dashboard');
+  const consent = autoReplyRecord(d.on, 'settings page');
   return (r) => {
     if (d.on && (d.version !== CONSENTS.version || !agreed(r))) throw new InputError('Our wording has changed. Please reload this page and read it again.');
     r.consents = [...(r.consents || []), consent];
   };
 }
+
+/** Changes the post language and idea time picked at registration. */
+export function changePosts(d) {
+  const language = choice(d.language, LANGUAGES), ideaTime = choice(d.ideaTime, IDEA_TIMES);
+  return (r) => {
+    if (!r.details || !r.team) throw new InputError('Please finish your registration first.');
+    r.details.language = language; r.team.ideaTime = ideaTime;
+  };
+}
+
+/** What the Settings page shows for one business. */
+export const settingsOf = (r) => ({
+  autoReplies: agreed(r) ? { on: autoReplies(r), text: CONSENTS.autoReplies, version: CONSENTS.version } : null,
+  posts: r.details && r.team ? { language: r.details.language, ideaTime: r.team.ideaTime, languages: LANGUAGES, ideaTimes: IDEA_TIMES } : null,
+});
 
 export function finishStep(r, step) {
   r.done = [...new Set([...(r.done || []), step])];
