@@ -106,7 +106,9 @@
       $('aName').textContent = reg.ownerName; $('aPhone').textContent = pretty(reg.phone); $('aBiz').textContent = reg.businessName; $('aGmail').textContent = reg.gmail;
       $('aHow').textContent = googleSteps();
       $('agreeBtn').textContent = w ? 'I agree, continue with Google' : 'I agree';
-      $('newWords').hidden = reg.agreed || reg.next === 'agree' && !reg.agreedBefore; $('autoReplies').checked = reg.autoReplies; },
+      $('newWords').hidden = reg.agreed || reg.next === 'agree' && !reg.agreedBefore;
+      // Nothing is chosen for them. Someone who already answered sees their own answer.
+      all('#ask input').forEach(function(i){ i.checked = reg.agreed && (i.value === 'yes') === reg.autoReplies; }); $('askErr').hidden = true; },
     google: function(){
       var g = reg.google, b = g.business, note = '', st = g.status;
       var ok = st === 'connected', renew = ok && g.renew, unavailable = !S.googleReady;
@@ -199,7 +201,11 @@
   onSubmit('basicsForm', function(){
     var d = {}; all('#basicsForm input').forEach(function(i){ d[i.name] = i.value; });
     return (reg ? api('save', { step:'basics', data:d }) : api('start', Object.assign({ invite:invite }, d))).then(function(){ show(home()); }); });
-  onSubmit('agreeForm', function(){ var w = straight(); return api('save', { step:'agree', data:{ agree:true, version:S.consents.version, autoReplies:$('autoReplies').checked } }).then(function(){ if(w) location.href = '/api/register/google-start'; else show(home()); }); });
+  onSubmit('agreeForm', function(){
+    var w = straight(), answer = document.querySelector('#ask input:checked');
+    if(!answer){ $('askErr').hidden = false; $('ask').scrollIntoView({ block:'center' }); $('ask').querySelector('input').focus({ preventScroll:true }); return Promise.resolve(); }
+    return api('save', { step:'agree', data:{ agree:true, version:S.consents.version, autoReplies:answer.value === 'yes' } }).then(function(){ if(w) location.href = '/api/register/google-start'; else show(home()); }); });
+  $('ask').addEventListener('change', function(){ $('askErr').hidden = true; });
   $('aEdit').addEventListener('click', function(){ show('basics'); });
   function googleLater(){ return api('save', { step:'google', data:{} }).then(after('social')); }
   $('gMake').addEventListener('click', function(){ run(this, function(){ return api('manager', {}).then(function(){ show('google', false); }); }); });
