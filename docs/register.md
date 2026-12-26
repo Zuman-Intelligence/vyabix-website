@@ -44,6 +44,8 @@ An owner stops our messages by replying STOP or tapping a Stop button (exact wor
 
 STOP replies and the "Yes" are read only once Meta sends messages to `/api/whatsapp/status` (setup in [login.md](login.md)). If another system receives or sends messages for this number, it must pass on STOP replies and check the same list.
 
+**Passing test messages to Botminds.** Test sites only, never the live one. When `WHATSAPP_ALLOWED_NUMBERS` holds our own test phones (country code first, separated by commas), `/api/whatsapp/status` first does its own work, then hands those phones' messages and delivery reports to the test branch `claude/whatsapp-botminds`, which saves them in Botminds (`netlify/lib/pass-on.mjs`). Unset, or `all`: nothing is passed on. Messages from any other number are never passed on.
+
 ## The day-2 alert
 
 Someone who does nothing for two days before finishing is marked "Quiet since" on `/register/team/`, with the place they stopped. On the live site, `quiet-people` also sends it to `ALERT_PHONE` on WhatsApp, hourly between 9:30 AM and 6:30 PM in India, once per stop. If they act and go quiet again, there is a new alert. Nobody is reported while they wait for our team, or after they asked us to stop. The rules are in `netlify/lib/quiet.mjs`. Owners who go quiet after registering are not covered yet.

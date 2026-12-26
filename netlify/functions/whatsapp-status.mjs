@@ -1,7 +1,9 @@
 // Meta calls this with what became of each WhatsApp message (sent, delivered, failed and why). Only the log keeps it.
-// Messages from customers arrive here too. Only a STOP, a START or the first message's "Yes" is acted on; nothing they write is kept or logged. See docs/register.md.
+// Messages from customers arrive here too. Only a STOP, a START or the first message's "Yes" is acted on; nothing they write is kept or logged.
+// On test sites, messages from our own test phones are also passed on (lib/pass-on.mjs). See docs/register.md.
 import { createHmac } from 'node:crypto';
 import { afterYes, mailTeam } from '../lib/invites.mjs';
+import { passOn } from '../lib/pass-on.mjs';
 import { safeEqual } from '../lib/security.mjs';
 import { asked, saveYes, setStopped } from '../lib/stop.mjs';
 import { db } from '../lib/store.mjs';
@@ -67,5 +69,6 @@ export default async function handler(req, context) {
       console[why ? 'error' : 'log']('whatsapp message', s.status, idEnd(s.id), why);
     }
   }
+  await passOn(data, context);
   return text('ok');
 }
