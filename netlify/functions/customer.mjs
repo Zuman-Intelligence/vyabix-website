@@ -1,4 +1,5 @@
 // Everything behind vyabix.ai/login: signing in with a password or a WhatsApp code, and the dashboard. See docs/login.md.
+import { tellBotminds } from '../lib/botminds.mjs';
 import { PERIODS, dashboard } from '../lib/dashboard.mjs';
 import { checkCode, checkPassword, delivery, loginVersion, requestCode, savePassword } from '../lib/login.mjs';
 import { InputError, changePosts, phone, settingsOf, switchAutoReplies } from '../lib/registration.mjs';
@@ -102,8 +103,9 @@ const signedIn = {
     return json({ ...await dashboard(store, reg, PERIODS.includes(days) ? days : 28), businesses: list.map((r) => ({ id: r.id, name: r.businessName })) });
   },
 
-  async 'POST auto-replies'({ store, body, reg }) {
+  async 'POST auto-replies'({ store, body, reg, context }) {
     await store.update(reg.id, switchAutoReplies(body));
+    await tellBotminds(store, reg.id, context);
     return json({ ok: true });
   },
 
@@ -111,8 +113,9 @@ const signedIn = {
     return json({ business: { id: reg.id, name: reg.businessName }, phone: owner, stopped: await isStopped(store, owner), ...settingsOf(reg) });
   },
 
-  async 'POST posts'({ store, body, reg }) {
+  async 'POST posts'({ store, body, reg, context }) {
     await store.update(reg.id, changePosts(body));
+    await tellBotminds(store, reg.id, context);
     return json({ ok: true });
   },
 
@@ -144,7 +147,7 @@ export default async function handler(req, context) {
     // A change never falls back to another business.
     if (req.method === 'POST' && asked && !found) return json({ error: 'Not found' }, 404);
     const reg = found || list[0];
-    return reg ? await signedIn[action]({ store, url, body, owner, session, list, reg }) : signIn();
+    return reg ? await signedIn[action]({ store, url, body, owner, session, list, reg, context }) : signIn();
   } catch (e) {
     if (e instanceof InputError) return json({ error: e.message }, 400);
     console.error('customer', action, e);

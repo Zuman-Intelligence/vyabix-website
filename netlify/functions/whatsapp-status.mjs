@@ -2,6 +2,7 @@
 // Messages from customers arrive here too. Only a STOP, a START or the first message's "Yes" is acted on; nothing they write is kept or logged.
 // On test sites, messages from our own test phones are also passed on (lib/pass-on.mjs). See docs/register.md.
 import { createHmac } from 'node:crypto';
+import { tellBotmindsAbout } from '../lib/botminds.mjs';
 import { afterYes, mailTeam } from '../lib/invites.mjs';
 import { passOn, testPhones } from '../lib/pass-on.mjs';
 import { safeEqual } from '../lib/security.mjs';
@@ -46,6 +47,7 @@ async function act(m, context) {
   // A tap on "Stop" under "Do you want to continue?" also ends the registration; "Stop reminders" doesn't. The team then removes Google access by hand.
   if (/^stop$/i.test(m.button?.text || '')) await wind(store, phone, when, context);
   if (wish === 'start') for (const reg of await store.byPhone(phone)) if (reg.closedAt) await store.update(reg.id, (r) => { delete r.closedAt; });
+  await tellBotmindsAbout(store, phone, context);
   return { ours: false };
 }
 
