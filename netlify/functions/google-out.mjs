@@ -3,16 +3,16 @@
 // It decides nothing. It checks the request came from our Botminds project, adds Zuman's Google key and passes it to Google.
 // Zuman is manager of every shop, so one Google sign-in works for all of them.
 //
-// Settings in Netlify (mark the first three as secret; type them straight in, never share them in chat or email):
-//   GOOGLE_CLIENT_SECRET    of the approved Google app
-//   GOOGLE_REFRESH_TOKEN    from signing in once as the Zuman account that is manager of the shops
-//   VYABIX_SEND_KEY         already there for whatsapp-out
-//   GOOGLE_CLIENT_ID        of the same Google app
+// It uses the sign-in our team already made with "Sign in as Vyabix" on /register/team/, so there is no second Google key.
+//
+// Settings in Netlify:
+//   VYABIX_SEND_KEY, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, REGISTER_SECRET   already there for the other files
 //   GOOGLE_ALLOWED_PLACES   Place IDs we may post to, separated by commas. "all" when we go live.
 //   GOOGLE_DAILY_LIMIT      most posts in one day, all shops together. 100 if left out.
 
 import { createHmac, createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import { getStore } from "@netlify/blobs";
+import { db } from "../lib/store.mjs";
 
 export const config = { path: "/google-out", method: "POST" };
 
@@ -149,15 +149,27 @@ export async function publish(job, env, store) {
   throw new Stop(r.status === 429 ? "google_busy" : r.status === 401 || r.status === 403 ? "google_no_access" : "google_refused", r.status);
 }
 
-export default async (req) => {
-  const raw = await req.text(), env = process.env;
+// Zuman's own sign-in, kept encrypted by the website. Empty when nobody has signed in yet or REGISTER_SECRET is a different one.
+async function zumanSignIn(context) {
+  try {
+    return (await db(context).getToken("team", "google"))?.refreshToken || "";
+  } catch (e) {
+    console.error("Zuman's Google sign-in could not be read:", e.name);
+    return "";
+  }
+}
+
+export default async (req, context) => {
+  const raw = await req.text(), env = { ...process.env };
   if (raw.length > 20000 || !signedByBotminds(raw, req.headers.get("x-vyabix-time"), req.headers.get("x-vyabix-signature"), env.VYABIX_SEND_KEY)) return answer(401, { ok: false, why: "not_allowed" });
   let job = null;
   try { job = clean(JSON.parse(raw), new URL(req.url).host); } catch { /* handled below */ }
   if (!job) return answer(400, { ok: false, why: "bad_request" });
-  if (!need(env, "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_REFRESH_TOKEN", "GOOGLE_ALLOWED_PLACES")) return answer(503, { ok: false, why: "not_set_up" });
+  if (!need(env, "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_ALLOWED_PLACES")) return answer(503, { ok: false, why: "not_set_up" });
   const allowed = env.GOOGLE_ALLOWED_PLACES.trim();
   if (allowed.toLowerCase() !== "all" && !allowed.split(",").map((p) => p.trim()).includes(job.place)) return answer(403, { ok: false, why: "shop_not_allowed" });
+  env.GOOGLE_REFRESH_TOKEN = await zumanSignIn(context);
+  if (!env.GOOGLE_REFRESH_TOKEN) return answer(200, { ok: false, why: "google_sign_in" });
   try {
     return answer(200, await publish(job, env, getStore({ name: "google-out", consistency: "strong" })));
   } catch (e) {
