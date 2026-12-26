@@ -105,3 +105,12 @@ test('the first typed Yes of a sign-up stays with us; a tapped or later one is p
   await post(TEST_SITE, one(tapped('Yes')));
   assert.equal(calls.length, 3);
 });
+
+test('several test phones can share the setting', async () => {
+  const other = '919876503003';
+  process.env.WHATSAPP_ALLOWED_NUMBERS = `${OURS}, ${other}`;
+  const both = one(typed('Hi'), 'both-1');
+  both.entry[0].changes[0].value.messages.push({ id: 'both-2', from: other, ...typed('Hi') }, { id: 'both-3', from: OWNER, ...typed('private words') });
+  assert.equal((await post(TEST_SITE, both)).status, 200);
+  assert.deepEqual(JSON.parse(calls[0].body).entry[0].changes[0].value.messages.map((m) => m.id), ['both-1', 'both-2']);
+});
