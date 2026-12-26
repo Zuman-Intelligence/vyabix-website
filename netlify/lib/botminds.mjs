@@ -24,7 +24,7 @@ export function reached(r) {
     // The name they typed. Whether Google has verified the shop is Google's information, so it stays here.
     ...(place ? [['business_selected', r.google.connectedAt, { ...place, name: r.businessName }]] : []),
     ...(place && isManaged(r) ? [['manager_access_confirmed', r.managed.at, place]] : []),
-    ...(place && has('details') && has('team') ? [['profile_done', null, { ...place, idea_time: r.team.ideaTime }]] : []),
+    ...(place && has('details') && has('team') ? [['profile_done', r.completedAt, { ...place, idea_time: r.team.ideaTime }]] : []),
     ...(r.completedAt ? [['setup_finished', r.completedAt, {}]] : []),
   ];
 }
