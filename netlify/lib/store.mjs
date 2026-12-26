@@ -86,6 +86,10 @@ export function db(context) {
     addWaitlist: (entry) => s.setJSON(`wait/${entry.phone}`, entry),
     waitlist: () => all('wait/'),
 
+    // WhatsApp messages already acted on, by Meta's message id (test sites that pass messages on).
+    handled: (id) => s.get(`handled/${encodeURIComponent(id)}`, { type: 'json' }),
+    setHandled: (id, what) => s.setJSON(`handled/${encodeURIComponent(id)}`, what),
+
     getSetting: (name) => s.get(`settings/${name}`, { type: 'json' }),
     setSetting: (name, value) => s.setJSON(`settings/${name}`, value),
 

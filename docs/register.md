@@ -46,6 +46,10 @@ STOP replies and the "Yes" are read only once Meta sends messages to `/api/whats
 
 **Passing test messages to Botminds.** Test sites only, never the live one. When `WHATSAPP_ALLOWED_NUMBERS` holds our own test phones (country code first, separated by commas), `/api/whatsapp/status` first does its own work, then hands those phones' messages and delivery reports to the test branch `claude/whatsapp-botminds`, which saves them in Botminds (`netlify/lib/pass-on.mjs`). Unset, or `all`: nothing is passed on. Messages from any other number are never passed on.
 
+- Meta's own text and signature are passed on unchanged. Only a report that also holds another number's messages is cut down and signed again.
+- STOP and START are passed on too; Botminds records them and does not reply. The first typed "Yes" of a sign-up is not passed on, because it answers our own message. A tapped "Yes" is.
+- If Botminds could not save a message, Meta gets a 500 and sends it again. What we already did for it is remembered under `handled/`, so it is not done twice.
+
 ## The day-2 alert
 
 Someone who does nothing for two days before finishing is marked "Quiet since" on `/register/team/`, with the place they stopped. On the live site, `quiet-people` also sends it to `ALERT_PHONE` on WhatsApp, hourly between 9:30 AM and 6:30 PM in India, once per stop. If they act and go quiet again, there is a new alert. Nobody is reported while they wait for our team, or after they asked us to stop. The rules are in `netlify/lib/quiet.mjs`. Owners who go quiet after registering are not covered yet.

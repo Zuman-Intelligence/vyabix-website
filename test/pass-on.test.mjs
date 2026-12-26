@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-import { afterEach, beforeEach, mock, test } from 'node:test';
+import { after, afterEach, before, beforeEach, mock, test } from 'node:test';
+import { startBlobs } from './harness.mjs';
 
 const { default: status } = await import('../netlify/functions/whatsapp-status.mjs');
+const { db } = await import('../netlify/lib/store.mjs');
 const { NEXT } = await import('../netlify/lib/pass-on.mjs');
 const sign = (body) => `sha256=${createHmac('sha256', 'app-secret').update(body).digest('hex')}`;
 const TEST_SITE = { deploy: { context: 'branch-deploy' } }, LIVE = { deploy: { context: 'production' } };
@@ -19,7 +21,13 @@ const report = {
     { field: 'messages', value: { metadata: { phone_number_id: '99' }, messages: [{ id: 'e', from: OWNER, type: 'text', text: { body: 'private words' } }] } },
   ] }],
 };
-let calls, answer;
+const one = (message, id = `m${Math.random()}`) => ({ object: 'whatsapp_business_account', entry: [{ id: '1', changes: [{ field: 'messages', value: {
+  metadata: { phone_number_id: '99' }, contacts: [{ wa_id: OURS }], messages: [{ id, from: OURS, timestamp: String(Math.floor(Date.now() / 1000)), ...message }],
+} }] }] });
+const typed = (body) => ({ type: 'text', text: { body } }), tapped = (text) => ({ type: 'button', button: { text } });
+let calls, answer, server, real, store;
+before(async () => { server = await startBlobs(); store = db(TEST_SITE); });
+after(() => server.stop());
 const post = (context, data = report) => {
   const body = JSON.stringify(data);
   return status(new Request('https://vyabix.ai/api/whatsapp/status', { method: 'POST', body, headers: { 'x-hub-signature-256': sign(body) } }), context);
@@ -27,7 +35,8 @@ const post = (context, data = report) => {
 beforeEach(() => {
   Object.assign(process.env, { META_APP_SECRET: 'app-secret', WHATSAPP_ALLOWED_NUMBERS: `+${OURS}` });
   calls = []; answer = () => new Response('OK');
-  mock.method(globalThis, 'fetch', async (url, init) => { calls.push({ url: String(url), ...init }); return answer(); });
+  real = globalThis.fetch;
+  mock.method(globalThis, 'fetch', async (url, init) => { if (/localhost|127\.0\.0\.1/.test(String(url?.url ?? url))) return real(url, init); calls.push({ url: String(url), ...init }); return answer(); });
   mock.method(console, 'log', () => {}); mock.method(console, 'error', () => {});
 });
 afterEach(() => { mock.restoreAll(); delete process.env.WHATSAPP_ALLOWED_NUMBERS; });
@@ -52,10 +61,47 @@ test('nothing is passed on from the live site, without the setting, with "all", 
   assert.equal(calls.length, 0);
 });
 
-test('a failure on the other side does not make Meta send the message again', async () => {
+test("Meta's own text and signature go on unchanged when everything is from our test phone", async () => {
+  const spaced = JSON.stringify(one(typed('வணக்கம் 🙏')), null, 1);
+  await status(new Request('https://vyabix.ai/api/whatsapp/status', { method: 'POST', body: spaced, headers: { 'x-hub-signature-256': sign(spaced) } }), TEST_SITE);
+  assert.equal(calls[0].body, spaced);
+  assert.equal(calls[0].headers['x-hub-signature-256'], sign(spaced));
+});
+
+test('when Botminds could not save it, Meta is asked to repeat; a refusal is not repeated', async () => {
   answer = () => new Response('Try again', { status: 500 });
-  assert.equal((await post(TEST_SITE)).status, 200);
+  assert.equal((await post(TEST_SITE)).status, 500);
   answer = () => { throw new TypeError('down'); };
+  assert.equal((await post(TEST_SITE)).status, 500);
+  answer = () => new Response('Not allowed', { status: 401 });
   assert.equal((await post(TEST_SITE)).status, 200);
+  assert.equal(calls.length, 3);
+});
+
+test('a repeated message is passed on again but not acted on twice', async () => {
+  const phone = OURS.slice(2), start = one(typed('START'), 'start-1');
+  const reg = await store.create({ phone, businessName: 'Test', ownerName: 'Test', closedAt: 'x' });
+  answer = () => new Response('Try again', { status: 500 });
+  assert.equal((await post(TEST_SITE, start)).status, 500);
+  assert.equal((await store.get(reg.id)).closedAt, undefined);
+  await store.update(reg.id, (r) => { r.closedAt = 'later'; });
+  answer = () => new Response('OK');
+  assert.equal((await post(TEST_SITE, start)).status, 200);
+  assert.equal((await store.get(reg.id)).closedAt, 'later');
   assert.equal(calls.length, 2);
+  await post(TEST_SITE, one(typed('Stop')));
+  assert.equal(calls.length, 3, 'STOP is always passed on');
+});
+
+test('the first typed Yes of a sign-up stays with us; a tapped or later one is passed on', async () => {
+  const phone = OURS.slice(2);
+  await post(TEST_SITE, one(typed('Yes')));
+  assert.equal(calls.length, 1, 'nobody was asked by us');
+  await store.create({ phone, businessName: 'Test', ownerName: 'Test', greeted: [phone] });
+  const first = one(typed('Yes'));
+  await post(TEST_SITE, first); await post(TEST_SITE, first);
+  assert.equal(calls.length, 1);
+  await post(TEST_SITE, one(typed('Yes')));
+  await post(TEST_SITE, one(tapped('Yes')));
+  assert.equal(calls.length, 3);
 });
