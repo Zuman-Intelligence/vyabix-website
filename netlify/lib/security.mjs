@@ -8,6 +8,9 @@ function key(purpose) {
   return Buffer.from(hkdfSync('sha256', secret, 'vyabix-register', purpose, 32));
 }
 
+/** A short, fixed code for a value. The value can't be worked out from it. */
+export const fingerprint = (purpose, value) => createHmac('sha256', key(purpose)).update(String(value)).digest('base64url').slice(0, 16);
+
 export const newId = () => randomBytes(12).toString('base64url');
 
 export function safeEqual(a, b) {

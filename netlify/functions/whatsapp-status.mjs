@@ -1,9 +1,12 @@
 // Meta calls this with what became of each WhatsApp message (sent, delivered, failed and why). Only the log keeps it.
-// Messages from customers arrive here too. Only a STOP, a START or the first message's "Yes" is acted on; nothing they write is kept or logged. See docs/register.md.
+// Messages from customers arrive here too. Only a STOP, a START or the first message's "Yes" is acted on; nothing they write is kept or logged.
+// On test sites, messages from our own test phones are also passed on (lib/pass-on.mjs). See docs/register.md.
 import { createHmac } from 'node:crypto';
+import { tellBotmindsAbout } from '../lib/botminds.mjs';
 import { afterYes, mailTeam } from '../lib/invites.mjs';
+import { passOn, testPhones } from '../lib/pass-on.mjs';
 import { safeEqual } from '../lib/security.mjs';
-import { asked, saveYes, setStopped } from '../lib/stop.mjs';
+import { asked, hasSaidYes, saveYes, setStopped } from '../lib/stop.mjs';
 import { db } from '../lib/store.mjs';
 import { idEnd, linkReports, sendingHealth } from '../lib/whatsapp.mjs';
 
@@ -26,6 +29,28 @@ async function wind(store, phone, when, context) {
   }
 }
 
+/** Acts on a STOP, a START or a "Yes". Returns null when there was nothing to do; `ours` when nobody else should answer it. */
+async function act(m, context) {
+  const wish = asked(m.text?.body ?? m.button?.text ?? m.interactive?.button_reply?.title), phone = /^91(\d{10})$/.exec(m.from)?.[1];
+  if (!wish || !phone) return null;
+  const store = db(context), when = Number(m.timestamp) * 1000 || Date.now();
+  if (wish === 'yes') {
+    // Only as the answer to our first message.
+    if (!(await store.byPhone(phone)).some((r) => r.greeted?.includes(phone))) return null;
+    // Typed, the first "Yes" belongs to the sign-up. A later one may answer something Botminds asked.
+    const ours = Boolean(m.text) && !(await hasSaidYes(store, phone));
+    await saveYes(store, phone, when);
+    await afterYes(store, phone, context);
+    return { ours };
+  }
+  await setStopped(store, phone, wish === 'stop', 'reply', when);
+  // A tap on "Stop" under "Do you want to continue?" also ends the registration; "Stop reminders" doesn't. The team then removes Google access by hand.
+  if (/^stop$/i.test(m.button?.text || '')) await wind(store, phone, when, context);
+  if (wish === 'start') for (const reg of await store.byPhone(phone)) if (reg.closedAt) await store.update(reg.id, (r) => { delete r.closedAt; });
+  await tellBotmindsAbout(store, phone, context);
+  return { ours: false };
+}
+
 const text = (body, status = 200) => new Response(body, { status, headers: { 'content-type': 'text/plain', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
 
 export default async function handler(req, context) {
@@ -44,28 +69,23 @@ export default async function handler(req, context) {
   if (!mac || !safeEqual(mac, req.headers.get('x-hub-signature-256') || '')) return text('Not allowed', 403);
   let data;
   try { data = JSON.parse(raw); } catch { return text('Not JSON', 400); }
+  const phones = testPhones(context), skip = new Set();
   for (const { value } of (data.entry || []).flatMap((e) => e.changes || [])) {
     for (const m of value?.messages || []) {
-      const wish = asked(m.text?.body ?? m.button?.text ?? m.interactive?.button_reply?.title), phone = /^91(\d{10})$/.exec(m.from)?.[1];
       // If saving fails, Meta gets an error and sends the message again.
-      if (!wish || !phone) continue;
-      const store = db(context), when = Number(m.timestamp) * 1000 || Date.now();
-      if (wish === 'yes') {
-        // Only as the answer to our first message.
-        if (!(await store.byPhone(phone)).some((r) => r.greeted?.includes(phone))) continue;
-        await saveYes(store, phone, when);
-        await afterYes(store, phone, context);
-        continue;
+      // While passing on, Meta may also repeat what we have already done, so what we did is remembered by message.
+      let done = phones.length ? await db(context).handled(m.id) : null;
+      if (!done) {
+        done = await act(m, context);
+        if (done && phones.length) await db(context).setHandled(m.id, done);
       }
-      await setStopped(store, phone, wish === 'stop', 'reply', when);
-      // A tap on "Stop" under "Do you want to continue?" also ends the registration; "Stop reminders" doesn't. The team then removes Google access by hand.
-      if (/^stop$/i.test(m.button?.text || '')) await wind(store, phone, when, context);
-      if (wish === 'start') for (const reg of await store.byPhone(phone)) if (reg.closedAt) await store.update(reg.id, (r) => { delete r.closedAt; });
+      if (done?.ours) skip.add(m.id);
     }
     for (const s of value?.statuses || []) {
       const why = (s.errors || []).map((e) => `(${e.code}) ${e.title || ''} ${e.error_data?.details || ''}`.trim()).join('; ');
       console[why ? 'error' : 'log']('whatsapp message', s.status, idEnd(s.id), why);
     }
   }
-  return text('ok');
+  const passed = await passOn({ raw, signature: req.headers.get('x-hub-signature-256'), data, skip }, phones);
+  return passed ? text('ok') : text('Try again', 500);
 }

@@ -6,6 +6,7 @@ import { delivery, waitingCodes } from '../lib/login.mjs';
 import { quiet } from '../lib/quiet.mjs';
 import { ourAccount, stopManaging } from '../lib/manager.mjs';
 import { linkToken, needsYes, tellOwner } from '../lib/invites.mjs';
+import { tellBotminds } from '../lib/botminds.mjs';
 import { allStopped, allYes, setStopped } from '../lib/stop.mjs';
 import { messageOwner, whatsappReady } from '../lib/whatsapp.mjs';
 import { cookie, newId, readCookie, safeEqual, sign, verify } from '../lib/security.mjs';
@@ -87,11 +88,12 @@ const actions = {
     return json({ sent, needsYes: await needsYes(store, reg) });
   },
   // They told one of us, for example by phone. A later STOP or START reply still counts.
-  async 'POST stop'({ store, body }) {
+  async 'POST stop'({ store, body, context }) {
     const reg = await store.get(String(body.id));
     if (!reg) return json({ error: 'Not found' }, 404);
     await setStopped(store, reg.phone, body.stopped === true, 'team');
     if (body.stopped !== true && reg.closedAt) await store.update(reg.id, (r) => { delete r.closedAt; });
+    await tellBotminds(store, reg.id, context);
     return json({ ok: true });
   },
   // For people who leave. Google wants our access gone within 7 business days.
@@ -119,6 +121,7 @@ const actions = {
     if (context?.deploy?.context === 'production') return json({ error: 'Not available here' }, 404);
     const reg = await store.get(String(body.id));
     if (!reg) return json({ error: 'Not found' }, 404);
+    await tellBotminds(store, reg.id, context, { leaving: true });
     const moved = await store.setAside(reg);
     await store.setTesters((await store.testers()).filter((t) => t !== reg.gmail));
     return json({ ok: true, moved: moved.map((key) => key.split('/')[0]) });

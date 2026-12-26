@@ -2,6 +2,7 @@
 import { SIGN_IN, exchangeCode, googleReady, googleTesting, listBusinesses, signInUrl } from '../lib/google.mjs';
 import { exchangeMetaCode, metaReady, metaSignInUrl } from '../lib/meta.mjs';
 import { becomeManager, ourAccount, saveOurAccount } from '../lib/manager.mjs';
+import { tellBotminds } from '../lib/botminds.mjs';
 import { runCheck } from '../lib/check.mjs';
 import { CONSENTS, InputError, agreed, basics, connectExpiry, finishStep, googleStatus, joined, managerConsent, ownerView, phone, saves, waiting, JOINING, MANAGER } from '../lib/registration.mjs';
 import { checkCode, delivery, requestCode } from '../lib/login.mjs';
@@ -285,12 +286,13 @@ export default async function handler(req, context) {
     const store = db(context);
     const id = verify('session', readCookie(req, SESSION))?.id;
     const reg = id ? await store.get(id) : null;
-    if (req.method === 'GET') return await gets[action]({ url, store, reg, req, context });
+    const told = async (answer) => { await tellBotminds(store, reg?.id, context); return answer; };
+    if (req.method === 'GET') return await told(await gets[action]({ url, store, reg, req, context }));
 
     if (req.headers.get('origin') !== url.origin) return json({ error: 'Not allowed' }, 403);
     if (!reg && !['start', 'waitlist', 'link-code', 'link-verify', 'find-code', 'find-verify'].includes(action)) return json({ error: 'Please open your registration link again.', code: 'session' }, 401);
     const body = await req.json().catch(() => ({}));
-    return await posts[action]({ body, store, reg, req, url, context });
+    return await told(await posts[action]({ body, store, reg, req, url, context }));
   } catch (e) {
     if (e instanceof InputError) return json({ error: e.message }, 400);
     if (e instanceof RegisteredError) return json({ error: 'This number is already registered. Please log in.', code: 'registered' }, 409);
