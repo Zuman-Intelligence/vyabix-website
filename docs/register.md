@@ -50,6 +50,13 @@ STOP replies and the "Yes" are read only once Meta sends messages to `/api/whats
 - STOP and START are passed on too; Botminds records them and does not reply. The first typed "Yes" of a sign-up is not passed on, because it answers our own message. A tapped "Yes" is.
 - If Botminds could not save a message, Meta gets a 500 and sends it again. What we already did for it is remembered under `handled/`, so it is not done twice.
 
+**Sending test sign-ups to Botminds.** Test sites only, for the same `WHATSAPP_ALLOWED_NUMBERS`, and only when `BOTMINDS_KEY` is set (`netlify/lib/botminds.mjs`). From "I agree" on, each finished step goes to Botminds' "Website Inbox" as one row: `waitlist_joined`, `agreed`, `business_selected`, `manager_access_confirmed`, `profile_done`, `setup_finished`. A changed answer sends its step again under a new `event_id`.
+
+- `owner_id` is made from the phone number, so it stays the same when a number signs up again.
+- STOP, "Stop messages" and "Start this test over" send `stop_received`. START, or a new sign-up with the same number, sends `start_received` and then the steps again.
+- From Google, only the place ID is sent. The shop's name is the one the owner typed, `verified` is left out, and `category` is empty because the form doesn't ask for it.
+- What Botminds has saved is remembered under `botminds/<phone>`, which "Start this test over" leaves in place. If Botminds can't be reached, the owner carries on, and the rows go with the next step or page load.
+
 ## The day-2 alert
 
 Someone who does nothing for two days before finishing is marked "Quiet since" on `/register/team/`, with the place they stopped. On the live site, `quiet-people` also sends it to `ALERT_PHONE` on WhatsApp, hourly between 9:30 AM and 6:30 PM in India, once per stop. If they act and go quiet again, there is a new alert. Nobody is reported while they wait for our team, or after they asked us to stop. The rules are in `netlify/lib/quiet.mjs`. Owners who go quiet after registering are not covered yet.
