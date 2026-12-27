@@ -1,11 +1,13 @@
 // Vyabix: Botminds asks here for a finished post image, and asks again with the same job_id until it is ready.
-// It decides nothing about the post. The Gemini key and the WhatsApp key stay on this website; Botminds never sees them.
+// It decides nothing about the post. The OpenAI key and the WhatsApp key stay on this website; Botminds never sees them.
 //
 // Settings in Netlify:
 //   VYABIX_SEND_KEY, WHATSAPP_TOKEN, WHATSAPP_PHONE_ID   already there for the other files
-//   GEMINI_API_KEY        Google AI key of Zuman, with billing on. Without it, photos are used as they are.
+//   OPENAI_API_KEY        OpenAI key of Zuman, with credit on the account. Without it, photos are used as they are, unchecked.
+//   IMAGE_MODEL           optional: the model that draws. gpt-image-2.6-sunburst if left out.
+//   IMAGE_QUALITY         optional: low, medium or high. high if left out.
 //   IMAGE_DAILY_LIMIT     most images in one day, all shops together. 100 if left out.
-//   IMAGE_CHECK_MODEL     optional: the Gemini model that looks at photos. gemini-flash-latest if left out.
+//   IMAGE_CHECK_MODEL     optional: the OpenAI model that looks at photos. gpt-6-luna if left out.
 //
 // Only a small note about each job is kept here (state and WhatsApp's file number), never a photo.
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
@@ -16,7 +18,7 @@ export const config = { path: "/image-out", method: "POST" };
 
 const hash = (s) => createHash("sha256").update(String(s)).digest();
 const answer = (status, body) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
-export const GIVE_UP = 6 * 60 * 1000; // a job that has said nothing for this long has died
+export const GIVE_UP = 10 * 60 * 1000; // a job that has said nothing for this long has died
 
 export function signed(raw, at, signature, key, now = Date.now()) {
   if (!key || key.length < 40 || !/^\d{10}$/.test(at || "") || Math.abs(now / 1000 - Number(at)) > 300) return false;
