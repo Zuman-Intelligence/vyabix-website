@@ -12,6 +12,14 @@ export const ownerId = (phone) => fingerprint('botminds-owner', phone);
 
 const indianTime = (at) => `${new Date(Date.parse(at) + 5.5 * 36e5).toISOString().slice(0, 19)}+05:30`;
 
+/** What the owner typed about the shop: Botminds may name only these services on an image, and quotes only these prices. */
+const typed = (r) => ({
+  ...(r.details?.items?.length && { items: r.details.items.map(({ name, price }) => ({ name, ...(price && { price }) })) }),
+  ...(r.details?.website && { website: r.details.website }),
+  // Only where to find the logo; the picture itself stays on this website.
+  ...(r.logoAt && { logo: `site:${r.id}` }),
+});
+
 /** Every step this registration has reached, in order: [name, when, details]. */
 export function reached(r) {
   if (!agreed(r)) return [];
@@ -24,7 +32,7 @@ export function reached(r) {
     // The name they typed. Whether Google has verified the shop is Google's information, so it stays here.
     ...(place ? [['business_selected', r.google.connectedAt, { ...place, name: r.businessName }]] : []),
     ...(place && isManaged(r) ? [['manager_access_confirmed', r.managed.at, place]] : []),
-    ...(place && has('details') && has('team') ? [['profile_done', r.completedAt, { ...place, idea_time: r.team.ideaTime }]] : []),
+    ...(place && has('details') && has('team') ? [['profile_done', r.completedAt, { ...place, idea_time: r.team.ideaTime, ...typed(r) }]] : []),
     ...(r.completedAt ? [['setup_finished', r.completedAt, {}]] : []),
   ];
 }

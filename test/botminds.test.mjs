@@ -67,6 +67,15 @@ test('each step goes once, in the agreed layout, without Google\'s own informati
   assert.deepEqual(steps(), ['agreed', 'profile_done']);
 });
 
+test('what the owner typed about the shop goes along, without the logo picture', async () => {
+  const reg = await join();
+  await store.update(reg.id, agree); await store.update(reg.id, google);
+  await store.update(reg.id, (r) => { r.managed = { location: 'locations/1', at: new Date().toISOString() }; r.logoAt = 'x'; r.team = { ideaTime: '7:30 AM' };
+    r.details = { language: 'Tamil + English', website: 'https://a.in', items: [{ name: 'ACP cladding', price: '350' }, { name: 'Glass work', price: '' }] }; ['social', 'details', 'team', 'baseline'].forEach((s) => finishStep(r, s)); });
+  await tell(reg);
+  assert.deepEqual(JSON.parse(rows.find((r) => r.step === 'profile_done').details), { place_id: 'P1', idea_time: '7:30 AM', items: [{ name: 'ACP cladding', price: '350' }, { name: 'Glass work' }], website: 'https://a.in', logo: `site:${reg.id}` });
+});
+
 test('what Botminds could not save goes again under the same ID', async () => {
   const reg = await join(), ids = [];
   await store.update(reg.id, agree);
