@@ -148,6 +148,13 @@ test('a claimed change is looked at twice: only a real one that matters refuses 
   r = await make(photoJob, env);
   assert.deepEqual([r.made, r.notes], ['own_photo', ['ai_unclear', 'ai_unclear']], 'no clear answer is never a yes');
 });
+test('every claimed change gets the second look, however many there are', async () => {
+  const many = [...Array.from({ length: 7 }, (_, i) => `Wire ${i + 1} is gone`), 'A person was added'];
+  checks = [fine, { changed: many }, { real: [1, 2, 3, 4, 5, 6, 7, 8], minor: [1, 2, 3, 4, 5, 6, 7] }, { changed: [] }];
+  const r = await make(photoJob, env);
+  assert.deepEqual([r.made, r.tries], ['ai_photo', 2]);
+  assert.match(r.notes[0], /person/); assert.doesNotMatch(r.notes[0], /Wire/);
+});
 test('one service is enough, and no two services share a drawing', async () => {
   const { cleanBrief, poster } = await import('../netlify/lib/poster.mjs');
   const one = cleanBrief({ ...brief, services: [{ name: 'Front elevation', icon: 'facade' }] });
