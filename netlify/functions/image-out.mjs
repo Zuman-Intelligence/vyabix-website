@@ -1,0 +1,64 @@
+// Vyabix: Botminds asks here for a finished post image, and asks again with the same job_id until it is ready.
+// It decides nothing about the post. The Gemini key and the WhatsApp key stay on this website; Botminds never sees them.
+//
+// Settings in Netlify:
+//   VYABIX_SEND_KEY, WHATSAPP_TOKEN, WHATSAPP_PHONE_ID   already there for the other files
+//   GEMINI_API_KEY        Google AI key of Zuman, with billing on. Without it, photos are used as they are.
+//   IMAGE_DAILY_LIMIT     most images in one day, all shops together. 100 if left out.
+//   IMAGE_CHECK_MODEL     optional: the Gemini model that looks at photos. gemini-flash-latest if left out.
+//
+// Only a small note about each job is kept here (state and WhatsApp's file number), never a photo.
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { getStore } from "@netlify/blobs";
+import { cleanBrief } from "../lib/poster.mjs";
+
+export const config = { path: "/image-out", method: "POST" };
+
+const hash = (s) => createHash("sha256").update(String(s)).digest();
+const answer = (status, body) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
+export const GIVE_UP = 6 * 60 * 1000; // a job that has said nothing for this long has died
+
+export function signed(raw, at, signature, key, now = Date.now()) {
+  if (!key || key.length < 40 || !/^\d{10}$/.test(at || "") || Math.abs(now / 1000 - Number(at)) > 300) return false;
+  return timingSafeEqual(hash(signature || ""), hash(createHmac("sha256", key).update(`${at}.${raw}`).digest("hex")));
+}
+export function clean(b) {
+  const id = String(b?.job_id || ""), kind = b?.kind, look = b?.look ?? "natural", brief = cleanBrief(b?.brief), trade = String(b?.trade || "").replace(/[^\p{L}\p{M}\p{N} &,-]/gu, " ").trim().slice(0, 60);
+  const file = (v) => /^\d{5,40}$/.test(String(v || ""));
+  if (!id || id.length > 200 || !brief || !["photo", "poster"].includes(kind) || !["natural", "evening", "tidy", "none"].includes(look)) return null;
+  if (kind === "photo" ? !file(b.photo) : !trade) return null;
+  if (b.logo && !file(b.logo)) return null;
+  return { id, kind, look, brief, trade, photo: String(b.photo || ""), logo: String(b.logo || "") };
+}
+export const store = () => getStore({ name: "image-out", consistency: "strong" });
+export const keyOf = (job) => "job/" + hash(job.id).toString("hex");
+
+export default async (req) => {
+  const raw = await req.text(), env = process.env;
+  if (raw.length > 20000 || !signed(raw, req.headers.get("x-vyabix-time"), req.headers.get("x-vyabix-signature"), env.VYABIX_SEND_KEY)) return answer(401, { ok: false, why: "not_allowed" });
+  let job = null;
+  try { job = clean(JSON.parse(raw)); } catch { /* handled below */ }
+  if (!job) return answer(400, { ok: false, why: "bad_request" });
+  if (![env.WHATSAPP_TOKEN, env.WHATSAPP_PHONE_ID].every((v) => String(v || "").trim())) return answer(503, { ok: false, why: "not_set_up" });
+  const s = store(), key = keyOf(job), print = hash(JSON.stringify(job)).toString("hex");
+  try {
+    const now = Date.now(), old = await s.getWithMetadata(key, { type: "json" }), was = old?.data;
+    // The same job_id always means the same image: a changed request needs a new job_id.
+    if (was && was.print !== print) return answer(409, { ok: false, why: "job_id_used" });
+    if (was?.state === "WORKING" && now - was.at < GIVE_UP) return answer(200, { ok: true, state: "WORKING" });
+    if (was && was.state !== "WORKING" && !was.later) { const { print: _, starts, at, ...said } = was; return answer(200, said); }
+    if ((was?.starts || 0) >= 3) return answer(200, { ok: false, why: was.why || "gave_up" });
+    if (!was) {
+      const day = `day/${new Date(now).toISOString().slice(0, 10)}/`, { blobs } = await s.list({ prefix: day });
+      if (blobs.length >= (Number(env.IMAGE_DAILY_LIMIT) || 100)) return answer(200, { ok: false, why: "daily_limit" });
+      await s.set(day + key.slice(4), "1");
+    }
+    const note = { state: "WORKING", at: now, starts: (was?.starts || 0) + 1, print };
+    const { modified } = await s.setJSON(key, note, old ? { onlyIfMatch: old.etag } : { onlyIfNew: true });
+    if (modified) {
+      const went = await fetch(new URL("/image-work", req.url), { method: "POST", body: raw, headers: { "content-type": "application/json", "x-vyabix-time": req.headers.get("x-vyabix-time"), "x-vyabix-signature": req.headers.get("x-vyabix-signature") }, redirect: "manual", signal: AbortSignal.timeout(10000) }).catch(() => null);
+      if (!went?.ok) { await s.setJSON(key, { ...note, state: "FAILED", ok: false, why: "did_not_start", later: true }); return answer(200, { ok: false, why: "did_not_start" }); }
+    }
+    return answer(200, { ok: true, state: "WORKING" });
+  } catch (e) { console.error("Unexpected:", e.name); return answer(200, { ok: false, why: "unclear" }); }
+};
