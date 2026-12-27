@@ -139,6 +139,16 @@ test('"look" only describes the photo: nothing is drawn or sent', async () => {
   assert.ok(!calls.some((c) => /images|media$/.test(c.path)));
   await assert.rejects(make({ id: 'l', kind: 'look', trade: '', photo: '12345' }, { ...env, OPENAI_API_KEY: '' }), (e) => e.why === 'ai_not_set_up');
 });
+test('"Design concept" is written on both pictures when asked for, and an unknown label is refused', async () => {
+  const { STYLES, cleanBrief, poster } = await import('../netlify/lib/poster.mjs');
+  assert.equal(cleanBrief(brief).label, ''); assert.equal(cleanBrief({ ...brief, label: 'concept' }).label, 'concept');
+  for (const label of ['finished', 'toString', 1, {}, ['concept', 'x']]) assert.equal(cleanBrief({ ...brief, label }), null);
+  for (const style of STYLES) assert.notDeepEqual(await poster({ ...brief, style, label: 'concept' }, picture, null, ''), await poster({ ...brief, style }, picture, null, ''), style);
+  checks = [fine];
+  const r = await make({ ...photoJob, look: 'none', brief: cleanBrief({ ...brief, label: 'concept' }) }, env);
+  assert.deepEqual([r.made, r.tries, sent.length], ['own_photo', 0, 2]);
+  assert.deepEqual(sent[1], await poster({ ...cleanBrief({ ...brief, label: 'concept' }), style: 'strip' }, await sharp(picture).rotate().resize(2048, 2048, { fit: 'inside', withoutEnlargement: true }).flatten({ background: '#fff' }).jpeg({ quality: 93 }).toBuffer(), null, ''));
+});
 test('the logo from sign-up is read from this website, and a missing one is not a problem', async () => {
   const asked = [], job = { ...posterJob, logo: 'site:reg-1' };
   checks = [{ text: false, people: false, unsafe: false }];

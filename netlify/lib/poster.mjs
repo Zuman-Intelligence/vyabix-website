@@ -149,6 +149,14 @@ const DRAW = {
   },
 };
 
+// Says on the picture itself that it is a design and not finished work. It sits at the top right of the picture, clear of the logo, town and headline.
+const LABELS = { concept: "Design concept" }, LABEL_Y = { evening: 140, gold: 330, split: 44, clean: 44, bold: 44, card: 24, strip: 28 };
+function badge(b, [x, y, w]) {
+  if (!b.label) return "";
+  const s = LABELS[b.label], bw = wide(s, 25) + 48, left = x + w - (b.style === "card" ? 24 : b.style === "strip" ? 28 : 54) - bw, top = LABEL_Y[b.style] + (b.style === "card" ? y : 0);
+  return `<rect x="${left}" y="${top}" width="${bw}" height="52" rx="26" fill="#0b1829" fill-opacity=".9"/>${text(s, left + 24, top + 35, 25)}`;
+}
+
 // The logo as it is, never recoloured. A see-through logo that would not show up gets a card behind it; a filled-in one gets a card of its own background.
 async function logoLayer(logo, [x, y, w, h, at, on], name) {
   const left = (width) => Math.round(at === "middle" ? x - width / 2 : x);
@@ -182,9 +190,10 @@ function ownIcons(services) {
 // What Botminds may ask for. Anything else is refused, so a wrong brief never becomes a strange picture.
 export function cleanBrief(b) {
   const s = (v, n) => String(v ?? "").replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, n + 1);
-  const out = { style: b?.style, headline: s(b?.headline, 70), name: s(b?.name, 60), city: s(b?.city, 24), address: s(b?.address, 120), phone: s(b?.phone, 16), colour: String(b?.colour || "").toLowerCase(), focus: Math.min(1, Math.max(0, Number(b?.focus ?? 0.5) || 0)),
+  const out = { style: b?.style, headline: s(b?.headline, 70), name: s(b?.name, 60), city: s(b?.city, 24), address: s(b?.address, 120), phone: s(b?.phone, 16), colour: String(b?.colour || "").toLowerCase(), focus: Math.min(1, Math.max(0, Number(b?.focus ?? 0.5) || 0)), label: b?.label ?? "",
     services: (Array.isArray(b?.services) ? b.services : []).slice(0, 6).map((x) => ({ name: s(x?.name, 34), icon: ICONS.includes(x?.icon) ? x.icon : "tick" })).filter((x) => x.name) };
   out.services = ownIcons(out.services);
+  if (out.label !== "" && !Object.hasOwn(LABELS, out.label)) return null; // never left out silently
   if (!STYLES.includes(out.style) || !out.name || !out.headline || !/^#[0-9a-f]{6}$/.test(out.colour)) return null;
   if (out.headline.length > 70 || out.name.length > 60 || out.address.length > 120 || !out.services.length || out.services.some((x) => x.name.length > 34)) return null;
   if (out.phone && !/^[+\d][\d ]{7,15}$/.test(out.phone)) return null;
@@ -197,7 +206,7 @@ export async function poster(brief, picture, logo, note = "") {
   let photo = await sharp(await src.toBuffer()).resize(rw, rh, { fit: "fill" }).extract({ left: Math.round((rw - pw) / 2), top: Math.round((rh - ph) * brief.focus), width: pw, height: ph }).png().toBuffer();
   if (d.round) photo = await sharp(photo).composite([{ input: Buffer.from(`<svg width="${pw}" height="${ph}"><rect width="${pw}" height="${ph}" rx="${d.round}"/></svg>`), blend: "dest-in" }]).png().toBuffer();
   const l = await logoLayer(logo, d.logo, brief.name);
-  const over = new Resvg(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><defs>${SH}</defs>${d.svg}${l.svg}${note ? text(note, w - 14, brief.style === "strip" ? 804 : h - 10, 13, { w: 500, a: "end", c: brief.style === "clean" ? "#5b6472" : "#ffffffb0" }) : ""}</svg>`).render().asPng();
+  const over = new Resvg(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><defs>${SH}</defs>${d.svg}${l.svg}${badge(brief, d.picture)}${note ? text(note, w - 14, brief.style === "strip" ? 804 : h - 10, 13, { w: 500, a: "end", c: brief.style === "clean" ? "#5b6472" : "#ffffffb0" }) : ""}</svg>`).render().asPng();
   return sharp({ create: { width: w, height: h, channels: 3, background: d.back } }).composite([{ input: photo, left: x, top: y }, { input: over }, ...(l.image ? [l.image] : [])]).jpeg({ quality: 90, mozjpeg: true }).toBuffer();
 }
 export const tooLong = (e) => e instanceof Unfit;
