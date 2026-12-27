@@ -9,6 +9,9 @@
 //   IMAGE_DAILY_LIMIT     most images in one day, all shops together. 100 if left out.
 //   IMAGE_CHECK_MODEL     optional: the OpenAI model that looks at photos. gpt-6-luna if left out.
 //
+// A finished image comes back as two files: media_id, tall, for WhatsApp, Instagram and Facebook; and media_id_google, wide and without
+// a phone number, the only one that may go to Google. Without media_id_google there is no picture for Google.
+//
 // Only a small note about each job is kept here (state and WhatsApp's file number), never a photo.
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { getStore } from "@netlify/blobs";
