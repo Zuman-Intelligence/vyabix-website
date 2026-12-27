@@ -100,7 +100,9 @@ function place(address, x, y, width, c, line) {
   const f = must(fit(address, width - 50, 2, 21, 15, 500), "The address");
   return `<g transform="translate(${x} ${y - 20}) scale(1.500)"><path d="M12 22s7-7.200 7-12.500A7 7 0 0 0 5 9.500C5 14.800 12 22 12 22zM12 7a2.600 2.600 0 1 0 .01 0z" fill="none" stroke="${line}" stroke-width="2"/></g>` + f.lines.map((l, i) => text(l, x + 50, y + 5 + (i - (f.lines.length - 1) / 2) * f.size * 1.4 + 1, f.size, { w: 500, c })).join("");
 }
-const foot = (b, y, accent, c, line, o = {}) => (b.phone ? pill(b.phone, W - 54, y - 36, accent, o.pc || c, o.fill) : "") + (b.address ? place(b.address, 54, y, (b.phone ? W - 108 - wide(b.phone, 37) - 150 : W - 108), c, line) : "");
+// Without a phone and an address, the shop's name and town fill the bottom line.
+const signature = (b, y, c) => { const s = b.city ? `${b.name}  |  ${b.city}` : b.name, f = fit(s, W - 108, 1, 30, 16, 700); return f ? text(f.lines[0], W / 2, y + f.size * 0.36, f.size, { a: "middle", c }) : ""; };
+const foot = (b, y, accent, c, line, o = {}) => !b.phone && !b.address ? signature(b, y, c) : (b.phone ? pill(b.phone, W - 54, y - 36, accent, o.pc || c, o.fill) : "") + (b.address ? place(b.address, 54, y, (b.phone ? W - 108 - wide(b.phone, 37) - 150 : W - 108), c, line) : "");
 const fade = (id, c, stops, dir = "x1='0' y1='0' x2='0' y2='1'") => `<linearGradient id="${id}" ${dir}>${stops.map(([p, a]) => `<stop offset="${p}" stop-color="${c}" stop-opacity="${a}"/>`).join("")}</linearGradient>`;
 const SH = '<filter id="sh" x="-10%" y="-30%" width="120%" height="170%"><feDropShadow dx="0" dy="3" stdDeviation="9" flood-color="#000" flood-opacity=".75"/></filter>';
 

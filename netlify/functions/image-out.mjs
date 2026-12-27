@@ -27,9 +27,12 @@ export function signed(raw, at, signature, key, now = Date.now()) {
 export function clean(b) {
   const id = String(b?.job_id || ""), kind = b?.kind, look = b?.look ?? "natural", brief = cleanBrief(b?.brief), trade = String(b?.trade || "").replace(/[^\p{L}\p{M}\p{N} &,-]/gu, " ").trim().slice(0, 60);
   const file = (v) => /^\d{5,40}$/.test(String(v || ""));
+  // "look" only describes a photo; it needs no design.
+  if (kind === "look") return id && id.length <= 200 && file(b.photo) ? { id, kind, trade, photo: String(b.photo) } : null;
   if (!id || id.length > 200 || !brief || !["photo", "poster"].includes(kind) || !["natural", "evening", "tidy", "none"].includes(look)) return null;
   if (kind === "photo" ? !file(b.photo) : !trade) return null;
-  if (b.logo && !file(b.logo)) return null;
+  // A logo sent on WhatsApp, or the one the owner added at sign-up ("site:" and the sign-up's own ID).
+  if (b.logo && !file(b.logo) && !/^site:[\w-]{6,80}$/.test(String(b.logo))) return null;
   return { id, kind, look, brief, trade, photo: String(b.photo || ""), logo: String(b.logo || "") };
 }
 export const store = () => getStore({ name: "image-out", consistency: "strong" });

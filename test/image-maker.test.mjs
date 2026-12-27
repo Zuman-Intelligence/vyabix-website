@@ -93,3 +93,22 @@ test('sizes follow the photo within what OpenAI accepts', () => {
   }
   assert.equal(sizeFor(2048, 400), '');
 });
+test('"look" only describes the photo: nothing is drawn or sent', async () => {
+  checks = [{ ...fine, shows: 'ACP front with glass', signs: ['Highlights'] }];
+  let r = await make({ id: 'l', kind: 'look', trade: 'interior', photo: '12345' }, env);
+  assert.deepEqual([r.state, r.shows, r.signs, r.media_id], ['READY', 'ACP front with glass', ['Highlights'], undefined]);
+  checks = [{ ...fine, signs: [], children: true }];
+  r = await make({ id: 'l', kind: 'look', trade: 'interior', photo: '12345' }, env);
+  assert.deepEqual([r.state, r.why], ['NOT_USABLE', 'children']);
+  assert.ok(!calls.some((c) => /images|media$/.test(c.path)));
+  await assert.rejects(make({ id: 'l', kind: 'look', trade: '', photo: '12345' }, { ...env, OPENAI_API_KEY: '' }), (e) => e.why === 'ai_not_set_up');
+});
+test('the logo from sign-up is read from this website, and a missing one is not a problem', async () => {
+  const asked = [], job = { ...posterJob, logo: 'site:reg-1' };
+  checks = [{ text: false, people: false, unsafe: false }];
+  let r = await make(job, env, async (id) => { asked.push(id); return picture; });
+  assert.deepEqual([asked, r.state, r.notes], [['reg-1'], 'READY', []]);
+  checks = [{ text: false, people: false, unsafe: false }];
+  r = await make(job, env, async () => null);
+  assert.equal(r.state, 'READY'); assert.match(r.notes[0], /logo could not/);
+});
