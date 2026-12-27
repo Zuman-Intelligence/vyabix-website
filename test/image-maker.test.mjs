@@ -73,7 +73,7 @@ test('an edited photo is used only when nothing in it changed', async () => {
   const { body } = to('/v1/images/edits')[0];
   assert.match(body.images[0].image_url, /^data:image\/jpeg;base64,/);
   assert.deepEqual([body.size, body.complexity], ['1024x1280', 'low']);
-  checks = [fine, { changed: ['sign'] }, { changed: ['door'] }];
+  checks = [fine, { changed: ['sign'] }, { real: [1], minor: [] }, { changed: ['door'] }, { real: [1], minor: [] }];
   r = await make(photoJob, env);
   assert.deepEqual([r.made, r.tries], ['own_photo', 2]);
   draw = () => refused(400, 'moderation_blocked'); checks = [fine];
@@ -111,4 +111,25 @@ test('the logo from sign-up is read from this website, and a missing one is not 
   checks = [{ text: false, people: false, unsafe: false }];
   r = await make(job, env, async () => null);
   assert.equal(r.state, 'READY'); assert.match(r.notes[0], /logo could not/);
+});
+test('a claimed change is looked at twice: only a real one that matters refuses the edit', async () => {
+  checks = [fine, { changed: ['A tooth graphic was added', 'The water tank is gone'] }, { real: [2], minor: [2] }];
+  let r = await make(photoJob, env);
+  assert.deepEqual([r.made, r.tries, r.notes], ['ai_photo', 1, []]);
+  assert.equal(to('/v1/responses').at(-1).body.input[0].content.length, 5, 'both halves of both pictures');
+  checks = [fine, { changed: ['A person was added', 'A wire is gone'] }, { real: [1, 2], minor: [2] }, { changed: ['Sign differs'] }, { real: [1], minor: [] }];
+  r = await make(photoJob, env);
+  assert.deepEqual([r.made, r.tries], ['own_photo', 2]);
+  assert.match(r.notes[0], /person/); assert.doesNotMatch(r.notes[0], /wire/);
+  checks = [fine, { changed: ['Door differs'] }, said('hm'), { changed: ['Door differs'] }, { real: 'no', minor: [] }];
+  r = await make(photoJob, env);
+  assert.deepEqual([r.made, r.notes], ['own_photo', ['ai_unclear', 'ai_unclear']], 'no clear answer is never a yes');
+});
+test('one service is enough, and no two services share a drawing', async () => {
+  const { cleanBrief, poster } = await import('../netlify/lib/poster.mjs');
+  const one = cleanBrief({ ...brief, services: [{ name: 'Front elevation', icon: 'facade' }] });
+  assert.equal(one.services.length, 1); assert.equal(cleanBrief({ ...brief, services: [] }), null);
+  for (const style of ['evening', 'gold', 'split', 'clean', 'card', 'bold']) assert.ok((await poster({ ...one, style }, picture, null, '')).length > 1000, style);
+  const icons = cleanBrief({ ...brief, services: ['a', 'b', 'c', 'd', 'e', 'f'].map((name) => ({ name, icon: 'facade' })) }).services.map((s) => s.icon);
+  assert.equal(icons[0], 'facade'); assert.equal(new Set(icons).size, 6);
 });

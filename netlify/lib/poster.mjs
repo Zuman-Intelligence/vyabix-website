@@ -165,13 +165,25 @@ async function logoLayer(logo, [x, y, w, h, at, on], name) {
   return { svg: chip ? `<rect x="${cx}" y="${cy - pad}" width="${cw}" height="${fitted.info.height + pad * 2}" rx="16" fill="${filled ? corner : pale ? "#0f172a" : "#fff"}"/>` : "", image: { input: fitted.data, left: cx + pad, top: cy } };
 }
 
+// Two services never get the same drawing: the second one takes the nearest other icon.
+const NEAR = { facade: ["structure", "partition"], structure: ["facade", "tools"], glazing: ["partition", "clean"], partition: ["glazing", "office"], office: ["structure", "partition"], ceiling: ["light", "home"], gate: ["structure", "tools"], canopy: ["home", "structure"] };
+function ownIcons(services) {
+  const used = new Set();
+  return services.map((s) => {
+    const icon = [s.icon, ...(NEAR[s.icon] || []), "tools", "star"].find((i) => ICONS.includes(i) && !used.has(i)) || "tick";
+    used.add(icon);
+    return { ...s, icon };
+  });
+}
+
 // What Botminds may ask for. Anything else is refused, so a wrong brief never becomes a strange picture.
 export function cleanBrief(b) {
   const s = (v, n) => String(v ?? "").replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, n + 1);
   const out = { style: b?.style, headline: s(b?.headline, 70), name: s(b?.name, 60), city: s(b?.city, 24), address: s(b?.address, 120), phone: s(b?.phone, 16), colour: String(b?.colour || "").toLowerCase(), focus: Math.min(1, Math.max(0, Number(b?.focus ?? 0.5) || 0)),
     services: (Array.isArray(b?.services) ? b.services : []).slice(0, 6).map((x) => ({ name: s(x?.name, 34), icon: ICONS.includes(x?.icon) ? x.icon : "tick" })).filter((x) => x.name) };
+  out.services = ownIcons(out.services);
   if (!STYLES.includes(out.style) || !out.name || !out.headline || !/^#[0-9a-f]{6}$/.test(out.colour)) return null;
-  if (out.headline.length > 70 || out.name.length > 60 || out.address.length > 120 || out.services.length < 2 || out.services.some((x) => x.name.length > 34)) return null;
+  if (out.headline.length > 70 || out.name.length > 60 || out.address.length > 120 || !out.services.length || out.services.some((x) => x.name.length > 34)) return null;
   if (out.phone && !/^[+\d][\d ]{7,15}$/.test(out.phone)) return null;
   return out;
 }
