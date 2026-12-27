@@ -12,6 +12,8 @@
 // A finished image comes back as two files: media_id, tall, for WhatsApp, Instagram and Facebook; and media_id_google, wide and without
 // a phone number, the only one that may go to Google. Without media_id_google there is no picture for Google.
 //
+// "label": "concept" in the brief writes "Design concept" on both pictures. Use it for every picture that is a design and not finished work.
+//
 // Only a small note about each job is kept here (state and WhatsApp's file number), never a photo.
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { getStore } from "@netlify/blobs";
