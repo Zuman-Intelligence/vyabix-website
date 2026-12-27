@@ -4,6 +4,7 @@
 // Zuman is manager of every shop, so one Google sign-in works for all of them.
 //
 // It uses the sign-in our team already made with "Sign in as Vyabix" on /register/team/, so there is no second Google key.
+// A post may ask for a Call now button: Google calls the phone number of the profile itself, so no number is ever sent.
 //
 // Settings in Netlify:
 //   VYABIX_SEND_KEY, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, REGISTER_SECRET   already there for the other files
@@ -28,7 +29,7 @@ export function signedByBotminds(raw, at, signature, key, now = Date.now()) {
 
 // Only a photo post, a text post or a video, with a file from our own link or from Google itself.
 export function clean(b, site) {
-  const id = String(b?.job_id || ""), place = String(b?.place_id || ""), kind = b?.kind, text = String(b?.text || "").trim(), media = String(b?.media || "");
+  const id = String(b?.job_id || ""), place = String(b?.place_id || ""), kind = b?.kind, text = String(b?.text || "").trim(), media = String(b?.media || ""), button = b?.button ?? "";
   if (!id || id.length > 200 || !/^[\w-]{10,300}$/.test(place) || !["post", "video"].includes(kind) || text.length > 1500) return null;
   if (media) {
     let u;
@@ -38,7 +39,9 @@ export function clean(b, site) {
     if (u.protocol !== "https:" || (!ours && !googles)) return null;
   }
   if (kind === "video" ? !media : !text) return null;
-  return { id, place, kind, text, media, language: /[\u0b80-\u0bff]/.test(text) ? "ta" : "en" };
+  // "button": "call" adds Google's own Call now button. Any other button is refused, never left out silently.
+  if (button !== "" && (button !== "call" || kind !== "post")) return null;
+  return { id, place, kind, text, media, button, language: /[\u0b80-\u0bff]/.test(text) ? "ta" : "en" };
 }
 
 class Stop extends Error { constructor(why, code) { super(why); this.why = why; this.code = code; } }
@@ -130,7 +133,7 @@ export async function publish(job, env, store) {
   if ((await store.get(spot, { type: "json" }))?.by !== mine.by) throw new Stop("unclear");
   const body = job.kind === "video"
     ? { mediaFormat: "VIDEO", locationAssociation: { category: "ADDITIONAL" }, sourceUrl: job.media, ...(job.text && { description: job.text }) }
-    : { languageCode: job.language, summary: job.text, topicType: "STANDARD", ...(job.media && { media: [{ mediaFormat: "PHOTO", sourceUrl: job.media }] }) };
+    : { languageCode: job.language, summary: job.text, topicType: "STANDARD", ...(job.button === "call" && { callToAction: { actionType: "CALL" } }), ...(job.media && { media: [{ mediaFormat: "PHOTO", sourceUrl: job.media }] }) };
   let r;
   try { r = await google(`${V4}${where}/${job.kind === "video" ? "media" : "localPosts"}`, env, body); } catch (e) {
     console.error("No clear answer from Google:", e.name);
