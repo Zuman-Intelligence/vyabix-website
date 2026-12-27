@@ -116,6 +116,19 @@ test('sizes follow the photo within what OpenAI accepts', () => {
   }
   assert.equal(sizeFor(2048, 400), '');
 });
+test('on the Google version a long name never runs into the services', async () => {
+  const { poster } = await import('../netlify/lib/poster.mjs'), grey = await sharp({ create: { width: 1200, height: 814, channels: 3, background: '#888' } }).png().toBuffer();
+  const services = ['Front Elevation', 'ACP Cladding', 'Structural Glazing'].map((name) => ({ name, icon: 'tick' }));
+  for (const name of ['UNIVERSAL ASSOCIATES', 'Sri Venkateswara Interior Works', 'Asha']) {
+    const { data, info } = await sharp(await poster({ ...brief, style: 'strip', name, services }, grey, null, '')).extract({ left: 0, top: 822, width: 1200, height: 74 }).greyscale().raw().toBuffer({ resolveWithObject: true });
+    let gap = 0, widest = 0, inside = false;
+    for (let x = 0; x < 1200; x++) {
+      const ink = Array.from({ length: info.height }, (_, y) => data[(y * 1200 + x) * info.channels]).some((v) => v > 120);
+      if (ink) { if (inside) widest = Math.max(widest, gap); inside = true; gap = 0; } else gap++;
+    }
+    assert.ok(widest >= 30, `${name}: ${widest} px between the name and the services`);
+  }
+});
 test('"look" only describes the photo: nothing is drawn or sent', async () => {
   checks = [{ ...fine, shows: 'ACP front with glass', signs: ['Highlights'] }];
   let r = await make({ id: 'l', kind: 'look', trade: 'interior', photo: '12345' }, env);
