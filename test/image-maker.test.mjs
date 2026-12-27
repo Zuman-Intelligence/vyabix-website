@@ -11,19 +11,19 @@ const fine = { shows: 'a chair', children: false, unsafe: false, private: false,
 // A picture with enough detail for the measuring to recognise it.
 const picture = await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1000"><rect width="800" height="1000" fill="#dde"/>${Array.from({ length: 40 }, (_, i) => `<rect x="${(i * 197) % 700}" y="${(i * 331) % 900}" width="${40 + (i * 37) % 90}" height="${30 + (i * 53) % 110}" fill="hsl(${i * 47},60%,${25 + (i * 13) % 50}%)"/>`).join('')}</svg>`)).jpeg().toBuffer();
 
-let calls, checks, draw;
+let calls, checks, draw, sent, lost;
 const said = (value, extra = {}) => Response.json({ status: 'completed', output: [{ type: 'reasoning' }, { type: 'message', content: [{ type: 'output_text', text: typeof value === 'string' ? value : JSON.stringify(value) }] }], ...extra });
 const drawn = () => Response.json({ data: [{ b64_json: picture.toString('base64') }] });
 const refused = (status, code) => Response.json({ error: { code } }, { status });
 beforeEach(() => {
-  calls = []; checks = []; draw = drawn;
+  calls = []; checks = []; sent = []; lost = 0; draw = drawn;
   mock.method(console, 'error', () => {});
   mock.method(globalThis, 'fetch', async (url, init = {}) => {
     const u = new URL(url), body = typeof init.body === 'string' ? JSON.parse(init.body) : null;
     calls.push({ path: u.pathname, auth: init.headers?.Authorization, body });
     if (u.hostname === 'api.openai.com') { const r = u.pathname === '/v1/responses' ? checks.shift() : draw(); return r instanceof Response ? r : said(r); }
     if (u.hostname === 'lookaside.fbsbx.com') return new Response(picture);
-    if (u.pathname.endsWith('/media')) return Response.json({ id: '555555' });
+    if (u.pathname.endsWith('/media')) { sent.push(Buffer.from(await init.body.get('file').arrayBuffer())); return sent.length === lost ? refused(500, '') : Response.json({ id: String(555554 + sent.length) }); }
     return Response.json({ url: 'https://lookaside.fbsbx.com/x', mime_type: 'image/jpeg', file_size: 1000 });
   });
 });
@@ -85,6 +85,29 @@ test('without a key nothing goes to OpenAI and the answer says nobody looked', a
   assert.equal(r.made, 'own_photo'); assert.match(r.notes[0], /Nobody has looked/);
   assert.equal((await make(posterJob, { ...env, OPENAI_API_KEY: '' })).made, 'plain_poster');
   assert.ok(!calls.some((c) => c.path.startsWith('/v1/')));
+});
+test('every style suits WhatsApp, Instagram and Facebook, and comes with a wide one for Google', async () => {
+  const { STYLES } = await import('../netlify/lib/poster.mjs');
+  for (const style of STYLES) {
+    checks = [{ text: false, people: false, unsafe: false }]; sent = []; calls = [];
+    const r = await make({ ...posterJob, brief: { ...brief, style } }, env), all = await Promise.all(sent.map((f) => sharp(f).metadata()));
+    assert.deepEqual([r.media_id, r.media_id_google, sent.length], style === 'strip' ? ['555555', '555555', 1] : ['555555', '555556', 2], style);
+    assert.equal(to('/v1/images/generations').length, 1, 'one AI picture for both');
+    for (const [i, m] of all.entries()) {
+      assert.deepEqual([m.format, m.space, m.channels], ['jpeg', 'srgb', 3]);
+      assert.ok(m.width / m.height >= 0.8 && m.width / m.height <= 1.91 && m.width >= 720 && m.width <= 1440 && m.height >= 720, 'shape for Instagram and Google');
+      assert.ok(sent[i].length > 10240 && sent[i].length < 5e6, 'weight for WhatsApp and Google');
+    }
+    assert.deepEqual([all.at(-1).width, all.at(-1).height], [1200, 900]);
+  }
+});
+test('the Google version never shows the phone or address, and losing it does not lose the post', async () => {
+  const { poster } = await import('../netlify/lib/poster.mjs'), strip = { ...brief, style: 'strip' };
+  assert.deepEqual(await poster({ ...strip, address: '1 Main Road' }, picture, null, ''), await poster({ ...strip, phone: '' }, picture, null, ''));
+  checks = [{ text: false, people: false, unsafe: false }]; lost = 2;
+  const r = await make(posterJob, env);
+  assert.deepEqual([r.state, r.media_id, r.media_id_google], ['READY', '555555', undefined]);
+  assert.match(r.notes.at(-1), /No Google version/);
 });
 test('sizes follow the photo within what OpenAI accepts', () => {
   for (const [w, h] of [[2048, 1536], [1080, 1920], [2048, 900], [500, 500]]) {

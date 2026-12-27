@@ -168,5 +168,10 @@ export async function make(job, env, readLogo = async () => null) {
   // If the words do not fit this style, the roomiest one is tried before giving up.
   let done;
   try { done = await poster(job.brief, base, logo, note); } catch (e) { if (!tooLong(e)) throw e; try { done = await poster({ ...job.brief, style: "card" }, base, logo, note); out.notes.push(e.message + "; another style was used."); } catch (f) { if (!tooLong(f)) throw f; throw new Stop("words_do_not_fit"); } }
-  return { ...out, state: "READY", media_id: await toWhatsApp(done, env) };
+  const sent = { media_id: await toWhatsApp(done, env) };
+  // The same picture for Google: wide, without the phone number (Google may remove a post that shows one) and with little text.
+  // It costs no extra AI picture. If it fails, the main image is still good, and without media_id_google nothing may go to Google.
+  if (job.brief.style === "strip") sent.media_id_google = sent.media_id;
+  else try { sent.media_id_google = await toWhatsApp(await poster({ ...job.brief, style: "strip" }, base, logo, note), env); } catch (e) { out.notes.push("No Google version: " + (tooLong(e) ? e.message : e.why || "it could not be drawn") + "."); }
+  return { ...out, state: "READY", ...sent };
 }
