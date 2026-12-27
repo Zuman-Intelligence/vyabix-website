@@ -7,10 +7,10 @@ const CONNECT_DAYS = 7;
 // Shown on the "What you get" screen and saved word for word with each acceptance.
 // Change `version` whenever the wording changes.
 export const CONSENTS = {
-  version: '2026-12-22',
+  version: '2026-12-27',
   items: [
     { key: 'terms', required: true, text: 'I agree to the [Terms](/terms/) and [Privacy Policy](/privacy/).' },
-    { key: 'content', required: true, text: 'Vyabix may use my business details and photos to make and publish the posts I approve.' },
+    { key: 'content', required: true, text: 'Vyabix may use my business details and photos to make and publish the posts I approve. The AI of OpenAI checks and improves my photos and creates images for my posts, and may process them outside India.' },
     { key: 'whatsapp', required: true, text: 'Send me service messages on WhatsApp: daily ideas, approvals, enquiries and reports.' },
     { key: 'reviews', required: false, text: 'Optional: send review requests to customers whose numbers I share.' },
   ],
