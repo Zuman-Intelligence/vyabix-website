@@ -140,7 +140,10 @@ const DRAW = {
   },
   // The light version for Google: everything on one edge, under a tenth of the picture.
   strip(b) {
-    const s = b.services.slice(0, 3).map((x) => x.name).join("  |  "), f = fit(s, 700, 1, 23, 15, 700);
+    // The services get only the room that the name leaves, and fewer of them are shown when all three do not fit.
+    const n = fit(b.name, 532, 1, 44, 22, 700), room = 1092 - Math.max(380, n ? wide(b.name, n.size) : 532);
+    let f = null;
+    for (let k = Math.min(3, b.services.length); k && !f; k--) f = fit(b.services.slice(0, k).map((x) => x.name).join("  |  "), room, 1, 23, 15, 700);
     return { size: [1200, 900], picture: [0, 0, 1200, 814], back: "#0b1829", logo: [36, 822, 380, 70, "start", "dark"],
       svg: `<rect y="812" width="1200" height="88" fill="#0b1829"/><rect y="812" width="1200" height="4" fill="${b.colour}"/>${f ? text(f.lines[0], 1164, 866, f.size, { a: "end" }) : ""}` };
   },
