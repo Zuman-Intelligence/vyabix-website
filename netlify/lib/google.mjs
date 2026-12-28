@@ -222,8 +222,18 @@ export async function readPosts(token, { account, location }) {
   const r = await get(`https://mybusiness.googleapis.com/v4/${account}/${location}/localPosts?pageSize=100`, token);
   return { posts: r.localPosts || [], more: Boolean(r.nextPageToken) };
 }
-/** The latest reviews as Google gives them, without the rest of the profile. */
-export const readReviewsOnly = (token, { account, location }) => readReviews(token, `https://mybusiness.googleapis.com/v4/${account}/${location}`, location);
+/** Reviews as Google gives them, without the rest of the profile: the latest 50 and up to 5 more pages, 300 in all. */
+export async function readReviewsOnly(token, { account, location }) {
+  const v4 = `https://mybusiness.googleapis.com/v4/${account}/${location}`, all = await readReviews(token, v4, location);
+  let next = all.nextPageToken;
+  const reviews = [...(all.reviews || [])];
+  for (let i = 0; next && i < 5; i++) {
+    const page = await get(`${v4}/reviews?pageSize=50&orderBy=updateTime%20desc&pageToken=${encodeURIComponent(next)}`, token);
+    reviews.push(...(page.reviews || []));
+    next = page.nextPageToken;
+  }
+  return { ...all, reviews };
+}
 export async function readReviewList(token, { account, location }) {
   const r = await readReviews(token, `https://mybusiness.googleapis.com/v4/${account}/${location}`, location);
   return { reviews: r.reviews || [], total: r.totalReviewCount || 0, average: r.averageRating || null, more: (r.totalReviewCount || 0) > (r.reviews || []).length };
