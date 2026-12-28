@@ -17,10 +17,10 @@ import { db } from "../lib/store.mjs";
 
 export const config = { path: "/google-out", method: "POST" };
 
-const V4 = "https://mybusiness.googleapis.com/v4/";
+export const V4 = "https://mybusiness.googleapis.com/v4/";
 const hash = (s) => createHash("sha256").update(String(s)).digest();
 const answer = (status, body) => Response.json(body, { status });
-const need = (env, ...names) => names.every((n) => String(env[n] || "").trim());
+export const need = (env, ...names) => names.every((n) => String(env[n] || "").trim());
 
 export function signedByBotminds(raw, at, signature, key, now = Date.now()) {
   if (!key || key.length < 40 || !/^\d{10}$/.test(at || "") || Math.abs(now / 1000 - Number(at)) > 300) return false;
@@ -44,7 +44,7 @@ export function clean(b, site) {
   return { id, place, kind, text, media, button, language: /[\u0b80-\u0bff]/.test(text) ? "ta" : "en" };
 }
 
-class Stop extends Error { constructor(why, code) { super(why); this.why = why; this.code = code; } }
+export class Stop extends Error { constructor(why, code) { super(why); this.why = why; this.code = code; } }
 
 let saved = { token: "", until: 0, from: "" };
 async function accessToken(env) {
@@ -63,16 +63,16 @@ async function accessToken(env) {
   return saved.token;
 }
 
-async function google(url, env, body) {
+export async function google(url, env, body, method = body ? "POST" : "GET") {
   const res = await fetch(url, {
-    method: body ? "POST" : "GET", redirect: "manual", signal: AbortSignal.timeout(body ? 25000 : 10000),
+    method, redirect: "manual", signal: AbortSignal.timeout(body ? 25000 : 10000),
     headers: { Authorization: "Bearer " + (await accessToken(env)), ...(body && { "Content-Type": "application/json" }) },
     ...(body && { body: JSON.stringify(body) }),
   });
   return { status: res.status, ok: res.ok, back: await res.json().catch(() => null) };
 }
 
-async function read(url, env) {
+export async function read(url, env) {
   let r;
   try { r = await google(url, env); } catch (e) { if (e instanceof Stop) throw e; throw new Stop("google_busy"); }
   if (r.ok) return r.back || {};
@@ -81,7 +81,7 @@ async function read(url, env) {
 }
 
 // Where this shop is in Zuman's Google account: accounts/…/locations/…
-async function shop(place, env, store) {
+export async function shop(place, env, store) {
   const spot = "place/" + hash(place).toString("hex"), known = await store.get(spot);
   if (known) return known;
   const filter = new URLSearchParams({ readMask: "name,metadata", pageSize: "10", filter: `metadata.place_id="${place}"` });
@@ -153,7 +153,7 @@ export async function publish(job, env, store) {
 }
 
 // Zuman's own sign-in, kept encrypted by the website. Empty when nobody has signed in yet or REGISTER_SECRET is a different one.
-async function zumanSignIn(context) {
+export async function zumanSignIn(context) {
   try {
     return (await db(context).getToken("team", "google"))?.refreshToken || "";
   } catch (e) {
