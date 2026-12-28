@@ -1,12 +1,12 @@
 // The messages around the wait for Google access: an email to our team, and two WhatsApp messages to the owner.
 // Each is off until its settings are in Netlify. See docs/register.md.
 import nodemailer from 'nodemailer';
+import { testUsersUrl } from './google.mjs';
 import { sign } from './security.mjs';
 import { hasSaidYes } from './stop.mjs';
 import { messageOwner, whatsappReady } from './whatsapp.mjs';
 
 const LINK_DAYS = 30;
-const GOOGLE_LIST = 'https://console.cloud.google.com/auth/audience?project=kural-513715';
 /** Ends the address of an owner's personal link, /api/register/open?t=... */
 export const linkToken = (id) => sign('link', { id }, LINK_DAYS * 86400);
 
@@ -18,7 +18,7 @@ export function teamEmail(reg, origin, live) {
       `${reg.ownerName} from ${reg.businessName} joined the Vyabix waiting list.`,
       `Google account to add:\n${reg.gmail}`,
       `WhatsApp: +91 ${reg.phone}`,
-      `1. Add it in Google, under Test users:\n${GOOGLE_LIST}`,
+      `1. Add it in Google, under Test users:\n${testUsersUrl()}`,
       `2. Then press "I've added it" next to their name:\n${origin}/register/team/`,
     ].join('\n\n'),
   };

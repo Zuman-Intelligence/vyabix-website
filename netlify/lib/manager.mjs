@@ -1,6 +1,6 @@
 // Vyabix's own Google account as a Manager of an owner's listing. Then only that account signs in every week, not every owner.
 // The team signs it in from /register/team/. See docs/register.md.
-import { acceptInvitation, accessTokenFrom, addManager, listBusinesses, listInvitations, listManagers, removeManager } from './google.mjs';
+import { acceptInvitation, accessTokenFrom, addManager, listBusinesses, listInvitations, listManagers, removeManager, signInEnded } from './google.mjs';
 import { InputError, isManaged } from './registration.mjs';
 
 const TEAM = 'team'; // the owner of our own token in the store
@@ -29,7 +29,7 @@ async function ourToken(store) {
   try {
     return await accessTokenFrom(saved.refreshToken);
   } catch (e) {
-    if (e.reason !== 'invalid_grant') throw e;
+    if (!signInEnded(e)) throw e;
     await store.setSetting('manager', { ...(await store.getSetting('manager')), lost: true });
     return null;
   }
@@ -41,8 +41,7 @@ async function ownersToken(store, reg) {
   try {
     return await accessTokenFrom(saved.refreshToken);
   } catch (e) {
-    // invalid_grant: the owner removed access, or the 7 days are over.
-    if (e.reason !== 'invalid_grant') throw e;
+    if (!signInEnded(e)) throw e;
     return null;
   }
 }
