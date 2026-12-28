@@ -135,6 +135,10 @@ function dash() {
   $('finish').hidden = data.finished;
   $('biz').hidden = data.businesses.length < 2;
   $('biz').replaceChildren(...data.businesses.map((b) => el('option', { value: b.id, textContent: b.name, selected: b.id === data.business.id })));
+  const told = data.insights?.list || [];
+  $('means').hidden = !told.length;
+  $('meansList').replaceChildren(...told.map((x) => el('li', {}, [el('b', { textContent: x.do }), el('span', { textContent: `${x.saw} ${x.means}` })])));
+  $('meansAt').textContent = told.length ? `Checked on ${dayText(data.insights.at.slice(0, 10))}. To do one of these, message Vyabix on WhatsApp. Nothing changes until you approve it.` : '';
   $('apps').replaceChildren(...data.apps.map(card));
 }
 
