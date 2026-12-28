@@ -6,9 +6,21 @@ export const googleReady = () => Boolean(process.env.GOOGLE_CLIENT_ID && process
 /** While Google's consent screen is in Testing, access ends after 7 days and only listed Gmail IDs can sign in. */
 export const googleTesting = () => process.env.GOOGLE_TESTING !== '0';
 
+/** Google's page for adding test users. A client ID starts with its project's number, so the link follows GOOGLE_CLIENT_ID. */
+export function testUsersUrl() {
+  const project = /^(\d+)-/.exec((process.env.GOOGLE_CLIENT_ID || '').trim())?.[1];
+  return `https://console.cloud.google.com/auth/audience${project ? `?project=${project}` : ''}`;
+}
+
 export class GoogleError extends Error {
   constructor(status, reason, message) { super(message); this.status = status; this.reason = reason; }
 }
+
+/**
+ * Whether a saved sign-in is over and the person has to sign in again. invalid_grant: access was removed, or the 7 days
+ * are over. unauthorized_client: the sign-in was made with another OAuth client, so before GOOGLE_CLIENT_ID changed.
+ */
+export const signInEnded = (e) => ['invalid_grant', 'unauthorized_client'].includes(e.reason);
 
 async function call(url, options) {
   const res = await fetch(url, { signal: AbortSignal.timeout(8000), ...options });
