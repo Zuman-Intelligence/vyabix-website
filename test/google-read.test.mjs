@@ -53,6 +53,12 @@ test('the whole profile in plain words, with a delete date and without who wrote
   // It only reads: the one POST is Google's own sign-in.
   assert.deepEqual([...new Set(sent.filter(([m]) => m !== 'GET').map(([, u]) => new URL(u).host))], ['oauth2.googleapis.com']);
 });
+test('every day: only the reviews are asked for', async () => {
+  const [, r] = await ask({ place_id: place, parts: 'reviews' });
+  assert.equal(r.parts, 'reviews'); assert.equal(r.reviews.latest.length, 1); assert.equal('facts' in r, false);
+  assert.equal(sent.some(([, u]) => /media|localPosts|performance/.test(u)), false);
+  assert.equal((await ask({ place_id: place, parts: 'photos' }))[1].why, 'bad_request');
+});
 test('a part Google does not give is named, not shown as empty', async () => {
   noMedia = true;
   const [, r] = await ask();

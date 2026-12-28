@@ -222,6 +222,8 @@ export async function readPosts(token, { account, location }) {
   const r = await get(`https://mybusiness.googleapis.com/v4/${account}/${location}/localPosts?pageSize=100`, token);
   return { posts: r.localPosts || [], more: Boolean(r.nextPageToken) };
 }
+/** The latest reviews as Google gives them, without the rest of the profile. */
+export const readReviewsOnly = (token, { account, location }) => readReviews(token, `https://mybusiness.googleapis.com/v4/${account}/${location}`, location);
 export async function readReviewList(token, { account, location }) {
   const r = await readReviews(token, `https://mybusiness.googleapis.com/v4/${account}/${location}`, location);
   return { reviews: r.reviews || [], total: r.totalReviewCount || 0, average: r.averageRating || null, more: (r.totalReviewCount || 0) > (r.reviews || []).length };
