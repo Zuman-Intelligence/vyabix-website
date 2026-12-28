@@ -2,7 +2,7 @@
 // Messages from customers arrive here too. Only a STOP, a START or the first message's "Yes" is acted on; nothing they write is kept or logged.
 // On test sites, messages from our own test phones are also passed on (lib/pass-on.mjs). See docs/register.md.
 import { createHmac } from 'node:crypto';
-import { tellBotmindsAbout } from '../lib/botminds.mjs';
+import { recordAbout, tellBotmindsAbout } from '../lib/botminds.mjs';
 import { afterYes, mailTeam } from '../lib/invites.mjs';
 import { passOn, testPhones } from '../lib/pass-on.mjs';
 import { safeEqual } from '../lib/security.mjs';
@@ -38,9 +38,10 @@ async function act(m, context) {
     // Only as the answer to our first message.
     if (!(await store.byPhone(phone)).some((r) => r.greeted?.includes(phone))) return null;
     // Typed, the first "Yes" belongs to the sign-up. A later one may answer something Botminds asked.
-    const ours = Boolean(m.text) && !(await hasSaidYes(store, phone));
+    const first = !(await hasSaidYes(store, phone)), ours = Boolean(m.text) && first;
     await saveYes(store, phone, when);
     await afterYes(store, phone, context);
+    if (first) await recordAbout(store, phone, context, 'yes_tapped');
     return { ours };
   }
   await setStopped(store, phone, wish === 'stop', 'reply', when);

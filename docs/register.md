@@ -27,6 +27,7 @@ Mark all of them as secret. Never put them in this repository: it is public.
 | `WHATSAPP_QUIET_TEMPLATE`, `ALERT_PHONE` | Optional. Approved template and the founder's WhatsApp number for the day-2 alert. Values: name, business, where they stopped. Live site only. |
 | `WHATSAPP_READY_TEMPLATE` | Optional. Name of the approved template that tells an owner to come back and sign in. Value: name. The page itself shows which Gmail to use. Button: `https://vyabix.ai/api/register/open?t={{1}}`. Sent from the live site only. |
 | `WHATSAPP_ALLOWED_NUMBERS`, `BOTMINDS_KEY` | Test sites only: leave Production empty. Our own test phones **with country code**, such as `919800000000`, separated by commas, and the Botminds key. See "Passing test messages to Botminds" below. A number without the country code is ignored. |
+| `BOTMINDS_SIGNUPS` | `all` sends everyone's sign-up steps to Botminds from this site. It also needs `BOTMINDS_KEY`. Unset: only our own test phones, on test sites. See "Sending sign-ups to Botminds" below. |
 | `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`, `TEAM_EMAILS` | Optional. The mailbox that emails the team about each new Gmail, and who gets it, separated by commas. `SMTP_PORT` (465 if unset) and `SMTP_FROM` (the user if unset) are for mailboxes that need them. Use an app password, not the mailbox's own password. |
 
 The WhatsApp message also needs the settings in [login.md](login.md). Without any of these, `/register/team/` still shows who is waiting and has a ready-written message to send by hand.
@@ -51,12 +52,18 @@ STOP replies and the "Yes" are read only once Meta sends messages to `/api/whats
 - STOP and START are passed on too; Botminds records them and does not reply. The first typed "Yes" of a sign-up is not passed on, because it answers our own message. A tapped "Yes" is.
 - If Botminds could not save a message, Meta gets a 500 and sends it again. What we already did for it is remembered under `handled/`, so it is not done twice.
 
-**Sending test sign-ups to Botminds.** Test sites only, for the same `WHATSAPP_ALLOWED_NUMBERS`, and only when `BOTMINDS_KEY` is set (`netlify/lib/botminds.mjs`). From "I agree" on, each finished step goes to Botminds' "Website Inbox" as one row: `waitlist_joined`, `agreed`, `business_selected`, `manager_access_confirmed`, `profile_done`, `setup_finished`. A changed answer sends its step again under a new `event_id`.
+**Sending sign-ups to Botminds** (`netlify/lib/botminds.mjs`). Needs `BOTMINDS_KEY`. With `BOTMINDS_SIGNUPS` set to `all`, everyone who signs up on that site is sent, the live site included. Without it, only the phones in `WHATSAPP_ALLOWED_NUMBERS`, and only on test sites. Each step goes to Botminds' "Website Inbox" as one row. A changed answer sends its step again under a new `event_id`.
 
+- **When it starts.** From the first form, because its words now say that Botminds keeps the details (`JOIN_VERSION`). Someone who joined with the older words is sent only after "I agree". What is typed but not sent with the button is never recorded.
+- **Finished steps:** `waitlist_joined` (name, WhatsApp number, Google email, business name, kind of shop, area), `added_to_google`, `ready_sent`, `yes_tapped`, `link_opened`, `code_sent`, `number_verified`, `agreed`, `google_signed_in`, `business_selected`, `manager_access_confirmed`, `social_saved`, `facebook_connected`, `details_saved`, `approver_saved`, `check_shown`, `profile_done`, `setup_finished`, `logged_in`.
+- **What went wrong,** with `result: error` and a short `error_code`: `code_failed`, `google_signin_failed`, `google_signin_cancelled`, `manager_access_failed`, `facebook_failed`, `check_shown`, `login_failed`. Also `no_listing` and `google_skipped`. The same failure within 10 minutes is kept once.
+- Never sent: codes, passwords, keys, the score or Google's figures.
+- **If Botminds can't be reached,** the rows go with the next step or page load, or with the daily tidy-up on the live site. The first tidy-up after switching on also sends earlier sign-ups that agreed.
+- Switching it on sends no WhatsApp message by itself: `WHATSAPP_ALLOWED_NUMBERS` still decides whose messages are passed on.
 - `owner_id` is made from the phone number, so it stays the same when a number signs up again.
 - STOP, "Stop messages" and "Start this test over" send `stop_received`. START, or a new sign-up with the same number, sends `start_received` and then the steps again.
-- From Google, only the place ID is sent. The shop's name is the one the owner typed, `verified` is left out, and `category` is empty because the form doesn't ask for it.
-- What Botminds has saved is remembered under `botminds/<phone>`, which "Start this test over" leaves in place. If Botminds can't be reached, the owner carries on, and the rows go with the next step or page load.
+- From Google, only the place ID is sent. The shop's name and kind are the ones the owner typed, and `verified` is left out.
+- What Botminds has saved is remembered under `botminds/<phone>`, which "Start this test over" leaves in place.
 
 ## The day-2 alert
 

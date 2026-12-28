@@ -30,8 +30,14 @@ export const MANAGER = {
   text: 'Make Vyabix a manager of my Google listing, so I don\'t have to sign in again every week. Vyabix can then read my listing, and publish only what I approve. I stay the owner, and I can remove Vyabix in Google at any time.',
 };
 export const managerConsent = () => ({ key: 'manager', accepted: true, text: MANAGER.text, version: MANAGER.version, language: 'en', channel: 'register page', at: new Date().toISOString() });
-export const JOINING = 'By joining, I allow Vyabix to message me on WhatsApp about my registration.';
-export const joined = () => ({ key: 'joining', accepted: true, text: JOINING, version: '2026-12-24', language: 'en', channel: 'register page', at: new Date().toISOString() });
+const SHARED = 'my details and sign-up steps are kept with its technology provider, Botminds, in the United States';
+export const JOIN_VERSION = '2026-12-28';
+export const JOINING = `By joining, I allow Vyabix to message me on WhatsApp about my registration. I understand that ${SHARED}.`;
+/** The same for the waiting list form, which has no registration behind it. */
+export const WAITING = `By sending this, I allow Vyabix to message me on WhatsApp when my place is ready. I understand that ${SHARED}.`;
+const JOINING_BEFORE = 'By joining, I allow Vyabix to message me on WhatsApp about my registration.';
+/** `seen` is the version the page showed. A page opened before the wording changed is recorded with the words it had. */
+export const joined = (seen) => ({ key: 'joining', accepted: true, ...(seen === JOIN_VERSION ? { text: JOINING, version: JOIN_VERSION } : { text: JOINING_BEFORE, version: '2026-12-24' }), language: 'en', channel: 'register page', at: new Date().toISOString() });
 
 const agreementText = () => [CONSENTS.agreement.lead, ...CONSENTS.agreement.points.map((p) => `- ${p}`), CONSENTS.agreement.end].join('\n');
 
@@ -40,6 +46,20 @@ const lastConsent = (r, key) => (r.consents || []).findLast((c) => c.key === key
 export const agreed = (r) => { const c = lastConsent(r, 'agreement'); return Boolean(c?.accepted) && c.version === CONSENTS.version; };
 /** Whether replies to 3 to 5 star reviews may go out without asking the owner. */
 export const autoReplies = (r) => agreed(r) && Boolean(lastConsent(r, 'autoReplies')?.accepted);
+
+/** Whether this person was told that Botminds keeps their details. Before that, nothing about them may go there. */
+export const mayShare = (r) => agreed(r) || lastConsent(r, 'joining')?.version === JOIN_VERSION;
+
+const NOTES = 80;
+/**
+ * Keeps one thing that happened during the registration, for Botminds: a step, or a try that failed (`code` says why).
+ * Never a code, a password, a key or Google's figures. The same failure again within 10 minutes is kept once.
+ */
+export function note(r, step, details = {}, code = '') {
+  const last = r.noted?.at(-1), at = new Date().toISOString();
+  if (code && last?.step === step && last.code === code && Date.parse(at) - Date.parse(last.at) < 6e5) return;
+  r.noted = [...(r.noted || []), { n: (last?.n || 0) + 1, step, at, details, code }].slice(-NOTES);
+}
 
 const autoReplyRecord = (accepted, channel) => ({ key: 'autoReplies', accepted, text: CONSENTS.autoReplies, version: CONSENTS.version, language: 'en', channel, at: new Date().toISOString() });
 
@@ -89,9 +109,11 @@ export const basics = (d) => ({
   businessName: text(d.businessName, 120, 'your business name'),
   area: text(d.area, 120),
   gmail: email(d.gmail),
+  // What kind of shop it is, in their own words. Google's category is Google's information.
+  category: text(d.category, 60),
 });
 
-export const waiting = (d) => ({ name: text(d.name, 80, 'your name'), phone: phone(d.phone), business: text(d.business, 120, 'your business name') });
+export const waiting = (d) => ({ name: text(d.name, 80, 'your name'), phone: phone(d.phone), business: text(d.business, 120, 'your business name'), ...(d.words === JOIN_VERSION && { words: JOIN_VERSION, text: WAITING }) });
 
 /** Checks one step's answers and returns the change to make to the registration. */
 export const saves = {
@@ -228,7 +250,7 @@ export function ownerView(r, testers) {
   const status = googleStatus(r, testers);
   const last = r.snapshots?.at(-1);
   return {
-    ownerName: r.ownerName, phone: r.phone, businessName: r.businessName, area: r.area, gmail: r.gmail,
+    ownerName: r.ownerName, phone: r.phone, businessName: r.businessName, area: r.area, gmail: r.gmail, category: r.category || '',
     details: r.details || null, team: r.team || null, social: r.social || null, hasLogo: Boolean(r.logoAt),
     google: { status, renew: needsRenewal(r), managed: isManaged(r), email: r.google?.email || '', business: r.google?.location ? r.google : null, businesses: status === 'choose' ? r.google.businesses : [] },
     meta: { page: r.meta?.page || null, pages: r.meta?.page ? [] : r.meta?.pages || [] },
