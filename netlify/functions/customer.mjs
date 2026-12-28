@@ -1,5 +1,5 @@
 // Everything behind vyabix.ai/login: signing in with a password or a WhatsApp code, and the dashboard. See docs/login.md.
-import { tellBotminds } from '../lib/botminds.mjs';
+import { recordAbout, tellBotminds } from '../lib/botminds.mjs';
 import { PERIODS, dashboard } from '../lib/dashboard.mjs';
 import { checkCode, checkPassword, delivery, loginVersion, requestCode, savePassword } from '../lib/login.mjs';
 import { InputError, changePosts, phone, settingsOf, switchAutoReplies } from '../lib/registration.mjs';
@@ -58,9 +58,10 @@ const open = {
     return json({ ok: true }, 200, enter(reg.phone, await savePassword(store, reg.phone, body.password, { first: true })));
   },
 
-  async 'POST login'({ store, body }) {
+  async 'POST login'({ store, body, context }) {
     const who = phone(body.phone);
     const version = await checkPassword(store, who, body.password);
+    await recordAbout(store, who, context, ...(version === null ? ['login_failed', { how: 'typed' }, 'wrong_password'] : ['logged_in', { how: 'typed' }]));
     if (version === null) return json({ error: 'That number and password don\'t match.', code: 'password' }, 401);
     return json({ ok: true }, 200, enter(who, version));
   },
@@ -80,12 +81,14 @@ const open = {
     return json({ phone: to });
   },
 
-  async 'POST verify'({ store, body }) {
+  async 'POST verify'({ store, body, context }) {
     const who = phone(body.phone);
     if (!/^\d{6}$/.test(body.code || '') || !(await checkCode(store, who, body.code))) {
+      await recordAbout(store, who, context, 'login_failed', { how: 'whatsapp' }, 'wrong_code');
       throw new InputError('That code isn\'t right, or it has expired. Please check it or ask for a new one.');
     }
     const version = await loginVersion(store, who);
+    await recordAbout(store, who, context, 'logged_in', { how: 'whatsapp' });
     return json({ ok: true, hasPassword: version > 0 }, 200, enter(who, version, Math.floor(Date.now() / 1000)));
   },
 

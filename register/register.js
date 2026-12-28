@@ -200,10 +200,10 @@
   };
 
   /* ---------- actions ---------- */
-  onSubmit('waitForm', function(){ return api('waitlist', { name:$('wn').value, phone:$('wp').value, business:$('wb').value }).then(after('waitdone')); });
+  onSubmit('waitForm', function(){ return api('waitlist', { name:$('wn').value, phone:$('wp').value, business:$('wb').value, words:S.words }).then(after('waitdone')); });
   onSubmit('basicsForm', function(){
     var d = {}; all('#basicsForm input').forEach(function(i){ d[i.name] = i.value; });
-    return (reg ? api('save', { step:'basics', data:d }) : api('start', Object.assign({ invite:invite }, d))).then(function(){ show(home()); }); });
+    return (reg ? api('save', { step:'basics', data:d }) : api('start', Object.assign({ invite:invite, words:S.words }, d))).then(function(){ show(home()); }); });
   onSubmit('agreeForm', function(){
     var w = straight(), answer = document.querySelector('#ask input:checked');
     if(!answer){ $('askErr').hidden = false; $('ask').scrollIntoView({ block:'center' }); $('ask').querySelector('input').focus({ preventScroll:true }); return Promise.resolve(); }
@@ -307,7 +307,7 @@
   function start(){
     show('loading', false);
     api('state' + (invite ? '?invite=' + encodeURIComponent(invite) : '')).then(function(d){
-      S = d; reg = d.registration; consents();
+      S = d; reg = d.registration; consents(); $('wJoin').textContent = S.waitingWords;
       var at = params.get('at'), problem = PROBLEMS[params.get('problem')];
       if(!at && reg && reg.next === 'done' && reg.google.status === 'connected') fresh();
       var to = at === 'code' && S.link ? 'code' : at === 'find' && !reg && S.delivery !== 'off' ? 'find' : !reg ? (S.invited ? 'basics' : 'waitlist') : (at === 'google' || at === 'social') && reg.agreed && reg.next !== 'hold' ? at : home();

@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import { after, afterEach, before, beforeEach, mock, test } from 'node:test';
 import { startBlobs } from './harness.mjs';
 
-const { INBOX, ownerId, reached, tellBotminds, tellBotmindsAbout } = await import('../netlify/lib/botminds.mjs');
-const { basics, changePosts, finishStep, saves, switchAutoReplies, CONSENTS } = await import('../netlify/lib/registration.mjs');
+const { INBOX, ownerId, reached, tellBotminds, tellBotmindsAbout, tellEverything } = await import('../netlify/lib/botminds.mjs');
+const { basics, changePosts, finishStep, saves, switchAutoReplies, CONSENTS, JOIN_VERSION, WAITING } = await import('../netlify/lib/registration.mjs');
 const { setStopped } = await import('../netlify/lib/stop.mjs');
 const { db } = await import('../netlify/lib/store.mjs');
 const TEST_SITE = { deploy: { context: 'branch-deploy' } }, LIVE = { deploy: { context: 'production' } };
@@ -24,7 +24,7 @@ beforeEach(() => {
   });
   mock.method(console, 'log', () => {}); mock.method(console, 'error', () => {});
 });
-afterEach(() => { mock.restoreAll(); delete process.env.WHATSAPP_ALLOWED_NUMBERS; delete process.env.BOTMINDS_KEY; });
+afterEach(() => { mock.restoreAll(); delete process.env.WHATSAPP_ALLOWED_NUMBERS; delete process.env.BOTMINDS_KEY; delete process.env.BOTMINDS_SIGNUPS; });
 
 const join = () => store.create({ ...basics({ ownerName: 'Priya', phone, businessName: 'Typed Name', area: 'Tiruppur', gmail: 'a@gmail.com' }), done: [], consents: [] });
 const agree = (r) => { saves.agree({ agree: true, version: CONSENTS.version, autoReplies: true })(r); finishStep(r, 'agree'); };
@@ -115,4 +115,83 @@ test('the pages themselves send the steps, and an owner carries on when Botminds
   const login = `vyabix_customer=${sign('customer', { phone, version: await loginVersion(store, phone) }, 60)}`;
   assert.equal((await post(customer, '/api/customer/auto-replies', login, { on: false })).status, 200);
   assert.deepEqual(steps(), ['agreed']);
+});
+
+// Everyone's sign-ups, on the live site too, once BOTMINDS_SIGNUPS is "all".
+const LIVE_ORIGIN = 'https://vyabix.example';
+async function site() {
+  Object.assign(process.env, { BOTMINDS_SIGNUPS: 'all', INVITE_CODES: 'friends', GOOGLE_TESTING: '0' });
+  delete process.env.WHATSAPP_ALLOWED_NUMBERS;
+  const { default: register } = await import('../netlify/functions/register.mjs');
+  let cookie = '';
+  const go = async (path, body, context = LIVE) => {
+    const res = await register(new Request(`${LIVE_ORIGIN}/api/register/${path}`, body ? { method: 'POST', body: JSON.stringify(body), headers: { origin: LIVE_ORIGIN, cookie } } : { headers: { cookie } }), context);
+    cookie = res.headers.get('set-cookie')?.split(';')[0] || cookie;
+    return res;
+  };
+  return { go, live: db(LIVE), id: async () => (await db(LIVE).byPhone(phone))[0].id };
+}
+const person = (more) => ({ invite: 'friends', ownerName: 'Priya', phone, businessName: 'Priya Silks', area: 'Erode', gmail: 'priya@gmail.com', category: 'Saree shop', words: JOIN_VERSION, ...more });
+
+test('everyone: the first tap already goes, with phone, email and kind of shop, and so does what fails', async () => {
+  const { go, live, id } = await site();
+  assert.equal((await go('start', person({ category: '' }))).status, 400);
+  assert.equal((await go('start', person())).status, 200);
+  assert.deepEqual(JSON.parse(rows[0].details), { name: 'Priya', whatsapp_number: `91${phone}`, google_email: 'priya@gmail.com', business_name: 'Priya Silks', category: 'Saree shop', city: 'Erode' });
+  assert.deepEqual(steps(), ['waitlist_joined']);
+  await go('save', { step: 'agree', data: { agree: true, version: CONSENTS.version, autoReplies: false } });
+  assert.deepEqual(steps(), ['agreed']);
+  const { sign } = await import('../netlify/lib/security.mjs');
+  const state = encodeURIComponent(sign('google', { id: await id(), n: 'x' }, 600));
+  await go(`google-callback?state=${state}&error=access_denied`);
+  assert.deepEqual(rows.map((r) => [r.step, r.result, r.error_code]), [['google_signin_cancelled', 'error', 'cancelled']]); steps();
+  await go(`google-callback?state=${state}&error=access_denied`);
+  assert.deepEqual(steps(), [], 'the same failure again at once is kept once');
+  await go('google-callback?state=wrong');
+  assert.equal(rows[0].error_code, 'session_ended'); steps();
+  await go('save', { step: 'google', data: {} });
+  await go('save', { step: 'social', data: { instagram: 'priya' } });
+  await go('save', { step: 'details', data: { items: [{ name: 'Silk sarees', price: '4500' }], language: 'Tamil' } });
+  await go('save', { step: 'team', data: { approver: '', ideaTime: '7:30 AM' } });
+  assert.deepEqual(steps(), ['google_skipped', 'social_saved', 'agreed', 'details_saved', 'approver_saved']);
+  assert.equal((await live.get(await id())).noted.length, 6);
+});
+
+test('everyone: someone who saw the old words is told about only after "I agree"', async () => {
+  const { go } = await site();
+  await go('start', person({ words: undefined }));
+  assert.deepEqual(rows, []);
+  await go('save', { step: 'agree', data: { agree: true, version: CONSENTS.version, autoReplies: true } });
+  assert.deepEqual(steps(), ['waitlist_joined', 'agreed']);
+});
+
+test('everyone: the waiting list without an invite, and what Botminds missed goes the next day', async () => {
+  const { go, live } = await site();
+  status = 500;
+  assert.equal((await go('waitlist', { name: 'Ravi', phone, business: 'Ravi Stores', words: JOIN_VERSION })).status, 200, 'the owner carries on');
+  assert.equal((await live.waitlist()).find((w) => w.phone === phone).text, WAITING);
+  status = 200; rows = [];
+  await tellEverything(live, LIVE);
+  assert.equal(rows.filter((r) => r.owner_id === ownerId(phone)).length, 1);
+  rows = []; await tellEverything(live, LIVE);
+  assert.deepEqual(rows.filter((r) => r.owner_id === ownerId(phone)), []);
+});
+
+test('everyone: codes and links are told as steps, never the code itself, and STOP ends it', async () => {
+  const { go, live, id } = await site();
+  await go('start', person()); steps();
+  await go('find-verify', { phone, code: '123456' });
+  assert.deepEqual(rows.map((r) => [r.step, r.error_code, r.details]), [['code_failed', 'wrong_code', '{}']]); steps();
+  const { linkToken } = await import('../netlify/lib/invites.mjs');
+  await go(`open?t=${linkToken(await id())}`);
+  assert.deepEqual(steps(), ['link_opened']);
+  await setStopped(live, phone, true, 'reply'); await tellBotmindsAbout(live, phone, LIVE); steps();
+  await go(`open?t=${linkToken(await id())}`);
+  assert.deepEqual(rows, []);
+});
+
+test('the live site stays silent until BOTMINDS_SIGNUPS is "all"', async () => {
+  const { go } = await site(); delete process.env.BOTMINDS_SIGNUPS;
+  await go('start', person());
+  assert.deepEqual(rows, []);
 });

@@ -85,6 +85,7 @@ const actions = {
     }
     const sent = await tellOwner(store, reg, context);
     await store.update(reg.id, (r) => { r.readyAt = new Date().toISOString(); r.told = sent ? 'whatsapp' : ''; r.toldAt = sent ? r.readyAt : ''; });
+    await tellBotminds(store, reg.id, context);
     return json({ sent, needsYes: await needsYes(store, reg) });
   },
   // They told one of us, for example by phone. A later STOP or START reply still counts.
@@ -127,8 +128,9 @@ const actions = {
     return json({ ok: true, moved: moved.map((key) => key.split('/')[0]) });
   },
   // Someone sent the message by hand from their own WhatsApp.
-  async 'POST told'({ store, body }) {
+  async 'POST told'({ store, body, context }) {
     const saved = await store.update(String(body.id), (r) => { r.told = 'by hand'; r.toldAt = new Date().toISOString(); });
+    await tellBotminds(store, saved?.id, context);
     return saved ? json({ ok: true }) : json({ error: 'Not found' }, 404);
   },
   async 'POST check'({ store, body }) {
