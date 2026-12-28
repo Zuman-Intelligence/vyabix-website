@@ -11,6 +11,7 @@
 
 import { createHmac, createHash, timingSafeEqual } from "node:crypto";
 import { getStore } from "@netlify/blobs";
+import { noteShown, yesStore } from "../lib/owner-yes.mjs";
 
 export const config = { path: "/whatsapp-out", method: "POST" };
 
@@ -33,7 +34,7 @@ export function clean(m) {
   return { messaging_product: "whatsapp", recipient_type: "individual", to, type, [type]: inner };
 }
 
-export async function send(raw, env, store, call = fetch) {
+export async function send(raw, env, store, call = fetch, shown = async () => {}) {
   let id, message;
   try {
     const body = JSON.parse(raw);
@@ -71,7 +72,8 @@ export async function send(raw, env, store, call = fetch) {
   }
   const sent = back?.messages?.[0]?.id;
   if (res.ok && sent) {
-    await Promise.allSettled([store.setJSON(spot, { id: sent }), store.set(day + hash(id).toString("hex"), "1")]);
+    // The third one remembers which review reply the owner was shown, for google-reply.mjs. If it fails, that reply is simply not posted.
+    await Promise.allSettled([store.setJSON(spot, { id: sent }), store.set(day + hash(id).toString("hex"), "1"), shown(id, sent, message)]);
     return answer(200, { ok: true, id: sent });
   }
   if (res.status >= 500 || !back?.error) return answer(502, { ok: false, why: "unclear" });
@@ -86,5 +88,5 @@ export default async (req) => {
   if (raw.length > 20000 || !signedByBotminds(raw, req.headers.get("x-vyabix-time"), req.headers.get("x-vyabix-signature"), process.env.VYABIX_SEND_KEY)) {
     return answer(401, { ok: false, why: "not_allowed" });
   }
-  return send(raw, process.env, getStore({ name: "whatsapp-out", consistency: "strong" }));
+  return send(raw, process.env, getStore({ name: "whatsapp-out", consistency: "strong" }), fetch, (id, sent, message) => noteShown(yesStore(), id, sent, message));
 };
