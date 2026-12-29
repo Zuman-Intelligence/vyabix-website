@@ -1,10 +1,10 @@
 // Meta calls this with what became of each WhatsApp message (sent, delivered, failed and why). Only the log keeps it.
 // Messages from customers arrive here too. Only a STOP, a START or the first message's "Yes" is acted on; nothing they write is kept or logged.
-// Messages from our own test phones are also passed on (lib/pass-on.mjs). See docs/register.md.
+// Messages from our own test phones, and on test sites from owners who joined, are also passed on (lib/pass-on.mjs). See docs/register.md.
 import { createHmac } from 'node:crypto';
 import { recordAbout, tellBotmindsAbout } from '../lib/botminds.mjs';
 import { afterYes, mailTeam } from '../lib/invites.mjs';
-import { passOn, route } from '../lib/pass-on.mjs';
+import { mayPass, nextStop, passing, passOn } from '../lib/pass-on.mjs';
 import { safeEqual } from '../lib/security.mjs';
 import { asked, hasSaidYes, saveYes, setStopped } from '../lib/stop.mjs';
 import { db } from '../lib/store.mjs';
@@ -70,15 +70,15 @@ export default async function handler(req, context) {
   if (!mac || !safeEqual(mac, req.headers.get('x-hub-signature-256') || '')) return text('Not allowed', 403);
   let data;
   try { data = JSON.parse(raw); } catch { return text('Not JSON', 400); }
-  const next = route(context), { phones } = next, skip = new Set();
+  const on = passing(context), skip = new Set();
   for (const { value } of (data.entry || []).flatMap((e) => e.changes || [])) {
     for (const m of value?.messages || []) {
       // If saving fails, Meta gets an error and sends the message again.
       // While passing on, Meta may also repeat what we have already done, so what we did is remembered by message.
-      let done = phones.length ? await db(context).handled(m.id) : null;
+      let done = on ? await db(context).handled(m.id) : null;
       if (!done) {
         done = await act(m, context);
-        if (done && phones.length) await db(context).setHandled(m.id, done);
+        if (done && on) await db(context).setHandled(m.id, done);
       }
       if (done?.ours) skip.add(m.id);
     }
@@ -87,6 +87,8 @@ export default async function handler(req, context) {
       console[why ? 'error' : 'log']('whatsapp message', s.status, idEnd(s.id), why);
     }
   }
-  const passed = await passOn({ raw, signature: req.headers.get('x-hub-signature-256'), data, skip }, next);
+  // Asked only now, so a first "Yes" counts at once.
+  const phones = on ? await mayPass(data, db(context), context) : [];
+  const passed = await passOn({ raw, signature: req.headers.get('x-hub-signature-256'), data, skip }, phones, nextStop(context));
   return passed ? text('ok') : text('Try again', 500);
 }

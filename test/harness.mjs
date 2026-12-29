@@ -33,7 +33,7 @@ export function resetWorld() {
     email: 'shop@gmail.com', scope: 'openid https://www.googleapis.com/auth/business.manage', refreshFails: false, refreshError: 'invalid_grant', reviewsFail: false, v4Off: false,
     locations: [bakery, { ...bakery, name: 'locations/12', title: 'Test Bakery Express', metadata: {} }], calls: [], sent: [], posts: null, reachFails: false, whatsappFails: false,
     // Vyabix's own account signs in as team@vyabix.test and gets its own tokens.
-    manager: '', managerFails: 0, inviteSlow: 0, inviteAgain: 409,
+    endsIn: 0, manager: '', managerFails: 0, inviteSlow: 0, inviteAgain: 409,
   });
 }
 resetWorld();
@@ -44,7 +44,7 @@ function reply(url, body, { method = 'GET', headers } = {}) {
     if (body.get('grant_type') === 'refresh_token' && world.refreshFails) return [400, { error: world.refreshError }];
     if (body.get('refresh_token') === 'team-refresh' && world.teamFails) return [400, { error: world.refreshError }];
     const us = body.get('refresh_token') === 'team-refresh' || (body.has('code') && world.email === 'team@vyabix.test');
-    return [200, { access_token: us ? 'team-at' : 'at', refresh_token: us ? 'team-refresh' : 'super-secret-refresh', scope: world.scope, id_token: idToken(world.email) }];
+    return [200, { access_token: us ? 'team-at' : 'at', refresh_token: us ? 'team-refresh' : 'super-secret-refresh', scope: world.scope, id_token: idToken(world.email), ...(world.endsIn && { refresh_token_expires_in: world.endsIn }) }];
   }
   const us = headers?.authorization === 'Bearer team-at';
   if (u.host === 'mybusinessaccountmanagement.googleapis.com' && /admins|invitations/.test(p)) {

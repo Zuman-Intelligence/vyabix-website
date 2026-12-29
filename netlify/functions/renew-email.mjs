@@ -4,12 +4,14 @@ import { ourAccount } from '../lib/manager.mjs';
 import { mailTeam } from '../lib/invites.mjs';
 import { needsRenewal } from '../lib/registration.mjs';
 import { allStopped } from '../lib/stop.mjs';
+import { knowGoogle } from '../lib/google-app.mjs';
 import { db } from '../lib/store.mjs';
 
 export const config = { schedule: '30 3 * * *' };
 
 export default async function handler(req, context) {
   const store = db(context);
+  await knowGoogle(store);
   await tellOurs(store);
   await tellRenewals(store);
 }

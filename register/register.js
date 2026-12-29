@@ -22,7 +22,7 @@
     meta: 'Facebook didn\'t answer properly. Please try again, or skip this for now.'
   };
   var invite = params.get('invite') || '';
-  var S = null, reg = null, mine = null, cur = 'loading';
+  var seen = {}, S = null, reg = null, mine = null, cur = 'loading';
 
   all('.wa').forEach(function(a){ a.href = 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(a.dataset.msg); });
 
@@ -80,6 +80,8 @@
     $('back').hidden = ['agree','google','social','details','team'].indexOf(id) < 0;
     all('[data-find]').forEach(function(p){ p.hidden = Boolean(reg) || !S || S.delivery === 'off'; });
     if(enter[id]) enter[id]();
+    // Tells our team which screen is open, once each. Nothing typed is sent, and a failure changes nothing here.
+    if(reg && !seen[reg.phone + id]){ seen[reg.phone + id] = 1; api('seen', { screen:id }).catch(function(){}); }
     if(push !== false) history.pushState({ id:id }, '', '/register/');
     window.scrollTo(0,0);
   }
@@ -100,7 +102,7 @@
       $('bLead').textContent = 'You\'re one of our first businesses, so it\'s free. ' + (S.waitingList ? 'Join the waiting list first. It takes a minute.' : 'This takes about 5 minutes.');
       $('bGo').textContent = reg ? 'Save' : S.waitingList ? 'Join the waiting list' : 'Continue'; $('bJoin').textContent = reg ? '' : S.joining;
       all('#basicsForm input').forEach(function(i){ i.value = reg && reg[i.name] || ''; }); },
-    hold: function(){ $('hFacts').replaceChildren.apply($('hFacts'), Array.from($('facts').cloneNode(true).children)); $('hYes').hidden = !reg.greeted; $('hPhone').textContent = pretty(reg.phone); $('hGmail').textContent = reg.gmail; },
+    hold: function(){ $('hFacts').replaceChildren.apply($('hFacts'), Array.from($('facts').cloneNode(true).children)); $('hYes').hidden = !reg.needsYes; $('hPhone').textContent = pretty(reg.phone); $('hGmail').textContent = reg.gmail; },
     agree: function(){
       // Back from the waiting list: a welcome with their details, and one button that goes straight to Google.
       var w = straight();
@@ -200,7 +202,7 @@
   };
 
   /* ---------- actions ---------- */
-  onSubmit('waitForm', function(){ return api('waitlist', { name:$('wn').value, phone:$('wp').value, business:$('wb').value, words:S.words }).then(after('waitdone')); });
+  onSubmit('waitForm', function(){ return api('waitlist', { name:$('wn').value, phone:$('wp').value, business:$('wb').value, gmail:$('wg').value, words:S.words }).then(function(){ show(reg ? home() : 'waitdone'); }); });
   onSubmit('basicsForm', function(){
     var d = {}; all('#basicsForm input').forEach(function(i){ d[i.name] = i.value; });
     return (reg ? api('save', { step:'basics', data:d }) : api('start', Object.assign({ invite:invite, words:S.words }, d))).then(function(){ show(home()); }); });
@@ -216,7 +218,7 @@
   $('gLater').addEventListener('click', function(){ run(this, googleLater); });
   $('gGmail').addEventListener('click', after('basics')); $('hEdit').addEventListener('click', after('basics'));
   // Someone who left the page open sees the next step as soon as they come back to it.
-  document.addEventListener('visibilitychange', function(){ if(!document.hidden && cur === 'hold') api('state').then(function(){ if(cur === 'hold' && reg && reg.next !== 'hold') show(home()); }).catch(function(){}); });
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden && cur === 'hold') api('state').then(function(){ if(cur !== 'hold' || !reg) return; if(reg.next !== 'hold') show(home()); else enter.hold(); }).catch(function(){}); });
   // After its own login, Facebook sometimes shows its home page instead of coming back. In a new tab, this page stays open.
   // A second try works, because they are logged in by then. Apps' own browsers have no tabs.
   if(!IN_APP){ $('mBtn').target = '_blank'; $('mBtn').addEventListener('click', function(){ $('mBack').hidden = false; }); }
@@ -307,7 +309,7 @@
   function start(){
     show('loading', false);
     api('state' + (invite ? '?invite=' + encodeURIComponent(invite) : '')).then(function(d){
-      S = d; reg = d.registration; consents(); $('wJoin').textContent = S.waitingWords;
+      S = d; reg = d.registration; consents(); $('wJoin').textContent = S.joining;
       var at = params.get('at'), problem = PROBLEMS[params.get('problem')];
       if(!at && reg && reg.next === 'done' && reg.google.status === 'connected') fresh();
       var to = at === 'code' && S.link ? 'code' : at === 'find' && !reg && S.delivery !== 'off' ? 'find' : !reg ? (S.invited ? 'basics' : 'waitlist') : (at === 'google' || at === 'social') && reg.agreed && reg.next !== 'hold' ? at : home();
