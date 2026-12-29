@@ -8,11 +8,12 @@
 //
 // Settings in Netlify:
 //   VYABIX_SEND_KEY, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, REGISTER_SECRET   already there for the other files
-//   GOOGLE_ALLOWED_PLACES   Place IDs we may post to, separated by commas. "all" when we go live.
+//   GOOGLE_ALLOWED_PLACES   Place IDs we may post to, separated by commas. Add "joined" for every shop whose owner joined and made us manager (lib/our-shops.mjs).
 //   GOOGLE_DAILY_LIMIT      most posts in one day, all shops together. 100 if left out.
 
 import { createHmac, createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import { getStore } from "@netlify/blobs";
+import { allowedShop } from "../lib/our-shops.mjs";
 import { db } from "../lib/store.mjs";
 
 export const config = { path: "/google-out", method: "POST" };
@@ -169,8 +170,7 @@ export default async (req, context) => {
   try { job = clean(JSON.parse(raw), new URL(req.url).host); } catch { /* handled below */ }
   if (!job) return answer(400, { ok: false, why: "bad_request" });
   if (!need(env, "GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_ALLOWED_PLACES")) return answer(503, { ok: false, why: "not_set_up" });
-  const allowed = env.GOOGLE_ALLOWED_PLACES.trim();
-  if (allowed.toLowerCase() !== "all" && !allowed.split(",").map((p) => p.trim()).includes(job.place)) return answer(403, { ok: false, why: "shop_not_allowed" });
+  if (!(await allowedShop(env.GOOGLE_ALLOWED_PLACES, db(context), job.place, context))) return answer(403, { ok: false, why: "shop_not_allowed" });
   env.GOOGLE_REFRESH_TOKEN = await zumanSignIn(context);
   if (!env.GOOGLE_REFRESH_TOKEN) return answer(200, { ok: false, why: "google_sign_in" });
   try {
