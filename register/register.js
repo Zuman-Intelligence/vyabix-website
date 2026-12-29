@@ -100,7 +100,7 @@
       $('bLead').textContent = 'You\'re one of our first businesses, so it\'s free. ' + (S.waitingList ? 'Join the waiting list first. It takes a minute.' : 'This takes about 5 minutes.');
       $('bGo').textContent = reg ? 'Save' : S.waitingList ? 'Join the waiting list' : 'Continue'; $('bJoin').textContent = reg ? '' : S.joining;
       all('#basicsForm input').forEach(function(i){ i.value = reg && reg[i.name] || ''; }); },
-    hold: function(){ $('hFacts').replaceChildren.apply($('hFacts'), Array.from($('facts').cloneNode(true).children)); $('hYes').hidden = !reg.greeted; $('hPhone').textContent = pretty(reg.phone); $('hGmail').textContent = reg.gmail; },
+    hold: function(){ $('hFacts').replaceChildren.apply($('hFacts'), Array.from($('facts').cloneNode(true).children)); $('hYes').hidden = !reg.needsYes; $('hPhone').textContent = pretty(reg.phone); $('hGmail').textContent = reg.gmail; },
     agree: function(){
       // Back from the waiting list: a welcome with their details, and one button that goes straight to Google.
       var w = straight();
@@ -216,7 +216,7 @@
   $('gLater').addEventListener('click', function(){ run(this, googleLater); });
   $('gGmail').addEventListener('click', after('basics')); $('hEdit').addEventListener('click', after('basics'));
   // Someone who left the page open sees the next step as soon as they come back to it.
-  document.addEventListener('visibilitychange', function(){ if(!document.hidden && cur === 'hold') api('state').then(function(){ if(cur === 'hold' && reg && reg.next !== 'hold') show(home()); }).catch(function(){}); });
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden && cur === 'hold') api('state').then(function(){ if(cur !== 'hold' || !reg) return; if(reg.next !== 'hold') show(home()); else enter.hold(); }).catch(function(){}); });
   // After its own login, Facebook sometimes shows its home page instead of coming back. In a new tab, this page stays open.
   // A second try works, because they are logged in by then. Apps' own browsers have no tabs.
   if(!IN_APP){ $('mBtn').target = '_blank'; $('mBtn').addEventListener('click', function(){ $('mBack').hidden = false; }); }
