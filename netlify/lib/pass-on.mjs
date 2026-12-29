@@ -1,12 +1,26 @@
-// Test sites only: hands WhatsApp messages from our own test phones on to the test copy of the site that saves them
+// Test sites only: hands WhatsApp messages from our own test phones, and from everyone who joined, on to the test copy of the site that saves them
 // in Botminds. Meta allows one address per app, and /api/whatsapp/status needs it for Yes, STOP and delivery reports.
 import { createHmac } from 'node:crypto';
+import { hasJoined } from './joined.mjs';
+import { mayShare } from './registration.mjs';
 
 export const NEXT = 'https://claude-whatsapp-botminds--vyabix.netlify.app/whatsapp-in';
 
-/** The phones whose messages may be passed on. "all" is deliberately not understood: owners must not reach Botminds from here. */
+/** Our own phones. "all" is deliberately not understood: a stranger who only writes to our number must not reach Botminds. */
 export const testPhones = (context) => (context?.deploy?.context === 'production' ? []
   : (process.env.WHATSAPP_ALLOWED_NUMBERS || '').split(',').map((n) => n.replace(/\D/g, '')).filter((n) => n.length >= 11));
+
+/** Whether this site passes anything on. */
+export const passing = (context) => testPhones(context).length > 0 || (context?.deploy?.context === 'branch-deploy' && Boolean(process.env.BOTMINDS_KEY));
+
+/** The phones in this report whose messages may go on: ours, and owners who joined, confirmed their number and were told that Botminds keeps their messages. */
+export async function mayPass(data, store, context) {
+  const ours = testPhones(context), values = (data.entry || []).flatMap((e) => e.changes || []).map((c) => c.value);
+  const found = new Set(values.flatMap((v) => [...(v?.messages || []).map((m) => m.from), ...(v?.statuses || []).map((s) => s.recipient_id)]));
+  const joined = [];
+  if (passing(context)) for (const n of found) if (!ours.includes(n) && process.env.BOTMINDS_KEY && await hasJoined(store, n, context, mayShare)) joined.push(n);
+  return [...ours, ...joined];
+}
 
 /** The same report with only what concerns the given phones, without the message ids in `skip`. `whole` when nothing had to go. */
 export function onlyFor(phones, data, skip = new Set()) {
