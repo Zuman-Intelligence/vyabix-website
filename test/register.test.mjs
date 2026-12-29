@@ -229,13 +229,14 @@ test('a friend waits until the team has added the Gmail, then gets the way back'
   try {
     const b = browser(), me = who();
     let r = (await b.reg('start', { ...me, gmail: 'new@gmail.com' })).body.registration;
-    assert.equal(r.next, 'hold'); assert.equal(r.greeted, true);
+    assert.equal(r.next, 'hold'); assert.equal(r.needsYes, true);
     assert.deepEqual(world.sent.map((m) => m.name), ['joined_t']);
     await b.reg('save', { step: 'basics', data: { ...me, gmail: 'new@gmail.com', ownerName: 'Priya S' } });
     const row = (await t.team('list')).body.registrations.find((x) => x.phone === r.phone);
     assert.equal(row.google, 'waiting');
     assert.equal(row.needsYes, true);
     await saveYes(store, r.phone, 1);
+    assert.equal((await b.reg('state')).body.registration.needsYes, false, 'the page stops asking for the Yes');
     assert.equal((await t.team('ready', { id: row.id })).body.sent, true);
     const last = world.sent.at(-1);
     assert.deepEqual([last.to, last.name, last.values], [`91${r.phone}`, 'ready_t', ['Priya S']]);
