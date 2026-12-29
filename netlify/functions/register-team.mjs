@@ -31,7 +31,7 @@ function row(r, testers, origin, stops, yes) {
     id: r.id, createdAt: r.createdAt, completedAt: r.completedAt || '',
     ownerName: r.ownerName, phone: r.phone, businessName: r.businessName, area: r.area, gmail: r.gmail,
     step: STEPS.find((s) => !(r.done || []).includes(s)) || 'finished',
-    google: googleStatus(r, testers), googleEmail: r.google?.email || '', googleBusiness: r.google?.title || '',
+    google: googleStatus(r, testers), googleEmail: r.google?.email || '', googleBusiness: r.google?.title || '', placeId: r.google?.placeId || '',
     googleVerified: r.google?.location ? r.google.verified ?? null : null, googleExpires: r.google?.expiresAt || '',
     instagram: r.meta?.page?.instagram?.username || r.social?.instagram || '', facebook: r.meta?.page?.name || r.social?.facebook || '',
     metaConnected: Boolean(r.meta?.page), language: r.details?.language || '', website: r.details?.website || '',
