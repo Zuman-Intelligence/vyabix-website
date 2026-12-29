@@ -1,10 +1,10 @@
 // Meta calls this with what became of each WhatsApp message (sent, delivered, failed and why). Only the log keeps it.
 // Messages from customers arrive here too. Only a STOP, a START or the first message's "Yes" is acted on; nothing they write is kept or logged.
-// On test sites, messages from our own test phones are also passed on (lib/pass-on.mjs). See docs/register.md.
+// Messages from our own test phones are also passed on (lib/pass-on.mjs). See docs/register.md.
 import { createHmac } from 'node:crypto';
 import { recordAbout, tellBotmindsAbout } from '../lib/botminds.mjs';
 import { afterYes, mailTeam } from '../lib/invites.mjs';
-import { passOn, testPhones } from '../lib/pass-on.mjs';
+import { passOn, route } from '../lib/pass-on.mjs';
 import { safeEqual } from '../lib/security.mjs';
 import { asked, hasSaidYes, saveYes, setStopped } from '../lib/stop.mjs';
 import { db } from '../lib/store.mjs';
@@ -70,7 +70,7 @@ export default async function handler(req, context) {
   if (!mac || !safeEqual(mac, req.headers.get('x-hub-signature-256') || '')) return text('Not allowed', 403);
   let data;
   try { data = JSON.parse(raw); } catch { return text('Not JSON', 400); }
-  const phones = testPhones(context), skip = new Set();
+  const next = route(context), { phones } = next, skip = new Set();
   for (const { value } of (data.entry || []).flatMap((e) => e.changes || [])) {
     for (const m of value?.messages || []) {
       // If saving fails, Meta gets an error and sends the message again.
@@ -87,6 +87,6 @@ export default async function handler(req, context) {
       console[why ? 'error' : 'log']('whatsapp message', s.status, idEnd(s.id), why);
     }
   }
-  const passed = await passOn({ raw, signature: req.headers.get('x-hub-signature-256'), data, skip }, phones);
+  const passed = await passOn({ raw, signature: req.headers.get('x-hub-signature-256'), data, skip }, next);
   return passed ? text('ok') : text('Try again', 500);
 }

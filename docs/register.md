@@ -27,6 +27,7 @@ Mark all of them as secret. Never put them in this repository: it is public.
 | `WHATSAPP_QUIET_TEMPLATE`, `ALERT_PHONE` | Optional. Approved template and the founder's WhatsApp number for the day-2 alert. Values: name, business, where they stopped. Live site only. |
 | `WHATSAPP_READY_TEMPLATE` | Optional. Name of the approved template that tells an owner to come back and sign in. Value: name. The page itself shows which Gmail to use. Button: `https://vyabix.ai/api/register/open?t={{1}}`. Sent from the live site only. |
 | `WHATSAPP_ALLOWED_NUMBERS`, `BOTMINDS_KEY` | Test sites only: leave Production empty. Our own test phones **with country code**, such as `919800000000`, separated by commas, and the Botminds key. See "Passing test messages to Botminds" below. A number without the country code is ignored. |
+| `WHATSAPP_LIVE_TEST_NUMBERS` | Production only, optional. Our own test phones with country code. See "When Meta's address is the live site's" below. |
 | `BOTMINDS_SIGNUPS` | `all` sends everyone's sign-up steps to Botminds from this site. It also needs `BOTMINDS_KEY`. Unset: only our own test phones, on test sites. See "Sending sign-ups to Botminds" below. |
 | `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`, `TEAM_EMAILS` | Optional. The mailbox that emails the team about each new Gmail, and who gets it, separated by commas. `SMTP_PORT` (465 if unset) and `SMTP_FROM` (the user if unset) are for mailboxes that need them. Use an app password, not the mailbox's own password. |
 
@@ -51,6 +52,8 @@ STOP replies and the "Yes" are read only once Meta sends messages to `/api/whats
 - Meta's own text and signature are passed on unchanged. Only a report that also holds another number's messages is cut down and signed again.
 - STOP and START are passed on too; Botminds records them and does not reply. The first typed "Yes" of a sign-up is not passed on, because it answers our own message. A tapped "Yes" is.
 - If Botminds could not save a message, Meta gets a 500 and sends it again. What we already did for it is remembered under `handled/`, so it is not done twice.
+
+**When Meta's address is the live site's.** Staging then hears nothing by itself. `WHATSAPP_LIVE_TEST_NUMBERS`, set for Production only, holds our own test phones in the same form. The live site does its own work, then hands those phones' messages and delivery reports to staging's `/api/whatsapp/status`, which carries on as if Meta had called it. Owners' messages never leave the live site. Unset, or `all`: nothing is handed on. Both sites need the same `META_APP_SECRET`. To stop it, delete the setting and publish the live site again.
 
 **Sending sign-ups to Botminds** (`netlify/lib/botminds.mjs`). Needs `BOTMINDS_KEY`. With `BOTMINDS_SIGNUPS` set to `all`, everyone who signs up on that site is sent, the live site included. Without it, only the phones in `WHATSAPP_ALLOWED_NUMBERS`, and only on test sites. Each step goes to Botminds' "Website Inbox" as one row. A changed answer sends its step again under a new `event_id`.
 
