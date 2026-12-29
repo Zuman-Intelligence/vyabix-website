@@ -7,7 +7,7 @@ import { runCheck } from '../lib/check.mjs';
 import { CONSENTS, InputError, agreed, basics, connectExpiry, finishStep, googleStatus, joined, managerConsent, note, ownerView, phone, saves, waiting, JOINING, JOIN_VERSION, MANAGER, WAITING } from '../lib/registration.mjs';
 import { checkCode, delivery, requestCode } from '../lib/login.mjs';
 import { knowGoogle, learnGoogle } from '../lib/google-app.mjs';
-import { greet, tellTeam } from '../lib/invites.mjs';
+import { greet, needsYes, tellTeam } from '../lib/invites.mjs';
 import { cookie, newId, readCookie, safeEqual, sign, verify } from '../lib/security.mjs';
 import { db } from '../lib/store.mjs';
 
@@ -42,6 +42,9 @@ async function refuseTaken(store, phone, ownId) {
 }
 class RegisteredError extends Error {}
 
+/** What the owner's page gets. `needsYes`: we asked for a Yes on WhatsApp and it hasn't come. */
+const shown = async (store, reg) => ({ ...ownerView(reg, await store.testers()), needsYes: await needsYes(store, reg) });
+
 /** Joins someone: the team is told which Gmail to add, and the WhatsApp chat starts. Nobody gets further before the team lets them in. */
 async function join(store, details, words, url, context) {
   const made = await store.create({ ...details, done: [], consents: [joined(words)] });
@@ -50,7 +53,7 @@ async function join(store, details, words, url, context) {
   // Also when nobody waits: the "Yes" is our proof that the number is theirs.
   await greet(store, made, context);
   await tellBotminds(store, made.id, context);
-  return json({ registration: ownerView(made, testers) }, 200, { 'set-cookie': session(made.id) });
+  return json({ registration: await shown(store, made) }, 200, { 'set-cookie': session(made.id) });
 }
 
 /** Without an invite, at most 50 people a day join by themselves, because each one gets a WhatsApp message. */
@@ -64,7 +67,7 @@ const WRONG_CODE = 'That code isn\'t right, or it has expired. Please check it o
 async function opened(store, reg, context) {
   await record(store, reg.id, context, 'number_verified');
   const saved = await store.update(reg.id, (r) => { r.activeAt = new Date().toISOString(); });
-  return json({ registration: ownerView(saved, await store.testers()) }, 200, { 'set-cookie': session(reg.id) });
+  return json({ registration: await shown(store, saved) }, 200, { 'set-cookie': session(reg.id) });
 }
 
 const gets = {
@@ -76,7 +79,7 @@ const gets = {
       manager: us && !us.ended ? MANAGER.text : '',
       googleReady: googleReady(), metaReady: metaReady(), delivery: delivery(context),
       link: link && link.id !== reg?.id ? { ending: link.phone.slice(-4), delivery: delivery(context) } : null,
-      registration: reg ? ownerView(reg, await store.testers()) : null,
+      registration: reg ? await shown(store, reg) : null,
     });
   },
 
@@ -282,7 +285,7 @@ const posts = {
       if (googleStatus(now, await store.testers()) === 'waiting') {
         if (now.gmail !== reg.gmail) await tellTeam(now, url.origin, context);
         await greet(store, now, context); // only if the number is new
-        return json({ registration: ownerView(now, await store.testers()) });
+        return json({ registration: await shown(store, now) });
       }
     }
     return answer;
@@ -335,7 +338,7 @@ const posts = {
 
 async function changed(store, reg, change) {
   const saved = await store.update(reg.id, (r) => { change(r); r.activeAt = new Date().toISOString(); });
-  return json({ registration: ownerView(saved, await store.testers()) });
+  return json({ registration: await shown(store, saved) });
 }
 
 export default async function handler(req, context) {
