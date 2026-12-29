@@ -1,8 +1,10 @@
 // The detailed report: what to fix, the profile checklist and the words customers searched.
 // Everything comes from the owner's own Google sign-in. A part that Google refused is left out.
+import { websiteFixes } from './website.mjs';
+
 const DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
 const LOW = ['ONE', 'TWO', 'THREE'];
-const MAX_FIXES = 6;
+const MAX_FIXES = 8;
 const daysAgo = (t, now) => (now - Date.parse(t)) / 864e5;
 const plural = (n, one, many = `${one}s`) => `${n.toLocaleString('en-IN')} ${n === 1 ? one : many}`;
 const dayName = (d) => d[0] + d.slice(1).toLowerCase();
@@ -29,7 +31,7 @@ export function missingWords(info, searches) {
 /** Splits searches into the shop's own name and everything else, so the two can be compared search by search. */
 const isName = (info, s) => { const name = words(info?.title); return words(s.word).every((w) => name.includes(w)); };
 
-export function buildReport({ info, reviews, media, posts, searches }, now = Date.now()) {
+export function buildReport({ info, reviews, media, posts, searches, site, rows = [] }, now = Date.now()) {
   const fixes = [];
   const add = (weight, what, why, fix) => fixes.push({ weight, what, why, fix });
   const photos = media?.mediaItems?.filter((m) => m.mediaFormat !== 'VIDEO') || [];
@@ -103,6 +105,7 @@ export function buildReport({ info, reviews, media, posts, searches }, now = Dat
     }
   }
 
+  fixes.push(...websiteFixes(site, rows));
   fixes.sort((a, b) => b.weight - a.weight);
   const have = listing.filter((l) => l[1]).length;
   if (listing.length) tiles.push([`${have} of ${listing.length}`, 'profile details filled in', have === listing.length ? 'ok' : have / listing.length >= 0.7 ? 'warn' : 'bad']);
@@ -112,6 +115,8 @@ export function buildReport({ info, reviews, media, posts, searches }, now = Dat
     tiles,
     fixes: fixes.slice(0, MAX_FIXES).map(({ weight, ...f }) => ({ ...f, level: weight >= 7 ? 'high' : weight >= 4 ? 'mid' : 'low' })),
     listing,
+    // Google and the website side by side, for the owner to check.
+    ...(site && { website: { state: site.state, address: site.address || '', opens: site.opens ?? null, secure: site.secure ?? null, mobile: site.mobile ?? null, rows } }),
     // The word, how many people, a number for the bar, and whether it is the shop's own name.
     words: found.slice(0, 6).map((s) => [s.word, people(s), s.people, isName(info, s)]),
     moreWords: Math.max(0, found.length - 6),

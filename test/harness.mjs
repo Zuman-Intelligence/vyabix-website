@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setEnvironmentContext } from '@netlify/blobs';
 import { BlobsServer } from '@netlify/blobs/server';
+import { web } from '../netlify/lib/website.mjs';
 
 Object.assign(process.env, {
   REGISTER_SECRET: 'local-secret-for-tests-only-000', TEAM_KEY: 'local-team-key', INVITE_CODES: 'friends',
@@ -33,6 +34,10 @@ export function resetWorld() {
     email: 'shop@gmail.com', scope: 'openid https://www.googleapis.com/auth/business.manage', refreshFails: false, refreshError: 'invalid_grant', reviewsFail: false, v4Off: false,
     locations: [bakery, { ...bakery, name: 'locations/12', title: 'Test Bakery Express', metadata: {} }], calls: [], sent: [], posts: null, reachFails: false, whatsappFails: false,
     // Vyabix's own account signs in as team@vyabix.test and gets its own tokens.
+    site: {
+      '/': `<html><head><meta name="viewport" content="width=device-width"></head><body><h1>Test Bakery</h1><p>${'Fresh bread and cakes every day for homes and offices in the town. '.repeat(5)}</p><a href="/contact.html">Contact</a><a href="https://www.instagram.com/">Instagram</a><a href="tel:+919843012345">Call</a></body></html>`,
+      '/contact.html': '<p>12 DB Road, RS Puram,<br>Coimbatore, Tamil Nadu - 641002</p>',
+    },
     endsIn: 0, manager: '', managerFails: 0, inviteSlow: 0, inviteAgain: 409,
   });
 }
@@ -101,6 +106,13 @@ function reply(url, body, { method = 'GET', headers } = {}) {
   if (p.endsWith('/7')) return [200, { name: 'Test Page', followers_count: 410 }];
   return [404, { error: { message: `No stand-in for ${url}` } }];
 }
+
+// The shop's own website. `world.site` is what it answers for each path; an error is thrown.
+web.get = async (url) => {
+  const r = world.site[url.pathname];
+  if (r instanceof Error) throw r;
+  return { status: r === undefined ? 404 : 200, to: '', type: 'text/html', html: r || '', ...(typeof r === 'object' && r) };
+};
 
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (input, options = {}) => {

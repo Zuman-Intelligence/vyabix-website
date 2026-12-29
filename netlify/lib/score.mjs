@@ -11,8 +11,9 @@ const STARS = { ONE: 1, TWO: 2, THREE: 3, FOUR: 4, FIVE: 5 };
 const daysAgo = (t, now) => (now - Date.parse(t)) / 864e5;
 const upTo = (value, target) => Math.min(1, value / target);
 
-export function scoreProfile({ info, reviews, media, posts, performance }, now = Date.now()) {
-  const parts = {};
+/** `site` and `rows` come from website.mjs. Without them, only the link on Google counts, as before. */
+export function scoreProfile({ info, reviews, media, posts, performance, site, rows = [] }, now = Date.now()) {
+  const parts = {}, weight = Object.fromEntries(Object.entries(PARTS).map(([k, v]) => [k, v[0]]));
   const facts = { good: [], gaps: [] };
   const photos = media?.mediaItems?.filter((m) => m.mediaFormat !== 'VIDEO') || [];
   const photoCount = media ? Math.max(media.totalMediaItemCount || 0, photos.length) : null;
@@ -68,16 +69,27 @@ export function scoreProfile({ info, reviews, media, posts, performance }, now =
     parts.website = info.websiteUri ? 1 : 0;
     if (info.websiteUri) facts.good.push([3, 'Your website link is on Google']);
     else facts.gaps.push([6, 'There is no website link on your profile']);
+    // The 11 points: 3 for the link, the rest for the website itself. What we could not see is not counted.
+    if (info.websiteUri && site) {
+      const phone = rows.find((r) => r.name === 'Phone number');
+      const checks = site.state === 'down' ? [[8, false]] : site.state === 'ok'
+        ? [[3, true, 'Your website opens'], [2, phone ? phone.state === 'same' : null, 'Website and Google show the same phone number'], [2, site.mobile, 'Your website is made for phones'], [1, site.secure]].filter((c) => c[1] !== null) : [];
+      const total = 3 + checks.reduce((n, c) => n + c[0], 0);
+      parts.website = (3 + checks.reduce((n, c) => n + (c[1] ? c[0] : 0), 0)) / total;
+      if (!checks.length) weight.website = 3;
+      checks.forEach(([w, ok, good]) => { if (ok && good) facts.good.push([w + 0.5, good]); });
+    }
   }
 
   const measured = Object.keys(parts);
   const enough = 'profile' in parts && 'reviews' in parts;
   const top = (list) => list.sort((a, b) => b[0] - a[0]).slice(0, 3).map((f) => f[1]);
   return {
-    score: enough ? Math.round(measured.reduce((s, k) => s + PARTS[k][0] * parts[k], 0)) : null,
-    outOf: measured.reduce((s, k) => s + PARTS[k][0], 0),
-    unmeasured: Object.keys(PARTS).filter((k) => !(k in parts)).map((k) => ({ name: PARTS[k][1], points: PARTS[k][0] })),
-    parts: Object.fromEntries(measured.map((k) => [k, { weight: PARTS[k][0], points: Math.round(PARTS[k][0] * parts[k] * 10) / 10 }])),
+    score: enough ? Math.round(measured.reduce((s, k) => s + weight[k] * parts[k], 0)) : null,
+    outOf: measured.reduce((s, k) => s + weight[k], 0),
+    unmeasured: Object.keys(PARTS).filter((k) => !(k in parts)).map((k) => ({ name: PARTS[k][1], points: PARTS[k][0] }))
+      .concat(parts.website !== undefined && weight.website < PARTS.website[0] ? [{ name: 'Your website', points: PARTS.website[0] - weight.website }] : []),
+    parts: Object.fromEntries(measured.map((k) => [k, { weight: weight[k], points: Math.round(weight[k] * parts[k] * 10) / 10 }])),
     good: top(facts.good),
     gaps: top(facts.gaps),
     stats: {

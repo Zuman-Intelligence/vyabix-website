@@ -172,7 +172,7 @@
       $('repH').textContent = rep.headline || 'Your starting point';
       $('repP').textContent = 'Your Google report for ' + (reg.google.business && reg.google.business.title || reg.businessName) + '.';
       put('tiles', (rep.tiles || []).map(function(x){ return el('div', { className:x[2] }, [el('b', { textContent:x[0] }), el('span', { textContent:x[1] })]); }));
-      put('fixes', fixes.map(function(f){ return el('li', { className:f.level || '' }, [el('div', {}, [el('b', { textContent:f.what }), el('p', { textContent:f.why }), el('p', { className:'do' }, [el('em', { textContent:'Vyabix ' }), f.fix])])]); }));
+      put('fixes', fixes.map(function(f){ return el('li', { className:f.level || '' }, [el('div', {}, [el('b', { textContent:f.what }), el('p', { textContent:f.why }), el('p', { className:'do' }, [el('em', { textContent:f.you ? 'You can do this: ' : 'Vyabix ' }), f.fix])])]); }));
       var found = rep.words || [], most = Math.max.apply(null, found.map(function(w){ return w[2] || 0; }).concat(1));
       put('words', found.map(function(w){ return el('div', { className:'how' + (w[3] ? '' : ' new') }, [el('span', { textContent:w[0] }), el('b', { textContent:w[1] }), el('i', {}, [el('u', { style:'width:' + (w[2] || 0) / most * 100 + '%' })])]); }));
       $('wordsP').textContent = rep.moreWords ? 'And ' + many(rep.moreWords) + ' smaller ' + (rep.moreWords === 1 ? 'search.' : 'searches.') : '';
@@ -180,13 +180,22 @@
       put('stats', stats.filter(function(x){ return t[x[0]] !== null && t[x[0]] !== undefined; }).map(function(x){ return el('div', { className:'stat' }, [el('b', { textContent:many(t[x[0]]) }), el('span', { textContent:x[1] })]); }));
       $('listH').textContent = 'Your profile: ' + have + ' of ' + list.length + ' filled in';
       put('listing', list.map(function(x){ var li = el('li', { className:x[1] ? '' : 'miss' }, [el('span', { textContent:x[0] })]); li.setAttribute('aria-label', x[0] + (x[1] ? ': filled in' : ': missing')); return li; }));
+      // The website next to Google. Only what was really seen on the website.
+      var web = rep.website || {}, SAYS = { same:'Same', good:'Fine', different:'Different', missing:'Not found', broken:'Doesn\'t open your page' };
+      var line = function(name, ok, says, more){ return el('li', { className:ok ? '' : 'miss' }, [el('div', {}, [el('b', { textContent:name }), el('em', { textContent:says })])].concat(more.map(function(m){ return el('p', { textContent:m }); }))); };
+      var seen = [['Opens', web.opens], ['Made for phones', web.mobile], ['Secure', web.secure]].filter(function(x){ return typeof x[1] === 'boolean'; }).map(function(x){ return line(x[0], x[1], x[1] ? 'Yes' : 'No', []); });
+      put('siteRows', (web.state === 'down' ? [line('Opens', false, 'No', [])] : seen).concat((web.rows || []).map(function(w){
+        var social = w.name === 'Instagram' || w.name === 'Facebook', more = w.state === 'good' ? [] : [w.google && (social ? 'You gave us: ' : 'Google: ') + w.google, w.website && 'Website: ' + w.website].filter(Boolean);
+        return line(w.name, w.state === 'same' || w.state === 'good', SAYS[w.state], more);
+      })));
+      $('webP').textContent = web.address || ''; $('scoreWeb').textContent = web.state === 'ok' || web.state === 'down' ? ' and your website' : '';
       // Green only near the top, so a score with urgent fixes never looks finished.
       $('scoreNum').textContent = n; $('scoreOf').textContent = 'out of ' + r.outOf; $('gaugeArc').setAttribute('stroke', share >= 85 ? '#3ddc84' : share >= 50 ? '#ffb648' : '#ff6b6b'); $('gaugeArc').setAttribute('stroke-dashoffset', 314 - 3.14*share);
       $('unmeasured').replaceChildren.apply($('unmeasured'), r.unmeasured.map(function(u){ return el('li', {}, [el('span', { textContent:u.name + ' (' + u.points + ' points)' }), el('b', { textContent:'Not measured yet' })]); }));
       $('scoreText').textContent = (share >= 85 ? 'Strong.' : share >= 50 ? 'Room to grow.' : 'Weak right now.') + ' This is where you start. We\'ll check it again as your posts go out.';
       $('scoreDay').textContent = new Date(r.at).toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' });
       var fact = function(cls, mark){ return function(f){ return el('div', { className:'fact' }, [el('span', { className:'ic ' + cls, textContent:mark }), el('span', { textContent:f })]); }; };
-      put('facts', (fixes.length ? [] : r.gaps.map(fact('bad','!'))).concat(r.good.map(fact('good','✓'))));
+      put('goodFacts', (fixes.length ? [] : r.gaps.map(fact('bad','!'))).concat(r.good.map(fact('good','✓'))));
     },
     done: function(){
       var ok = reg.google.status === 'connected', can = S.googleReady && reg.google.status !== 'waiting';
