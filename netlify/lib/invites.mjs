@@ -65,10 +65,10 @@ export async function afterYes(store, phone, context) {
   }
 }
 
-/** Tells the owner to come back. The template's button opens the live site, so test sites never send it. */
+/** Tells the owner to come back. A template's button opens one fixed site, so branch sites, which share one store, use a template that opens staging. Previews send nothing. */
 export async function tellOwner(store, reg, context) {
-  const template = process.env.WHATSAPP_READY_TEMPLATE;
-  if (!template || !whatsappReady() || context?.deploy?.context !== 'production') return false;
+  const template = { production: process.env.WHATSAPP_READY_TEMPLATE, 'branch-deploy': 'vyabix_place_ready_staging' }[context?.deploy?.context];
+  if (!template || !whatsappReady()) return false;
   if (await needsYes(store, reg)) return false;
   try {
     return await messageOwner(store, reg.phone, template, [reg.ownerName], linkToken(reg.id));

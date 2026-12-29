@@ -41,6 +41,24 @@ async function refuseTaken(store, phone, ownId) {
 }
 class RegisteredError extends Error {}
 
+/** Joins someone: the team is told which Gmail to add, and the WhatsApp chat starts. Nobody gets further before the team lets them in. */
+async function join(store, details, words, url, context) {
+  const made = await store.create({ ...details, done: [], consents: [joined(words)] });
+  const testers = await store.testers();
+  if (googleStatus(made, testers) === 'waiting') {
+    await tellTeam(made, url.origin, context);
+    await greet(store, made, context);
+  }
+  await tellBotminds(store, made.id, context);
+  return json({ registration: ownerView(made, testers) }, 200, { 'set-cookie': session(made.id) });
+}
+
+/** Without an invite, at most 50 people a day join by themselves, because each one gets a WhatsApp message. */
+async function roomToday(store) {
+  const since = new Date(Date.now() - 864e5).toISOString();
+  return (await store.registrations()).filter((r) => !r.invite && r.createdAt > since).length < 50;
+}
+
 const WRONG_CODE = 'That code isn\'t right, or it has expired. Please check it or ask for a new one.';
 /** After the right code: this browser holds the registration from now on. */
 async function opened(store, reg, context) {
@@ -173,14 +191,7 @@ const posts = {
     // Pages opened before this question was added don't have it.
     if (body.words === JOIN_VERSION && !details.category) throw new InputError('Please enter what kind of shop it is.');
     await refuseTaken(store, details.phone);
-    const made = await store.create({ ...details, invite: String(invite), done: [], consents: [joined(body.words)] });
-    const testers = await store.testers();
-    if (googleStatus(made, testers) === 'waiting') {
-      await tellTeam(made, url.origin, context);
-      await greet(store, made, context);
-    }
-    await tellBotminds(store, made.id, context);
-    return json({ registration: ownerView(made, testers) }, 200, { 'set-cookie': session(made.id) });
+    return join(store, { ...details, invite: String(invite) }, body.words, url, context);
   },
 
   async 'link-code'({ store, req, context }) {
@@ -230,9 +241,12 @@ const posts = {
     return opened(store, reg, context);
   },
 
-  async waitlist({ body, store, context }) {
+  // With the Gmail, it is a registration that waits for our team. Pages opened before we asked for it, and more than our limit a day, are only noted.
+  async waitlist({ body, store, url, context }) {
     const entry = { ...waiting(body), at: new Date().toISOString() };
+    const details = body.gmail !== undefined && basics({ ownerName: body.name, phone: body.phone, businessName: body.business, gmail: body.gmail });
     await refuseTaken(store, entry.phone);
+    if (details && body.words === JOIN_VERSION && await roomToday(store)) return join(store, details, body.words, url, context);
     await store.addWaitlist(entry);
     await tellWaiting(store, entry, context);
     return json({ ok: true });

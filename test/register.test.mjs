@@ -95,6 +95,36 @@ test('no invite, or a wrong one, cannot register but can join the waiting list',
   assert.equal((await b.reg('waitlist', { name: 'Ravi', phone: '9843011111', business: 'Ravi Stores' })).status, 200);
 });
 
+test('the waiting list asks for the Gmail, greets at once, and the link follows by itself', async () => {
+  const STAGING = { deploy: { context: 'branch-deploy' } };
+  const store = db({ deploy: { context: 'production' } }), t = await teamUser(); await t.team('testers', { list: '' });
+  Object.assign(process.env, { WHATSAPP_TOKEN: 'wt', WHATSAPP_PHONE_ID: '1', WHATSAPP_JOINED_TEMPLATE: 'joined_t', WHATSAPP_READY_TEMPLATE: 'ready_t' }); world.sent.length = 0;
+  try {
+    const b = browser(), { words } = (await b.reg('state')).body, me = who();
+    const form = { name: 'Ravi', phone: me.phone, business: 'Ravi Stores', words };
+    assert.equal((await b.reg('waitlist', { ...form, gmail: 'not an email' })).status, 400);
+    assert.equal((await b.reg('waitlist', form)).body.registration, undefined, 'a page opened before is only noted');
+    assert.equal(world.sent.length, 0);
+    const r = (await b.reg('waitlist', { ...form, gmail: 'walkin@gmail.com' })).body.registration;
+    assert.deepEqual([r.next, r.gmail], ['hold', 'walkin@gmail.com']);
+    assert.deepEqual(world.sent.map((m) => m.name), ['joined_t']);
+    const list = (await t.team('list')).body, row = list.registrations.find((x) => x.phone === r.phone);
+    assert.equal(list.waitlist.some((w) => w.phone === r.phone), false, 'shown once');
+    assert.equal((await b.reg('google-start')).to.includes('accounts.google.com'), false, 'nobody signs in before our team lets them in');
+    await saveYes(store, r.phone, 1);
+    assert.equal((await t.team('ready', { id: row.id })).body.sent, true);
+    assert.equal(world.sent.at(-1).name, 'ready_t');
+    const { tellOwner } = await import('../netlify/lib/invites.mjs');
+    const test = db(STAGING), reg = await test.create({ phone: '9811100001', ownerName: 'A', businessName: 'B' });
+    assert.equal(await tellOwner(test, reg, { deploy: { context: 'deploy-preview' } }), false);
+    assert.equal(await tellOwner(test, reg, STAGING), true);
+    assert.equal(world.sent.at(-1).name, 'vyabix_place_ready_staging');
+    for (let i = 10; i < 60; i++) await store.create({ phone: `98000000${i}`, ownerName: 'A', businessName: 'B' });
+    const sent = world.sent.length, late = await browser().reg('waitlist', { ...form, phone: who().phone, gmail: 'late@gmail.com' });
+    assert.deepEqual([late.status, late.body.registration, world.sent.length], [200, undefined, sent], 'our limit a day');
+  } finally { for (const k of ['WHATSAPP_TOKEN', 'WHATSAPP_PHONE_ID', 'WHATSAPP_JOINED_TEMPLATE', 'WHATSAPP_READY_TEMPLATE']) delete process.env[k]; }
+});
+
 test('Google sign-in waits until the Gmail is on the test user list', async () => {
   const t = await teamUser(); await t.team('testers', { list: 'other@gmail.com' });
   const b = await signedUp(); await agree(b);

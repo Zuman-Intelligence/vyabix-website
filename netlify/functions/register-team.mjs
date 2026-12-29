@@ -51,7 +51,8 @@ const actions = {
     const [us, regs, testers, waitlist, stops, yes] = await Promise.all([ourAccount(store), store.registrations(), store.testers(), store.waitlist(), allStopped(store), allYes(store)]);
     regs.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     waitlist.sort((a, b) => b.at.localeCompare(a.at));
-    return json({ testSite: context?.deploy?.context !== 'production', testing: googleTesting(), googleReady: googleReady(), manager: us && { email: us.email, expiresAt: us.expiresAt, ended: us.ended, renew: us.renew }, testers, waitlist, registrations: regs.map((r) => row(r, testers, url.origin, stops, yes)) });
+    const known = new Set(regs.map((r) => r.phone));
+    return json({ testSite: context?.deploy?.context !== 'production', testing: googleTesting(), googleReady: googleReady(), manager: us && { email: us.email, expiresAt: us.expiresAt, ended: us.ended, renew: us.renew }, testers, waitlist: waitlist.filter((w) => !known.has(w.phone)), registrations: regs.map((r) => row(r, testers, url.origin, stops, yes)) });
   },
   // Signs in Vyabix's own Google account, which becomes manager of the listings.
   async 'GET google'({ store, url }) {
