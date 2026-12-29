@@ -14,6 +14,10 @@
 //
 // "label": "concept" in the brief writes "Design concept" on both pictures. Use it for every picture that is a design and not finished work.
 //
+// Videos go the same way. "look_video" only says what a video shows; "video" improves the owner's own video; "slides" makes one from 1 to 5 photos.
+// Their "plan" says how: speed (auto, normal), sound (music, keep, none), mood (calm, lively, festive) and shape (wide, tall; for slides only).
+// VIDEO_DAILY_LIMIT: most finished videos in one day, all shops together. 40 if left out.
+//
 // Only a small note about each job is kept here (state and WhatsApp's file number), never a photo.
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { getStore } from "@netlify/blobs";
@@ -34,12 +38,20 @@ export function clean(b) {
   const file = (v) => /^\d{5,40}$/.test(String(v || ""));
   // "look" only describes a photo; it needs no design.
   if (kind === "look") return id && id.length <= 200 && file(b.photo) ? { id, kind, trade, photo: String(b.photo) } : null;
+  if (kind === "look_video") return id && id.length <= 200 && file(b.video) ? { id, kind, trade, video: String(b.video) } : null;
+  if (kind === "video" || kind === "slides") {
+    const p = b.plan || {}, plan = { speed: p.speed ?? "auto", sound: p.sound ?? "music", mood: p.mood ?? "calm", shape: p.shape ?? "wide" }, photos = (Array.isArray(b.photos) ? b.photos : []).map(String);
+    if (!id || id.length > 200 || !["auto", "normal"].includes(plan.speed) || !["music", "keep", "none"].includes(plan.sound) || !["calm", "lively", "festive"].includes(plan.mood) || !["wide", "tall"].includes(plan.shape)) return null;
+    if (kind === "video" ? !file(b.video) : !photos.length || photos.length > 5 || !photos.every(file)) return null;
+    return { id, kind, trade, plan, ...(kind === "video" ? { video: String(b.video) } : { photos }) };
+  }
   if (!id || id.length > 200 || !brief || !["photo", "poster"].includes(kind) || !["natural", "evening", "tidy", "none"].includes(look)) return null;
   if (kind === "photo" ? !file(b.photo) : !trade) return null;
   // A logo sent on WhatsApp, or the one the owner added at sign-up ("site:" and the sign-up's own ID).
   if (b.logo && !file(b.logo) && !/^site:[\w-]{6,80}$/.test(String(b.logo))) return null;
   return { id, kind, look, brief, trade, photo: String(b.photo || ""), logo: String(b.logo || "") };
 }
+export const isVideo = (job) => ["look_video", "video", "slides"].includes(job?.kind);
 export const store = () => getStore({ name: "image-out", consistency: "strong" });
 export const keyOf = (job) => "job/" + hash(job.id).toString("hex");
 
@@ -59,14 +71,14 @@ export default async (req) => {
     if (was && was.state !== "WORKING" && !was.later) { const { print: _, starts, at, ...said } = was; return answer(200, said); }
     if ((was?.starts || 0) >= 3) return answer(200, { ok: false, why: was.why || "gave_up" });
     if (!was) {
-      const day = `day/${new Date(now).toISOString().slice(0, 10)}/`, { blobs } = await s.list({ prefix: day });
-      if (blobs.length >= (Number(env.IMAGE_DAILY_LIMIT) || 100)) return answer(200, { ok: false, why: "daily_limit" });
+      const film = job.kind === "video" || job.kind === "slides", day = `${film ? "video-day" : "day"}/${new Date(now).toISOString().slice(0, 10)}/`, { blobs } = await s.list({ prefix: day });
+      if (blobs.length >= (film ? Number(env.VIDEO_DAILY_LIMIT) || 40 : Number(env.IMAGE_DAILY_LIMIT) || 100)) return answer(200, { ok: false, why: "daily_limit" });
       await s.set(day + key.slice(4), "1");
     }
     const note = { state: "WORKING", at: now, starts: (was?.starts || 0) + 1, print };
     const { modified } = await s.setJSON(key, note, old ? { onlyIfMatch: old.etag } : { onlyIfNew: true });
     if (modified) {
-      const went = await fetch(new URL("/image-work", req.url), { method: "POST", body: raw, headers: { "content-type": "application/json", "x-vyabix-time": req.headers.get("x-vyabix-time"), "x-vyabix-signature": req.headers.get("x-vyabix-signature") }, redirect: "manual", signal: AbortSignal.timeout(10000) }).catch(() => null);
+      const went = await fetch(new URL(isVideo(job) ? "/video-work" : "/image-work", req.url), { method: "POST", body: raw, headers: { "content-type": "application/json", "x-vyabix-time": req.headers.get("x-vyabix-time"), "x-vyabix-signature": req.headers.get("x-vyabix-signature") }, redirect: "manual", signal: AbortSignal.timeout(10000) }).catch(() => null);
       if (!went?.ok) { await s.setJSON(key, { ...note, state: "FAILED", ok: false, why: "did_not_start", later: true }); return answer(200, { ok: false, why: "did_not_start" }); }
     }
     return answer(200, { ok: true, state: "WORKING" });
