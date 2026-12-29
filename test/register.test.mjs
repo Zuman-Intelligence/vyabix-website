@@ -95,6 +95,29 @@ test('no invite, or a wrong one, cannot register but can join the waiting list',
   assert.equal((await b.reg('waitlist', { name: 'Ravi', phone: '9843011111', business: 'Ravi Stores' })).status, 200);
 });
 
+test('open sign-up: anyone gets the full form, waits for our team, and our limit a day holds', async () => {
+  const store = db({ deploy: { context: 'production' } }), t = await teamUser(); await t.team('testers', { list: '' });
+  Object.assign(process.env, { OPEN_SIGNUP: '1', WHATSAPP_TOKEN: 'wt', WHATSAPP_PHONE_ID: '1', WHATSAPP_JOINED_TEMPLATE: 'joined_t' }); world.sent.length = 0;
+  try {
+    const b = browser(), me = { ...who(), invite: '', gmail: 'walkin@gmail.com' };
+    await b.reg('waitlist', { name: 'Ravi', phone: me.phone, business: 'Ravi Stores' });
+    assert.equal((await b.reg('state')).body.invited, true);
+    const r = await b.reg('start', me);
+    assert.deepEqual([r.status, r.body.registration.next], [200, 'hold'], 'the short list does not block the full form');
+    assert.deepEqual(world.sent.map((m) => m.name), ['joined_t'], 'the welcome goes at once');
+    assert.equal((await browser().reg('start', me)).status, 409, 'one registration for each number');
+    process.env.OPEN_SIGNUP = '0';
+    assert.equal((await browser().reg('state')).body.invited, false);
+    process.env.OPEN_SIGNUP = '1';
+    for (let i = 0; i < 50; i++) await store.create({ phone: `98000000${10 + i}`, ownerName: 'A', businessName: 'B' });
+    assert.equal((await browser().reg('state')).body.invited, false);
+    assert.equal((await browser().reg('start', { ...who(), invite: '' })).status, 400);
+    assert.equal((await browser().reg('state?invite=friends')).body.invited, true, 'an invite still works');
+  } finally {
+    for (const k of ['OPEN_SIGNUP', 'WHATSAPP_TOKEN', 'WHATSAPP_PHONE_ID', 'WHATSAPP_JOINED_TEMPLATE']) delete process.env[k];
+  }
+});
+
 test('Google sign-in waits until the Gmail is on the test user list', async () => {
   const t = await teamUser(); await t.team('testers', { list: 'other@gmail.com' });
   const b = await signedUp(); await agree(b);

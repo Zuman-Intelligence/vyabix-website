@@ -35,6 +35,18 @@ const invited = (code) => {
   return Boolean(code) && codes.some((c) => safeEqual(c, code));
 };
 
+/**
+ * Whether anyone gets the full form, without an invite. Joining only puts them on the waiting list: our team still lets each one in.
+ * Staging: yes, without a setting. The live site waits for OPEN_SIGNUP=1. OPEN_SIGNUP=0 closes it anywhere.
+ * At most 50 a day, because each one gets a WhatsApp message. After that, the short form takes over.
+ */
+async function open(store, context) {
+  const set = process.env.OPEN_SIGNUP, staging = ![undefined, 'production', 'deploy-preview', 'dev'].includes(context?.deploy?.context);
+  if (set === '0' || (set !== '1' && !staging)) return false;
+  const since = new Date(Date.now() - 864e5).toISOString();
+  return (await store.registrations()).filter((r) => r.createdAt > since).length < 50;
+}
+
 /** One registration per WhatsApp number: the owner of a number that is already there logs in instead. */
 async function refuseTaken(store, phone, ownId) {
   if ((await store.registrations()).some((r) => r.phone === phone && r.id !== ownId)) throw new RegisteredError();
@@ -53,7 +65,7 @@ const gets = {
   async state({ url, store, reg, req, context }) {
     const link = await linked(req, store), us = await ourAccount(store);
     return json({
-      invited: invited(url.searchParams.get('invite')) || invited(reg?.invite),
+      invited: invited(url.searchParams.get('invite')) || invited(reg?.invite) || await open(store, context),
       consents: CONSENTS, joining: JOINING, waitingWords: WAITING, words: JOIN_VERSION, waitingList: googleTesting(),
       manager: us && !us.ended ? MANAGER.text : '',
       googleReady: googleReady(), metaReady: metaReady(), delivery: delivery(context),
@@ -168,12 +180,12 @@ const posts = {
   async start({ body, reg, store, url, context }) {
     // A browser that finished one registration can start another without the invite link.
     const invite = invited(body.invite) ? body.invite : reg?.invite;
-    if (!invited(invite)) throw new InputError('This link needs a valid invite. Please ask us for a new one.');
+    if (!invited(invite) && !(await open(store, context))) throw new InputError('This link needs a valid invite. Please ask us for a new one.');
     const details = basics(body);
     // Pages opened before this question was added don't have it.
     if (body.words === JOIN_VERSION && !details.category) throw new InputError('Please enter what kind of shop it is.');
     await refuseTaken(store, details.phone);
-    const made = await store.create({ ...details, invite: String(invite), done: [], consents: [joined(body.words)] });
+    const made = await store.create({ ...details, invite: invited(invite) ? String(invite) : '', done: [], consents: [joined(body.words)] });
     const testers = await store.testers();
     if (googleStatus(made, testers) === 'waiting') {
       await tellTeam(made, url.origin, context);

@@ -18,6 +18,7 @@ Mark all of them as secret. Never put them in this repository: it is public.
 | `REGISTER_SECRET` | Random text, 24 characters or more. Signs links and encrypts access tokens. **Changing it disconnects everyone.** |
 | `TEAM_KEY` | Password for `/register/team/`, 12 characters or more. |
 | `INVITE_CODES` | Invite codes, separated by commas. |
+| `OPEN_SIGNUP` | Optional. `1`: everyone gets the full form and the WhatsApp welcome, without an invite, and waits for our team as before. `0`: only with an invite. Left out, staging is open and the live site is not. At most 50 new sign-ups a day; after that, the short waiting list form shows. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | From the Google Cloud OAuth client (type: Web application). |
 | `GOOGLE_TESTING` | Leave unset while the Google app is in Testing. Set to `0` after publishing it: this turns off the Gmail list and the 7-day expiry. |
 | `META_APP_ID`, `META_APP_SECRET` | Optional. Without them the page asks for the Instagram and Facebook names only. |
