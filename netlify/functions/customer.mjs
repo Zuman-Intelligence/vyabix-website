@@ -5,6 +5,7 @@ import { checkCode, checkPassword, delivery, loginVersion, requestCode, savePass
 import { InputError, changePosts, phone, settingsOf, switchAutoReplies } from '../lib/registration.mjs';
 import { cookie, readCookie, sign, verify } from '../lib/security.mjs';
 import { isStopped } from '../lib/stop.mjs';
+import { knowGoogle } from '../lib/google-app.mjs';
 import { db } from '../lib/store.mjs';
 
 const SESSION = 'vyabix_customer', PATH = '/api/customer';
@@ -137,6 +138,7 @@ export default async function handler(req, context) {
   try {
     if (req.method === 'POST' && req.headers.get('origin') !== url.origin) return json({ error: 'Not allowed' }, 403);
     const store = db(context);
+    await knowGoogle(store);
     const session = verify('customer', readCookie(req, SESSION));
     // Setting a new password signs out every other phone and computer.
     const owner = session && session.version === await loginVersion(store, session.phone) ? session.phone : null;

@@ -22,7 +22,7 @@
     meta: 'Facebook didn\'t answer properly. Please try again, or skip this for now.'
   };
   var invite = params.get('invite') || '';
-  var S = null, reg = null, mine = null, cur = 'loading';
+  var seen = {}, S = null, reg = null, mine = null, cur = 'loading';
 
   all('.wa').forEach(function(a){ a.href = 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(a.dataset.msg); });
 
@@ -80,6 +80,8 @@
     $('back').hidden = ['agree','google','social','details','team'].indexOf(id) < 0;
     all('[data-find]').forEach(function(p){ p.hidden = Boolean(reg) || !S || S.delivery === 'off'; });
     if(enter[id]) enter[id]();
+    // Tells our team which screen is open, once each. Nothing typed is sent, and a failure changes nothing here.
+    if(reg && !seen[reg.phone + id]){ seen[reg.phone + id] = 1; api('seen', { screen:id }).catch(function(){}); }
     if(push !== false) history.pushState({ id:id }, '', '/register/');
     window.scrollTo(0,0);
   }

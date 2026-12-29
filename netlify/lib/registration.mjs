@@ -205,7 +205,8 @@ export function forgetGoogle(r) {
   r.snapshots = r.snapshots?.map(scoreOnly);
 }
 
-export const connectExpiry = () => (googleTesting() ? new Date(Date.now() + CONNECT_DAYS * 864e5).toISOString() : null);
+/** When a new sign-in ends. Google says it itself (`endsIn`, in seconds); otherwise 7 days while the app is in Testing. */
+export const connectExpiry = (endsIn) => (endsIn || googleTesting() ? new Date(Date.now() + (endsIn || CONNECT_DAYS * 86400) * 1000).toISOString() : null);
 
 export function nextStep(r, status) {
   // The team has to add the Gmail in Google before anything else can work.

@@ -10,6 +10,7 @@ import { tellBotminds } from '../lib/botminds.mjs';
 import { allStopped, allYes, setStopped } from '../lib/stop.mjs';
 import { messageOwner, whatsappReady } from '../lib/whatsapp.mjs';
 import { cookie, newId, readCookie, safeEqual, sign, verify } from '../lib/security.mjs';
+import { knowGoogle } from '../lib/google-app.mjs';
 import { db } from '../lib/store.mjs';
 
 const SESSION = 'vyabix_team';
@@ -156,7 +157,9 @@ export default async function handler(req, context) {
     }
     if (!verify('team', readCookie(req, SESSION))) return json({ error: 'Please sign in.' }, 401);
     const run = Object.hasOwn(actions, `${req.method} ${action}`) && actions[`${req.method} ${action}`];
-    return run ? await run({ store: db(context), url, body, context }) : json({ error: 'Not found' }, 404);
+    const store = db(context);
+    if (run) await knowGoogle(store);
+    return run ? await run({ store, url, body, context }) : json({ error: 'Not found' }, 404);
   } catch (e) {
     if (e instanceof InputError) return json({ error: e.message }, 400);
     console.error('register-team', action, e);

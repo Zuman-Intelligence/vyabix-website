@@ -6,6 +6,7 @@ import { record, recordAbout, tellBotminds, tellWaiting } from '../lib/botminds.
 import { runCheck } from '../lib/check.mjs';
 import { CONSENTS, InputError, agreed, basics, connectExpiry, finishStep, googleStatus, joined, managerConsent, note, ownerView, phone, saves, waiting, JOINING, JOIN_VERSION, MANAGER, WAITING } from '../lib/registration.mjs';
 import { checkCode, delivery, requestCode } from '../lib/login.mjs';
+import { knowGoogle, learnGoogle } from '../lib/google-app.mjs';
 import { greet, tellTeam } from '../lib/invites.mjs';
 import { cookie, newId, readCookie, safeEqual, sign, verify } from '../lib/security.mjs';
 import { db } from '../lib/store.mjs';
@@ -45,10 +46,9 @@ class RegisteredError extends Error {}
 async function join(store, details, words, url, context) {
   const made = await store.create({ ...details, done: [], consents: [joined(words)] });
   const testers = await store.testers();
-  if (googleStatus(made, testers) === 'waiting') {
-    await tellTeam(made, url.origin, context);
-    await greet(store, made, context);
-  }
+  if (googleStatus(made, testers) === 'waiting') await tellTeam(made, url.origin, context);
+  // Also when nobody waits: the "Yes" is our proof that the number is theirs.
+  await greet(store, made, context);
   await tellBotminds(store, made.id, context);
   return json({ registration: ownerView(made, testers) }, 200, { 'set-cookie': session(made.id) });
 }
@@ -92,10 +92,11 @@ const gets = {
     return goTo(`/register/?at=${at}`, { 'set-cookie': session(id) });
   },
 
-  async 'google-start'({ url, reg, store }) {
+  async 'google-start'({ url, reg, store, context }) {
     if (!reg) return goTo('/register/');
     if (!agreed(reg)) return goTo('/register/?at=mine');
     if (!googleReady() || googleStatus(reg, await store.testers()) === 'waiting') return goTo('/register/?at=google');
+    await record(store, reg.id, context, 'link_opened', { how: 'screen: Google sign-in page' });
     return goTo(signInUrl({
       redirectUri: `${url.origin}/api/register/google-callback`,
       state: sign('google', { id: reg.id, n: newId() }, SIGN_IN),
@@ -105,7 +106,7 @@ const gets = {
 
   async 'google-callback'({ url, reg, store, req, context }) {
     // A late one goes back to the team page too, never into the registration this browser has open.
-    if (verify('google-team', url.searchParams.get('state'), true)) return ourSignIn({ url, store, req });
+    if (verify('google-team', url.searchParams.get('state'), true)) return ourSignIn({ url, store, req, context });
     const WHY = { session: 'session_ended', denied: 'cancelled', scope: 'permission_left_off', google: 'google_error' };
     const back = async (problem) => {
       const step = problem === 'nobusiness' ? 'no_listing' : problem === 'denied' ? 'google_signin_cancelled' : problem ? 'google_signin_failed' : 'google_signed_in';
@@ -117,6 +118,7 @@ const gets = {
     try {
       const got = await exchangeCode(url.searchParams.get('code'), `${url.origin}/api/register/google-callback`);
       if (!got.scope.includes('business.manage') || !got.refreshToken) return back('scope');
+      await learnGoogle(store, got.endsIn, context);
       const businesses = await listBusinesses(got.accessToken);
       await store.putToken(reg.id, 'google', { refreshToken: got.refreshToken });
       await store.update(reg.id, (r) => {
@@ -124,7 +126,7 @@ const gets = {
         // Signing in again after the 7 days keeps the business that was picked before.
         const before = businesses.find((b) => b.location === r.google?.location);
         const pick = before || (businesses.length === 1 ? businesses[0] : null);
-        r.google = { email: got.email, sub: got.sub, connectedAt: new Date().toISOString(), expiresAt: connectExpiry(), ...(pick || { businesses }) };
+        r.google = { email: got.email, sub: got.sub, connectedAt: new Date().toISOString(), expiresAt: connectExpiry(got.endsIn), ...(pick || { businesses }) };
         if (pick) finishStep(r, 'google');
       });
       return back(businesses.length ? '' : 'nobusiness');
@@ -163,7 +165,7 @@ const gets = {
 
 // Vyabix's own account comes back through the same address, because Google only knows this one.
 // Only the browser that started it from the team page has the cookie.
-async function ourSignIn({ url, store, req }) {
+async function ourSignIn({ url, store, req, context }) {
   const back = (result) => goTo(`/register/team/?google=${encodeURIComponent(result)}`);
   const n = verify('google-team', url.searchParams.get('state'))?.n;
   if (!n || verify('google-team', readCookie(req, 'vyabix_team_google'))?.n !== n) return back('session');
@@ -171,7 +173,8 @@ async function ourSignIn({ url, store, req }) {
   try {
     const got = await exchangeCode(url.searchParams.get('code'), `${url.origin}/api/register/google-callback`);
     if (!got.scope.includes('business.manage') || !got.refreshToken) return back('scope');
-    await saveOurAccount(store, { ...got, expiresAt: connectExpiry() });
+    await learnGoogle(store, got.endsIn, context);
+    await saveOurAccount(store, { ...got, expiresAt: connectExpiry(got.endsIn) });
     return back('ok');
   } catch (e) {
     if (e instanceof InputError) return back('other');
@@ -182,7 +185,17 @@ async function ourSignIn({ url, store, req }) {
 
 const LOGO_TYPES = { 'image/png': [0x89, 0x50, 0x4e, 0x47], 'image/jpeg': [0xff, 0xd8, 0xff] };
 
+// The names our team and Botminds see. "seen" says which screen an owner has open, so whoever helps them knows where they are.
+const SCREENS = { hold: 'waiting list', agree: 'what you get', google: 'connect Google', social: 'Instagram and Facebook', details: 'shop details', team: 'approvals and idea time', study: 'score' };
+
 const posts = {
+  /** Once for each screen. Only that it was opened: never what is typed there. */
+  async seen({ body, reg, store }) {
+    const how = Object.hasOwn(SCREENS, body.screen) && `screen: ${SCREENS[body.screen]}`;
+    if (how && !(reg.noted || []).some((n) => n.details?.how === how)) await store.update(reg.id, (r) => note(r, 'link_opened', { how }));
+    return json({ ok: true });
+  },
+
   async start({ body, reg, store, url, context }) {
     // A browser that finished one registration can start another without the invite link.
     const invite = invited(body.invite) ? body.invite : reg?.invite;
@@ -332,6 +345,7 @@ export default async function handler(req, context) {
     const routes = req.method === 'GET' ? gets : req.method === 'POST' ? posts : {};
     if (!Object.hasOwn(routes, action)) return json({ error: 'Not found' }, 404);
     const store = db(context);
+    await knowGoogle(store);
     const id = verify('session', readCookie(req, SESSION))?.id;
     const reg = id ? await store.get(id) : null;
     const told = async (answer) => { await tellBotminds(store, reg?.id, context); return answer; };
