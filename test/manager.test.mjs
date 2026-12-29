@@ -72,6 +72,29 @@ test('one tap makes us manager, and then only our sign-in counts', async () => {
   assert.deepEqual([world.manager, (await store.get(reg.id)).managed], ['', undefined]);
 });
 
+test('after a change of Google project, old sign-ins count as ended and a new one works', async () => {
+  await signInOurs();
+  const ours = await owner(), theirs = await owner();
+  assert.equal((await make(ours)).status, 200);
+  world.teamFails = world.refreshFails = true;
+
+  world.refreshError = 'invalid_client';
+  await assert.rejects(runCheck(store, await store.get(theirs.id)), 'a wrong secret is our mistake, not an ended sign-in');
+  assert.equal((await store.get(theirs.id)).google.lost, undefined);
+  await assert.rejects(runCheck(store, await store.get(ours.id)));
+  assert.equal((await ourAccount(store)).ended, false);
+
+  world.refreshError = 'unauthorized_client';
+  assert.match((await runCheck(store, await store.get(theirs.id))).problem, /access has ended/);
+  assert.equal((await store.get(theirs.id)).google.lost, true, 'the owner is asked to sign in again');
+  assert.match((await runCheck(store, await store.get(ours.id))).problem, /own Google sign-in/);
+  assert.equal((await ourAccount(store)).ended, true, 'the team page asks us to sign in again');
+
+  world.teamFails = world.refreshFails = false;
+  assert.match(await signInOurs(), /google=ok/);
+  assert.equal((await runCheck(store, await store.get(ours.id))).problem, '');
+});
+
 test('a manager cannot add a manager, and the owner is told why', async () => {
   await signInOurs();
   world.managerFails = 403;

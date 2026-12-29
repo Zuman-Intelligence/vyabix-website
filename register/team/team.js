@@ -73,6 +73,7 @@
       ])]); }
   function holds(){
     var list = data.registrations.filter(function(r){ return data.testing && (r.google === 'waiting' || r.readyAt && !r.told && r.google === 'ready'); });
+    $('gList').href = data.testUsersUrl;
     $('hold').hidden = !list.length; $('holdH').textContent = 'Waiting for Google access: ' + list.length;
     document.title = (list.length ? '(' + list.length + ') ' : '') + 'Vyabix registrations';
     $('hl').replaceChildren.apply($('hl'), list.map(waitRow)); }

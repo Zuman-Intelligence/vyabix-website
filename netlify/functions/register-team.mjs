@@ -1,6 +1,6 @@
 // The team's private list of registrations, at /register/team/.
 import { runCheck } from '../lib/check.mjs';
-import { SIGN_IN, googleReady, googleTesting, revoke, signInUrl } from '../lib/google.mjs';
+import { SIGN_IN, googleReady, googleTesting, revoke, signInUrl, testUsersUrl } from '../lib/google.mjs';
 import { InputError, STEPS, agreed, autoReplies, email, forgetGoogle, googleStatus, isManaged, needsRenewal, outOf } from '../lib/registration.mjs';
 import { delivery, waitingCodes } from '../lib/login.mjs';
 import { quiet } from '../lib/quiet.mjs';
@@ -52,7 +52,7 @@ const actions = {
     regs.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     waitlist.sort((a, b) => b.at.localeCompare(a.at));
     const known = new Set(regs.map((r) => r.phone));
-    return json({ testSite: context?.deploy?.context !== 'production', testing: googleTesting(), googleReady: googleReady(), manager: us && { email: us.email, expiresAt: us.expiresAt, ended: us.ended, renew: us.renew }, testers, waitlist: waitlist.filter((w) => !known.has(w.phone)), registrations: regs.map((r) => row(r, testers, url.origin, stops, yes)) });
+    return json({ testSite: context?.deploy?.context !== 'production', testing: googleTesting(), googleReady: googleReady(), testUsersUrl: testUsersUrl(), manager: us && { email: us.email, expiresAt: us.expiresAt, ended: us.ended, renew: us.renew }, testers, waitlist: waitlist.filter((w) => !known.has(w.phone)), registrations: regs.map((r) => row(r, testers, url.origin, stops, yes)) });
   },
   // Signs in Vyabix's own Google account, which becomes manager of the listings.
   async 'GET google'({ store, url }) {

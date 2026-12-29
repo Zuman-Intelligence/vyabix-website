@@ -85,7 +85,8 @@ While the Google app is in testing, access ends 7 days after each sign-in.
 
 - Turn on: My Business Account Management API, My Business Business Information API, Business Profile Performance API, and Google My Business API (v4). Google shows v4 only to some projects. Without it, turn on Business Profile Reviews API (alpha), which the page uses for reviews instead; photos and posts are then left out of the score.
 - Redirect addresses on the OAuth client: `https://vyabix.ai/api/register/google-callback` and `https://staging--vyabix.netlify.app/api/register/google-callback`.
-- While in Testing: add each Gmail under Audience, Test users, then on `/register/team/`.
+- While in Testing: add each Gmail under Audience, Test users, then on `/register/team/`. The link to that list on the team page and in the team email follows `GOOGLE_CLIENT_ID`, whose first digits are the project's number.
+- **Changing to another project or client** (a new `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`): sign-ins made with the old client stop working. Copy the test users to the new project first, then use "Sign in as Vyabix" again on staging and on the live site. Owners who have not made us manager sign in again too. Manager access on the listings stays. Leave `REGISTER_SECRET` as it is.
 
 ## Data
 
