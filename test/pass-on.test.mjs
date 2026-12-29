@@ -6,6 +6,7 @@ import { startBlobs } from './harness.mjs';
 const { default: status } = await import('../netlify/functions/whatsapp-status.mjs');
 const { db } = await import('../netlify/lib/store.mjs');
 const { NEXT } = await import('../netlify/lib/pass-on.mjs');
+const { JOIN_VERSION, joined } = await import('../netlify/lib/registration.mjs');
 const sign = (body) => `sha256=${createHmac('sha256', 'app-secret').update(body).digest('hex')}`;
 const TEST_SITE = { deploy: { context: 'branch-deploy' } }, LIVE = { deploy: { context: 'production' } };
 const OURS = '919876503001', OWNER = '919876503002';
@@ -39,7 +40,7 @@ beforeEach(() => {
   mock.method(globalThis, 'fetch', async (url, init) => { if (/localhost|127\.0\.0\.1/.test(String(url?.url ?? url))) return real(url, init); calls.push({ url: String(url), ...init }); return answer(); });
   mock.method(console, 'log', () => {}); mock.method(console, 'error', () => {});
 });
-afterEach(() => { mock.restoreAll(); delete process.env.WHATSAPP_ALLOWED_NUMBERS; });
+afterEach(() => { mock.restoreAll(); delete process.env.WHATSAPP_ALLOWED_NUMBERS; delete process.env.BOTMINDS_KEY; });
 
 test('only our test phone is passed on, with a signature the next site accepts', async () => {
   assert.equal((await post(TEST_SITE)).status, 200);
@@ -113,4 +114,27 @@ test('several test phones can share the setting', async () => {
   both.entry[0].changes[0].value.messages.push({ id: 'both-2', from: other, ...typed('Hi') }, { id: 'both-3', from: OWNER, ...typed('private words') });
   assert.equal((await post(TEST_SITE, both)).status, 200);
   assert.deepEqual(JSON.parse(calls[0].body).entry[0].changes[0].value.messages.map((m) => m.id), ['both-1', 'both-2']);
+});
+
+test('an owner who joined and confirmed the number is passed on without being on our list', async () => {
+  process.env.WHATSAPP_ALLOWED_NUMBERS = OURS; process.env.BOTMINDS_KEY = 'bm-secret';
+  const from = '919876503050', phone = from.slice(2), told = [joined(JOIN_VERSION)];
+  const say = async (message) => { const d = one(message); d.entry[0].changes[0].value.messages[0].from = from; const was = calls.length; await post(TEST_SITE, d); return calls.slice(was).filter((c) => c.url === NEXT).length; };
+  assert.equal(await say(typed('Hi')), 0, 'a stranger');
+  const reg = await store.create({ phone, businessName: 'New', ownerName: 'New', greeted: [phone] });
+  assert.equal(await say(typed('Hi')), 0, 'joined, but the number is not confirmed');
+  assert.equal(await say(tapped('Yes')), 0, 'not told about Botminds');
+  await store.update(reg.id, (r) => { r.consents = told; });
+  assert.equal(await say(typed('Hi')), 1);
+  assert.equal(await say(typed('STOP')), 1, 'Botminds hears a STOP too');
+  await store.update(reg.id, (r) => { r.closedAt = 'x'; });
+  assert.equal(await say(typed('Hi')), 0, 'the registration was closed');
+  const next = '919876503051', two = await store.create({ phone: next.slice(2), businessName: 'B', ownerName: 'B', consents: told });
+  const { hasJoined } = await import('../netlify/lib/joined.mjs');
+  assert.equal(await hasJoined(store, next, TEST_SITE), false);
+  await store.update(two.id, (r) => { r.noted = [{ n: 1, step: 'number_verified' }]; });
+  assert.equal(await hasJoined(store, next, TEST_SITE), true, 'the WhatsApp code is proof too');
+  assert.equal(await hasJoined(store, next, LIVE), false);
+  const { BOTMINDS_KEY } = process.env; delete process.env.BOTMINDS_KEY; await store.update(reg.id, (r) => { delete r.closedAt; });
+  assert.equal(await say(typed('Hi')), 0, 'off without the Botminds key'); process.env.BOTMINDS_KEY = BOTMINDS_KEY;
 });
