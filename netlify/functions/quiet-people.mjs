@@ -5,6 +5,7 @@ import { linkToken } from '../lib/invites.mjs';
 import { quiet, reminder } from '../lib/quiet.mjs';
 import { phone } from '../lib/registration.mjs';
 import { allStopped, allYes } from '../lib/stop.mjs';
+import { knowGoogle } from '../lib/google-app.mjs';
 import { db } from '../lib/store.mjs';
 import { messageOwner, whatsappReady } from '../lib/whatsapp.mjs';
 
@@ -12,6 +13,7 @@ export const config = { schedule: '0 4-13 * * *' };
 
 export default async function handler(req, context) {
   const store = db(context);
+  await knowGoogle(store);
   await alertQuiet(store);
   await remindQuiet(store);
 }

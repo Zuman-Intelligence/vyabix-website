@@ -4,7 +4,9 @@ const READ_MASK = 'name,title,categories,phoneNumbers,storefrontAddress,serviceA
 
 export const googleReady = () => Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
 /** While Google's consent screen is in Testing, access ends after 7 days and only listed Gmail IDs can sign in. */
-export const googleTesting = () => process.env.GOOGLE_TESTING !== '0';
+let published = false; // what lib/google-app.mjs found out from Google's own answers
+export const setPublished = (yes) => { published = yes; };
+export const googleTesting = () => (process.env.GOOGLE_TESTING ? process.env.GOOGLE_TESTING !== '0' : !published);
 
 /** Google's page for adding test users. A client ID starts with its project's number, so the link follows GOOGLE_CLIENT_ID. */
 export function testUsersUrl() {
@@ -56,7 +58,7 @@ export async function exchangeCode(code, redirectUri) {
   const t = await tokenCall({ grant_type: 'authorization_code', code, redirect_uri: redirectUri });
   // The ID token comes straight from Google over HTTPS, so its claims can be read without checking the signature.
   const claims = JSON.parse(Buffer.from(t.id_token.split('.')[1], 'base64url').toString());
-  return { accessToken: t.access_token, refreshToken: t.refresh_token, scope: t.scope || '', email: claims.email, sub: claims.sub };
+  return { accessToken: t.access_token, refreshToken: t.refresh_token, scope: t.scope || '', email: claims.email, sub: claims.sub, endsIn: Number(t.refresh_token_expires_in) || undefined };
 }
 
 export async function accessTokenFrom(refreshToken) {

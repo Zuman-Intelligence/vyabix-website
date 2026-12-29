@@ -10,6 +10,7 @@ import { tellBotminds } from '../lib/botminds.mjs';
 import { allStopped, allYes, setStopped } from '../lib/stop.mjs';
 import { messageOwner, whatsappReady } from '../lib/whatsapp.mjs';
 import { cookie, newId, readCookie, safeEqual, sign, verify } from '../lib/security.mjs';
+import { knowGoogle } from '../lib/google-app.mjs';
 import { db } from '../lib/store.mjs';
 
 const SESSION = 'vyabix_team';
@@ -51,7 +52,8 @@ const actions = {
     const [us, regs, testers, waitlist, stops, yes] = await Promise.all([ourAccount(store), store.registrations(), store.testers(), store.waitlist(), allStopped(store), allYes(store)]);
     regs.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     waitlist.sort((a, b) => b.at.localeCompare(a.at));
-    return json({ testSite: context?.deploy?.context !== 'production', testing: googleTesting(), googleReady: googleReady(), testUsersUrl: testUsersUrl(), manager: us && { email: us.email, expiresAt: us.expiresAt, ended: us.ended, renew: us.renew }, testers, waitlist, registrations: regs.map((r) => row(r, testers, url.origin, stops, yes)) });
+    const known = new Set(regs.map((r) => r.phone));
+    return json({ testSite: context?.deploy?.context !== 'production', testing: googleTesting(), googleReady: googleReady(), testUsersUrl: testUsersUrl(), manager: us && { email: us.email, expiresAt: us.expiresAt, ended: us.ended, renew: us.renew }, testers, waitlist: waitlist.filter((w) => !known.has(w.phone)), registrations: regs.map((r) => row(r, testers, url.origin, stops, yes)) });
   },
   // Signs in Vyabix's own Google account, which becomes manager of the listings.
   async 'GET google'({ store, url }) {
@@ -155,7 +157,9 @@ export default async function handler(req, context) {
     }
     if (!verify('team', readCookie(req, SESSION))) return json({ error: 'Please sign in.' }, 401);
     const run = Object.hasOwn(actions, `${req.method} ${action}`) && actions[`${req.method} ${action}`];
-    return run ? await run({ store: db(context), url, body, context }) : json({ error: 'Not found' }, 404);
+    const store = db(context);
+    if (run) await knowGoogle(store);
+    return run ? await run({ store, url, body, context }) : json({ error: 'Not found' }, 404);
   } catch (e) {
     if (e instanceof InputError) return json({ error: e.message }, 400);
     console.error('register-team', action, e);
