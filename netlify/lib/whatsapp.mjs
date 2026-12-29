@@ -15,6 +15,14 @@ export async function messageOwner(store, phone, name, values, button, language)
   return true;
 }
 
+/** A message in our own words with one button that opens a page. No template needed, but Meta takes it only within 24 hours of the owner's last message. */
+export async function messageWithLink(store, phone, text, label, url) {
+  if (await isStopped(store, phone)) return false;
+  const { id, status } = await send(phone, { type: 'interactive', interactive: { type: 'cta_url', body: { text }, action: { name: 'cta_url', parameters: { display_text: label, url } } } });
+  console.log('whatsapp message taken: link', status, idEnd(id));
+  return true;
+}
+
 // Sent even after a stop, because the owner has just asked for it.
 // Meta wants the code twice: in the message and in its "Copy code" button.
 export const sendCode = (phone, code) => sendTemplate(phone, process.env.WHATSAPP_CODE_TEMPLATE || 'vyabix_login_code', [code], code, process.env.WHATSAPP_CODE_LANGUAGE || 'en');
@@ -58,17 +66,19 @@ export async function sendingHealth() {
 export const idEnd = (id) => String(id || '').replace(/=+$/, '').slice(-12);
 
 /** `values` fill the message in order. `button` fills the end of the button's web address, if the template has one. */
-async function sendTemplate(phone, name, values, button, language = 'en') {
+const sendTemplate = (phone, name, values, button, language = 'en') => send(phone, {
+  type: 'template',
+  template: {
+    name, language: { code: language },
+    components: [...(values.length ? [{ type: 'body', parameters: words(values) }] : []), ...(button ? [{ type: 'button', sub_type: 'url', index: '0', parameters: words([button]) }] : [])],
+  },
+});
+
+async function send(phone, message) {
   const res = await fetch(`https://graph.facebook.com/${V}/${process.env.WHATSAPP_PHONE_ID}/messages`, {
     method: 'POST', signal: AbortSignal.timeout(8000),
     headers: { authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`, 'content-type': 'application/json' },
-    body: JSON.stringify({
-      messaging_product: 'whatsapp', recipient_type: 'individual', to: `91${phone}`, type: 'template',
-      template: {
-        name, language: { code: language },
-        components: [...(values.length ? [{ type: 'body', parameters: words(values) }] : []), ...(button ? [{ type: 'button', sub_type: 'url', index: '0', parameters: words([button]) }] : [])],
-      },
-    }),
+    body: JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', to: `91${phone}`, ...message }),
   });
   const answer = await res.json().catch(() => ({}));
   if (!res.ok) {

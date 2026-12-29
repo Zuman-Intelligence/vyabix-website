@@ -79,6 +79,25 @@ test('without the setting, only the staging site sends the joined message', asyn
   assert.deepEqual(world.sent.map((m) => m.name), ['vyabix_waitlist_welcome']);
 });
 
+test('soon after the Yes, the personal link goes out in our own words, without a template', async () => {
+  const { tellOwner } = await import('../netlify/lib/invites.mjs');
+  const { saveYes, setStopped } = await import('../netlify/lib/stop.mjs');
+  const STAGING = { deploy: { context: 'branch-deploy' } }, shop = db(STAGING), phone = '9876502044';
+  const reg = await shop.create({ phone, ownerName: 'Priya', businessName: 'Test Bakery', greeted: [phone] });
+  assert.equal(await tellOwner(shop, reg, STAGING), false, 'not before the Yes');
+  await saveYes(shop, phone, Date.now() - 36e5);
+  assert.equal(await tellOwner(shop, reg, STAGING), true);
+  assert.equal(world.sent.length, 1);
+  assert.match(world.sent[0].text, /^Hi Priya, your Vyabix place is ready/);
+  assert.match(world.sent[0].url, /^https:\/\/staging--vyabix\.netlify\.app\/api\/register\/open\?t=.{20,}/);
+  world.ownWordsFail = true;
+  assert.equal(await tellOwner(shop, reg, STAGING), true);
+  assert.equal(world.sent.at(-1).name, 'vyabix_place_ready_staging', 'the template is the second try');
+  world.ownWordsFail = false; world.sent.length = 0;
+  await setStopped(shop, phone, true, 'reply');
+  assert.equal(await tellOwner(shop, reg, STAGING), false); assert.equal(world.sent.length, 0, 'never after a STOP');
+});
+
 test('the team can stop messages for someone who told them by phone', async () => {
   const reg = await store.create({ phone: '9876502002', ownerName: 'Priya', businessName: 'Test Bakery', gmail: 'p@gmail.com' });
   const call = async (path, body) => (await team(new Request(`https://vyabix.ai/api/register-team/${path}`, {
