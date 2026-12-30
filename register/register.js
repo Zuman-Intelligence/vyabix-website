@@ -186,7 +186,7 @@
       $('scoreText').textContent = (share >= 85 ? 'Strong.' : share >= 50 ? 'Room to grow.' : 'Weak right now.') + ' This is where you start. We\'ll check it again as your posts go out.';
       $('scoreDay').textContent = new Date(r.at).toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' });
       var fact = function(cls, mark){ return function(f){ return el('div', { className:'fact' }, [el('span', { className:'ic ' + cls, textContent:mark }), el('span', { textContent:f })]); }; };
-      put('facts', (fixes.length ? [] : r.gaps.map(fact('bad','!'))).concat(r.good.map(fact('good','✓'))));
+      put('goodFacts', (fixes.length ? [] : r.gaps.map(fact('bad','!'))).concat(r.good.map(fact('good','✓'))));
     },
     done: function(){
       var ok = reg.google.status === 'connected', can = S.googleReady && reg.google.status !== 'waiting';

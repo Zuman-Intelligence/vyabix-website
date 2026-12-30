@@ -467,3 +467,9 @@ test('"Continue here" opens the registration after a code, and answers the same 
     assert.equal((await other.reg('find-code', { phone: third.phone })).status, 200, 'a failure at WhatsApp does not give the number away');
   } finally { delete process.env.WHATSAPP_TOKEN; delete process.env.WHATSAPP_PHONE_ID; }
 });
+
+test('register page: every part has its own name, so nothing lands on another screen', async () => {
+  const html = await (await import('node:fs/promises')).readFile(new URL('../register/index.html', import.meta.url), 'utf8');
+  const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(ids.filter((x, i) => ids.indexOf(x) !== i), []);
+});
