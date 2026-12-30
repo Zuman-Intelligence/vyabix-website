@@ -4,7 +4,7 @@ import nodemailer from 'nodemailer';
 import { testUsersUrl } from './google.mjs';
 import { sign } from './security.mjs';
 import { hasSaidYes } from './stop.mjs';
-import { messageOwner, whatsappReady } from './whatsapp.mjs';
+import { messageOwner, messageWithLink, whatsappReady } from './whatsapp.mjs';
 
 const LINK_DAYS = 30;
 /** Ends the address of an owner's personal link, /api/register/open?t=... */
@@ -65,11 +65,20 @@ export async function afterYes(store, phone, context) {
   }
 }
 
-/** Tells the owner to come back. A template's button opens one fixed site, so branch sites, which share one store, use a template that opens staging. Previews send nothing. */
+const SITE = { production: 'https://vyabix.ai', 'branch-deploy': 'https://staging--vyabix.netlify.app' };
+const READY = (name) => `Hi ${name}, your Vyabix place is ready. Tap the button to continue your registration. It takes about 5 minutes. Please sign in with the Google account you gave us.`;
+
+/** Tells the owner to come back. Usually their "Yes" is less than a day old, and then no template is needed. A template's button opens one fixed site, so branch sites, which share one store, use a template that opens staging. Previews send nothing. */
 export async function tellOwner(store, reg, context) {
   const template = { production: process.env.WHATSAPP_READY_TEMPLATE, 'branch-deploy': 'vyabix_place_ready_staging' }[context?.deploy?.context];
   if (!template || !whatsappReady()) return false;
   if (await needsYes(store, reg)) return false;
+  const yes = (await store.getLogin('yes', reg.phone))?.when || 0;
+  if (Date.now() - yes < 23 * 36e5) {
+    try {
+      return await messageWithLink(store, reg.phone, READY(reg.ownerName), 'Continue', `${SITE[context.deploy.context]}/api/register/open?t=${linkToken(reg.id)}`);
+    } catch (e) { console.error('ready message, own words:', e.message); }
+  }
   try {
     return await messageOwner(store, reg.phone, template, [reg.ownerName], linkToken(reg.id));
   } catch (e) {
