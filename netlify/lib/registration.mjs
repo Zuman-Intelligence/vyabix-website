@@ -7,7 +7,7 @@ const CONNECT_DAYS = 7;
 // Shown before Google sign-in and saved word for word with each acceptance.
 // Change `version` whenever the wording changes: owners then have to accept it again.
 export const CONSENTS = {
-  version: '2026-12-27',
+  version: '2026-12-31',
   agreement: {
     lead: 'By tapping "I agree", I allow Vyabix to:',
     points: [
@@ -15,7 +15,7 @@ export const CONSENTS = {
       'publish posts and changes on my listing, only after I approve them',
       'send me ideas, approvals, reminders and reports on WhatsApp. I can reply STOP at any time',
       'use the photos and videos I send, for my posts',
-      'have my photos checked and improved, and images for my posts created, by the AI of OpenAI, which may process them outside India',
+      'have my photos and videos checked, my photos improved, and images for my posts created, by the AI of OpenAI, which may process them outside India',
       'process this data with its technology provider, Botminds, in the United States',
     ],
     end: 'I accept the [Terms](/terms/) and [Privacy Policy](/privacy/). I can stop at any time.',
