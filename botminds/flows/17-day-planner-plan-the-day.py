@@ -124,6 +124,16 @@ def main(**kwargs):
     # The profile check, once a day per shop. A row "Profile asks for <owner id>" decides for that shop; without one, "Profile asks" decides for all.
     switches = {r.get("switch"): r.get("state") for r in bm.rows("Module Switches", limit=200)}
     asks_on = lambda oid: switches.get("Profile asks for " + str(oid), switches.get("Profile asks")) == "On"
+    def wrote_since(oid, t):
+        """Has the owner written to us since this time? More than one message is fine: one is enough to know."""
+        try:
+            return bool(bm.rows("Messages", filters=[eq("owner_id", oid), eq("direction", "In"),
+                                                     {"column": "at", "op": "gte", "value": t.isoformat(timespec="seconds")}], limit=1000))
+        except Exception as e:
+            if "more than" in str(e):
+                return True
+            raise
+
     profiled = {j["job_id"].split("~")[0] for j in bm.rows("Agent Jobs", filters=[eq("job", "profile_review"), {"column": "asked_at", "op": "gte",
                 "value": (now - timedelta(hours=26)).isoformat(timespec="seconds")}], limit=5000)}
     reads = bm.rows("Google Reads", filters=[{"column": "asked_at", "op": "gte", "value": (now - timedelta(hours=50)).isoformat(timespec="seconds")}], limit=5000) if reading else []
@@ -190,8 +200,7 @@ def main(**kwargs):
         # and nothing sent since then waits for their answer. One message at a time.
         if asks_on(oid) and 9 * 60 <= clock < 20 * 60 and f"PROF-{oid}-{day}" not in profiled:
             idea_sent = when((first("Daily Ideas", idea_id=f"{oid}-{day}") or {}).get("sent_at"))
-            if idea_sent and not any((when(a.get("sent_at")) or now) >= idea_sent for a in pending.get(oid, [])) and bm.rows("Messages", filters=[
-                    eq("owner_id", oid), eq("direction", "In"), {"column": "at", "op": "gte", "value": idea_sent.isoformat(timespec="seconds")}], limit=1):
+            if idea_sent and not any((when(a.get("sent_at")) or now) >= idea_sent for a in pending.get(oid, [])) and wrote_since(oid, idea_sent):
                 out["jobs"].append(new_job(f"PROF-{oid}-{day}", "profile_review", oid, BY, stamp))
                 continue
         # Reminders go only in the daytime, one per owner in a run, and never to an owner who stopped them.
