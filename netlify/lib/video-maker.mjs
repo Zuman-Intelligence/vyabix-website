@@ -9,7 +9,9 @@ import { Stop, fromWhatsApp, look, metaFile, toWhatsApp } from "./image-maker.mj
 import { moods, music } from "./music.mjs";
 
 export const LONGEST = 15; // seconds of a finished video
-const TOO_LONG = 61, SHORT = 8, SMALLEST = 400, HD = 720, PHOTO = 3, FADE = 0.5;
+// A long video is never sent back: its best 15 seconds are kept. Only its first LOOK_AT seconds are searched, so the background job stays quick.
+export const LOOK_AT = 300;
+const SHORT = 8, SMALLEST = 400, HD = 720, PHOTO = 3, FADE = 0.5;
 
 async function run(args, seconds = 240) {
   return new Promise((yes, no) => {
@@ -33,7 +35,7 @@ export async function facts(file) {
 
 // How much the picture moves and how bright it is, four times a second. The calmest part of a long video is the one to keep.
 async function measure(file) {
-  const { said } = await must(["-i", file, "-an", "-vf", "fps=4,scale=160:-2,signalstats,metadata=print", "-f", "null", "-"]);
+  const { said } = await must(["-t", String(LOOK_AT), "-i", file, "-an", "-vf", "fps=4,scale=160:-2,signalstats,metadata=print", "-f", "null", "-"]);
   const all = (name) => [...said.matchAll(new RegExp(`signalstats\\.${name}=([\\d.]+)`, "g"))].map((m) => Number(m[1]));
   return { light: all("YAVG"), moves: all("YDIF") };
 }
@@ -68,10 +70,9 @@ const EVEN = "loudnorm=I=-16:TP=-1.5:LRA=11";
 
 export async function improve(file, plan, dir, seed = "") {
   const about = await facts(file), side = Math.min(about.width, about.height);
-  if (about.seconds > TOO_LONG) throw new Stop("video_long");
   if (side < SMALLEST) throw new Stop("video_small");
   if (about.seconds < 1.5) throw new Stop("video_short");
-  const { moves, light } = await measure(file), start = about.seconds > LONGEST + 0.5 ? calmest(moves, light, about.seconds) : 0;
+  const { moves, light } = await measure(file), start = about.seconds > LONGEST + 0.5 ? calmest(moves, light, Math.min(about.seconds, LOOK_AT)) : 0;
   const keepVoice = plan.sound === "keep" && about.sound, { slow, fps } = speedFor(keepVoice ? "normal" : plan.speed, about);
   const seconds = Math.min(LONGEST, (about.seconds - start) * slow), mean = light.reduce((s, v) => s + v, 0) / (light.length || 1);
   // At least 720 on the short side, never more than 1080. Only a dull video is made brighter.
@@ -106,8 +107,9 @@ export async function slides(photos, plan, dir, seed = "") {
 
 /** Six moments of the video on one picture, for the check of what it shows. */
 export async function moments(file, dir) {
-  const { seconds } = await facts(file), out = join(dir, "look.jpg");
-  await must(["-i", file, "-an", "-vf", `fps=${(6 / Math.max(1, seconds)).toFixed(4)}:round=up,scale=640:640:force_original_aspect_ratio=decrease,pad=640:640:(ow-iw)/2:(oh-ih)/2,tile=3x2`, "-frames:v", "1", "-q:v", "3", out]);
+  // Only the part the finished video can come from is looked at.
+  const seconds = Math.min((await facts(file)).seconds, LOOK_AT), out = join(dir, "look.jpg");
+  await must(["-t", String(LOOK_AT), "-i", file, "-an", "-vf", `fps=${(6 / Math.max(1, seconds)).toFixed(4)}:round=up,scale=640:640:force_original_aspect_ratio=decrease,pad=640:640:(ow-iw)/2:(oh-ih)/2,tile=3x2`, "-frames:v", "1", "-q:v", "3", out]);
   return readFile(out);
 }
 
@@ -124,7 +126,7 @@ export async function makeVideo(job, env) {
       source = join(dir, "in.mp4");
       await writeFile(source, await metaFile(job.video, env, "video/"));
       const about = await facts(source), side = Math.min(about.width, about.height);
-      if (about.seconds > TOO_LONG || side < SMALLEST) return { state: "NOT_USABLE", why: about.seconds > TOO_LONG ? "video_long" : "video_small", was: `${Math.round(about.seconds)} s, ${side}p`, shows: "", signs: [] };
+      if (side < SMALLEST) return { state: "NOT_USABLE", why: "video_small", was: `${Math.round(about.seconds)} s, ${side}p`, shows: "", signs: [] };
       seen = await look(await moments(source, dir), job.trade, env, true);
     }
     const said = { shows: seen.shows, signs: seen.signs, people: seen.faces };
