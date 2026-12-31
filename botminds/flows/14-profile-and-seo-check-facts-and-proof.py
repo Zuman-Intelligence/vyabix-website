@@ -89,7 +89,10 @@ DROP_RULES = ("call to action", "link", "email", "phone number", "repeated")
 words_of = lambda t: {w for w in flat(t).split() if len(w) > 3 or w.isdigit()}
 
 
-OFFERS = (r"money[\s-]*back", r"\d+\s*%\s*off", r"discount\w*", r"free\s+\w+\s+(?:offer|trial)", r"guarantee\w*", r"offer\b")
+# Only real promotions, the same rules as the website's score (rules 1.3, after Siva's review).
+OFFERS = (r"money[\s-]*back", r"\d+\s*%\s*(?:off|discount)", r"\bdiscount(?:s|ed)?\b", r"\bfree\s+trial\b", r"\bfree\s+\w+\s+offer\b",
+          r"\b(?:special|limited|festive|festival|launch|introductory|new\s+year|diwali|pongal|combo|seasonal)\s+offers?\b",
+          r"\boffers?\s+(?:valid|ends?|price|till|until|for\s+a\s+limited)\b")
 
 
 def is_weak(old, city, category):

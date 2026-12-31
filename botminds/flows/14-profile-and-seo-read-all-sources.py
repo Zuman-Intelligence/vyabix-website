@@ -96,7 +96,11 @@ def likes_of(oid):
 # What a program can see for itself on the profile, without AI. Each finding says what to fix and who can fix it.
 # Never a number or a word that is not in the facts, and never a promise about results.
 # Looked for in this order, so the clearest promise is the one quoted.
-PROMISE = (r"money[\s-]*back", r"\d+\s*%\s*off", r"discount\w*", r"free\s+\w+\s+(?:offer|trial)", r"guarantee\w*", r"offer\b")
+# Only real promotions, the same rules as the website's score (rules 1.3, after Siva's review): "We offer interior design"
+# or "We guarantee neat work" are plain lines and pass.
+PROMISE = (r"money[\s-]*back", r"\d+\s*%\s*(?:off|discount)", r"\bdiscount(?:s|ed)?\b", r"\bfree\s+trial\b", r"\bfree\s+\w+\s+offer\b",
+           r"\b(?:special|limited|festive|festival|launch|introductory|new\s+year|diwali|pongal|combo|seasonal)\s+offers?\b",
+           r"\boffers?\s+(?:valid|ends?|price|till|until|for\s+a\s+limited)\b")
 # A direct call to action, which Google does not allow in the listing.
 ACTION = r"\b(?:call|whatsapp|message|contact|book|order|visit|enquire|dm)\s+(?:us\s+)?(?:now|today|immediately)\b"
 SAY = {
@@ -137,7 +141,7 @@ def as_json(text, default):
         return default
 
 
-def findings_of(oid, google, activity, check, now):
+def findings_of(oid, google, activity, check, now, city=""):
     """(findings, what is going well). A finding: key, rank (1 = loses customers), who can fix it, and the facts for the owner's words."""
     found, good = [], []
     add = lambda key, rank, who, **facts: found.append({"key": key, "rank": rank, "who": who, **facts})
@@ -147,7 +151,10 @@ def findings_of(oid, google, activity, check, now):
         add("website", 1, "owner", state=state)
     name = str(google.get("name") or "")
     cut = re.split(r"\s*[|｜]\s*|\s+[-–—]\s+", name, maxsplit=1)
-    if len(cut) == 2 and len(cut[1].split()) >= 1 and cut[0].strip():
+    # A "|" is never part of a real name; after a dash, the shop's own town or area is fine ("Sri Murugan Stores - Tiruppur").
+    place = set(re.findall(r"\w+", (str(google.get("address") or "") + " " + str(city or "")).lower()))
+    town_only = not re.search(r"[|｜]", name) and len(cut) == 2 and set(re.findall(r"\w+", cut[1].lower())) <= place
+    if len(cut) == 2 and len(cut[1].split()) >= 1 and cut[0].strip() and not town_only:
         add("name", 2, "owner", extra=cut[1].strip()[:60])
     text = str(google.get("description") or "")
     word = next((m for m in (re.search(p, text, re.I) for p in PROMISE) if m), None)
@@ -289,7 +296,7 @@ def main(**kwargs):
     switch = first("Module Switches", switch="Profile asks for " + str(oid)) or first("Module Switches", switch="Profile asks") or {}
     hold = switch.get("state") != "On"
     health = health_of(activity)
-    found, good = findings_of(oid, facts["google"], activity, site_check, now)
+    found, good = findings_of(oid, facts["google"], activity, site_check, now, owner.get("city"))
     said = [str(m.get("body")) for m in recent if m.get("direction") == "In" and m.get("template") == "text" and len(str(m.get("body") or "")) > 8][-15:]
     facts["owner"]["told us"] = "\n".join(likes_of(oid) + said)
     shop = shop_of(owner)
