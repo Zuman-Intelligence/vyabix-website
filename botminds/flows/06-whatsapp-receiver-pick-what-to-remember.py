@@ -59,7 +59,7 @@ def clear_acks(owner_id):
         if str((job or {}).get("job_status") or "New") in ("New", "Try later"):
             if job:
                 bm.update_rows("Agent Jobs", {job["_uid"]: {"job_status": "Done", "note": "Not needed: the reply went instead"}}, reason="Quick answer", run_agents=False)
-            bm.update_rows("Messages", {m["_uid"]: {"status": "Failed"}}, reason="Not needed: the reply went instead", run_agents=False)
+            bm.update_rows("Messages", {m["_uid"]: {"status": "Not needed"}}, reason="Not needed: the reply went instead", run_agents=False)
             continue
         for _ in range(10):
             time.sleep(1)
