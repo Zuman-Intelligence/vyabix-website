@@ -268,6 +268,18 @@ test('the team email names the Gmail, and the test site says so', () => {
   assert.match(teamEmail(reg, ORIGIN, false).subject, /^\[Test site\]/);
 });
 
+test('the link to Google\'s list follows the project of the client ID', async () => {
+  const before = process.env.GOOGLE_CLIENT_ID, t = browser();
+  const reg = { ownerName: 'Priya', businessName: 'Test Bakery', gmail: 'new@gmail.com', phone: '9843010000' };
+  try {
+    process.env.GOOGLE_CLIENT_ID = '123456-abc.apps.googleusercontent.com';
+    const link = 'https://console.cloud.google.com/auth/audience?project=123456';
+    assert.ok(teamEmail(reg, ORIGIN, true).text.includes(`${link}\n`));
+    await t.team('login', { key: 'local-team-key' });
+    assert.equal((await t.team('list')).body.testUsersUrl, link);
+  } finally { process.env.GOOGLE_CLIENT_ID = before; }
+});
+
 test('test deploys do not share data with the live site', async () => {
   const live = db({ deploy: { context: 'production' } }), staging = db({ deploy: { context: 'branch-deploy' } });
   const r = await staging.create({ phone: '9' });

@@ -30,7 +30,7 @@ const bakery = {
 export const world = {};
 export function resetWorld() {
   Object.assign(world, {
-    email: 'shop@gmail.com', scope: 'openid https://www.googleapis.com/auth/business.manage', refreshFails: false, reviewsFail: false, v4Off: false,
+    email: 'shop@gmail.com', scope: 'openid https://www.googleapis.com/auth/business.manage', refreshFails: false, refreshError: 'invalid_grant', reviewsFail: false, v4Off: false,
     locations: [bakery, { ...bakery, name: 'locations/12', title: 'Test Bakery Express', metadata: {} }], calls: [], sent: [], posts: null, reachFails: false, whatsappFails: false,
     // Vyabix's own account signs in as team@vyabix.test and gets its own tokens.
     manager: '', managerFails: 0, inviteSlow: 0, inviteAgain: 409,
@@ -41,8 +41,8 @@ resetWorld();
 function reply(url, body, { method = 'GET', headers } = {}) {
   const u = new URL(url), p = u.pathname;
   if (u.host === 'oauth2.googleapis.com') {
-    if (body.get('grant_type') === 'refresh_token' && world.refreshFails) return [400, { error: 'invalid_grant' }];
-    if (body.get('refresh_token') === 'team-refresh' && world.teamFails) return [400, { error: 'invalid_grant' }];
+    if (body.get('grant_type') === 'refresh_token' && world.refreshFails) return [400, { error: world.refreshError }];
+    if (body.get('refresh_token') === 'team-refresh' && world.teamFails) return [400, { error: world.refreshError }];
     const us = body.get('refresh_token') === 'team-refresh' || (body.has('code') && world.email === 'team@vyabix.test');
     return [200, { access_token: us ? 'team-at' : 'at', refresh_token: us ? 'team-refresh' : 'super-secret-refresh', scope: world.scope, id_token: idToken(world.email) }];
   }

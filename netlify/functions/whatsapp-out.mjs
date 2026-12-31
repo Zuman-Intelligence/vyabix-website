@@ -7,10 +7,13 @@
 //   VYABIX_SEND_KEY           any random text of 40+ letters; the same text goes into Botminds
 //   WHATSAPP_PHONE_ID         phone number ID of the Vyabix WhatsApp number (already used by whatsapp-in)
 //   WHATSAPP_ALLOWED_NUMBERS  numbers that may get messages, with country code, separated by commas. "all" when we go live.
+//                             Test sites: owners who joined and confirmed their number may too, without being on this list (lib/joined.mjs).
 //   WHATSAPP_DAILY_LIMIT      most messages in one day. 300 if left out.
 
 import { createHmac, createHash, timingSafeEqual } from "node:crypto";
 import { getStore } from "@netlify/blobs";
+import { hasJoined } from "../lib/joined.mjs";
+import { db } from "../lib/store.mjs";
 
 export const config = { path: "/whatsapp-out", method: "POST" };
 
@@ -81,10 +84,21 @@ export async function send(raw, env, store, call = fetch) {
   return answer(200, { ok: false, why: "meta", code: back.error.code });
 }
 
-export default async (req) => {
+/** The settings, with this message's owner added to our own numbers when they joined. If that can't be looked up, only our own numbers count. */
+export async function withOwner(raw, env, context) {
+  const listed = (env.WHATSAPP_ALLOWED_NUMBERS || "").trim();
+  if (listed.toLowerCase() === "all") return env;
+  try {
+    const to = digits(JSON.parse(raw)?.message?.to);
+    if (!listed.split(",").map(digits).includes(to) && await hasJoined(db(context), to, context)) return { ...env, WHATSAPP_ALLOWED_NUMBERS: [listed, to].filter(Boolean).join(",") };
+  } catch (e) { console.error("The owner could not be looked up:", e.name); }
+  return env;
+}
+
+export default async (req, context) => {
   const raw = await req.text();
   if (raw.length > 20000 || !signedByBotminds(raw, req.headers.get("x-vyabix-time"), req.headers.get("x-vyabix-signature"), process.env.VYABIX_SEND_KEY)) {
     return answer(401, { ok: false, why: "not_allowed" });
   }
-  return send(raw, process.env, getStore({ name: "whatsapp-out", consistency: "strong" }));
+  return send(raw, await withOwner(raw, process.env, context), getStore({ name: "whatsapp-out", consistency: "strong" }));
 };
