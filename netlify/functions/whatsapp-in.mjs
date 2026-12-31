@@ -11,6 +11,7 @@
 // In Meta > WhatsApp > Configuration: Callback URL = https://<site>/whatsapp-in , subscribe to "messages".
 
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { noteTaps, yesStore } from "../lib/owner-yes.mjs";
 import { asked } from "../lib/stop.mjs";
 
 const BASE = process.env.BOTMINDS_BASE || "https://qdev.botminds.ai/api/runtime/v1";
@@ -97,6 +98,8 @@ export default async (req) => {
     return new Response("Unreadable", { status: 400 });
   }
   if (!rows.length) return new Response("OK");
+  // Our own proof of an owner's tap, for google-reply.mjs. Without it a review reply isn't posted, so a failure here never stops the message.
+  try { await noteTaps(yesStore(), rows); } catch (e) { console.error("The tap was not noted:", e.name); }
   try {
     const res = await fetch(`${BASE}/collections/${TABLE}/rows/upsert`, {
       method: "POST",
