@@ -2,7 +2,7 @@
 // It checks the request came from Botminds, uses the sign-in our team made with "Sign in as Vyabix", and saves nothing itself.
 // Google lets its content be kept for 30 days at most, so every answer says when Botminds has to delete it.
 // Botminds asks for "parts": "reviews" every day, and for everything once a week or just before it suggests a change.
-// Of a reviewer only the first name is sent, so a reply can say "Thank you, Priya". Never the full name or the picture.
+// Reviewers' names and pictures are left out: Botminds doesn't need to know who wrote a review.
 //
 // Settings in Netlify:
 //   VYABIX_SEND_KEY, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, REGISTER_SECRET   already there for google-out.mjs
@@ -41,19 +41,9 @@ export function facts(info) {
   return Object.fromEntries(Object.entries(all).map(([k, v]) => [k, line(v, 3000)]).filter(([, v]) => v));
 }
 
-/** "Priya R" gives "Priya". Initials, titles, shop names and Google's own placeholder give nothing: no name is better than a wrong one. */
-export function firstName(reviewer) {
-  if (!reviewer || reviewer.isAnonymous) return "";
-  const parts = String(reviewer.displayName || "").trim().split(/[\s.]+/).filter((w) => [...w].length > 2);
-  const name = parts[0] || "";
-  return parts.length <= 3 && /^[\p{L}\p{M}]{3,15}$/u.test(name) && !/^(mrs?|dr|prof|adv|sri|shri|smt|the|google|user|sri|new|hotel|shop|store|stores|traders|company)$/i.test(name) ? name[0].toUpperCase() + name.slice(1).toLowerCase() : "";
-}
-
-/** The latest 50, and after them only the ones that still have no reply. */
-const worth = (list) => [...list.slice(0, 50), ...list.slice(50).filter((x) => !x.reviewReply)];
 const reviewsOf = (r) => r && {
   average: r.averageRating ?? null, total: r.totalReviewCount || 0,
-  latest: worth(r.reviews || []).map((x) => ({ id: String(x.reviewId || x.name || "").split("/").at(-1), stars: STARS[x.starRating] || null, text: line(x.comment, 600), at: x.createTime || "", replied: Boolean(x.reviewReply), ...(firstName(x.reviewer) && { first_name: firstName(x.reviewer) }) })),
+  latest: (r.reviews || []).slice(0, 50).map((x) => ({ id: String(x.reviewId || x.name || "").split("/").at(-1), stars: STARS[x.starRating] || null, text: line(x.comment, 600), at: x.createTime || "", replied: Boolean(x.reviewReply) })),
 };
 const dates = (now) => ({ ok: true, read_at: new Date(now).toISOString(), delete_by: new Date(now + KEEP_DAYS * 864e5).toISOString() });
 
@@ -84,8 +74,6 @@ async function read(place, parts, context) {
   if (parts === "reviews") return { ...dates(Date.now()), parts, reviews: reviewsOf(await readReviewsOnly(token, shop)) };
   const profile = await readProfile(token, shop);
   if (profile.problems.length) console.error("google-read, not given:", profile.problems.map((x) => x.split(":")[0]).join(", "));
-  // Older reviews may wait for a reply too.
-  if (profile.reviews?.nextPageToken) profile.reviews = await readReviewsOnly(token, shop).catch(() => profile.reviews);
   return profile.info ? shape(profile) : { ok: false, why: "google_busy" };
 }
 

@@ -70,6 +70,13 @@ test('automatic only when the owner chose it, and never under 3 stars by Google\
   }
   stars = 'ONE'; there = ''; assert.equal((await reply(clean(ask), env, memory(), [owner(false)], await yes())).by, 'owner'); // the owner may approve any
 });
+test('never automatic after STOP or once the sign-up is closed', async () => {
+  stars = 'FIVE'; there = '';
+  const no = { ok: false, why: 'not_approved' };
+  assert.deepEqual(await reply(clean(ask), env, memory(), [owner(true)], memory(), new Map([[owner(true).phone, { by: 'owner' }]])), no);
+  assert.deepEqual(await reply(clean(ask), env, memory(), [{ ...owner(true), closedAt: '2026-12-30T00:00:00Z' }], memory()), no);
+  assert.equal(sent.length, 0);
+});
 test('the daily limit is its own', async () => {
   const store = memory(); for (let i = 0; i < 2; i++) await store.set(`reply-day/${new Date().toISOString().slice(0, 10)}/r${i}`, '1');
   assert.deepEqual(await reply(clean(ask), { ...env, GOOGLE_REPLY_DAILY_LIMIT: '2', GOOGLE_DAILY_LIMIT: '99' }, store, [owner(true)], memory()), { ok: false, why: 'daily_limit' });

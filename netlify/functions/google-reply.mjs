@@ -14,6 +14,7 @@ import { getStore } from "@netlify/blobs";
 import { Stop, V4, google, need, read, shop, signedByBotminds, zumanSignIn } from "./google-out.mjs";
 import { ownerSaidYes, yesStore } from "../lib/owner-yes.mjs";
 import { autoReplies } from "../lib/registration.mjs";
+import { allStopped } from "../lib/stop.mjs";
 import { db } from "../lib/store.mjs";
 
 export const config = { path: "/google-reply", method: "POST" };
@@ -30,17 +31,21 @@ export function clean(b) {
 
 const STARS = { ONE: 1, TWO: 2, THREE: 3, FOUR: 4, FIVE: 5 };
 
-/** Who allowed this reply: "owner" (tapped Approve under it), "automatic" (their own choice, 3 stars or more) or nobody. */
-export async function allowedBy(job, stars, owners, taps) {
+/**
+ * Who allowed this reply: "owner" (tapped Approve under it), "automatic" (their own choice, 3 stars or more) or nobody.
+ * Never automatic once an owner of the shop has sent STOP or their sign-up is closed (Siva's review, 31 Dec).
+ */
+export async function allowedBy(job, stars, owners, taps, stopped = new Map()) {
   for (const r of owners) if (await ownerSaidYes(taps, `91${r.phone}`, job.review, job.text)) return "owner";
-  return stars >= 3 && owners.length && owners.every(autoReplies) ? "automatic" : "";
+  const still = (r) => autoReplies(r) && !r.closedAt && !stopped.has(r.phone);
+  return stars >= 3 && owners.length && owners.every(still) ? "automatic" : "";
 }
 
-export async function reply(job, env, store, owners, taps) {
+export async function reply(job, env, store, owners, taps, stopped = new Map()) {
   const spot = `${V4}${await shop(job.place, env, store)}/reviews/${job.review}`;
   const review = await read(spot, env), now = review.reviewReply?.comment;
   if (now) return same(now, job.text) ? { ok: true, state: "LIVE" } : { ok: false, why: "already_replied" };
-  const by = await allowedBy(job, STARS[review.starRating] || 0, owners, taps);
+  const by = await allowedBy(job, STARS[review.starRating] || 0, owners, taps, stopped);
   if (!by) return { ok: false, why: "not_approved" };
   const day = `reply-day/${new Date().toISOString().slice(0, 10)}/`;
   if ((await store.list({ prefix: day })).blobs.length >= (Number(env.GOOGLE_REPLY_DAILY_LIMIT) || 20)) return { ok: false, why: "daily_limit" };
@@ -70,8 +75,9 @@ export default async (req, context) => {
   if (!env.GOOGLE_REFRESH_TOKEN) return answer(200, { ok: false, why: "google_sign_in" });
   try {
     // The shop's own sign-ups on this site: their phone is the only one whose Approve counts, and their choice about automatic replies.
-    const owners = (await db(context).registrations()).filter((r) => r.google?.placeId === job.place && r.phone);
-    return answer(200, await reply(job, env, getStore({ name: "google-out", consistency: "strong" }), owners, yesStore()));
+    const people = db(context);
+    const owners = (await people.registrations()).filter((r) => r.google?.placeId === job.place && r.phone);
+    return answer(200, await reply(job, env, getStore({ name: "google-out", consistency: "strong" }), owners, yesStore(), await allStopped(people)));
   } catch (e) {
     if (!(e instanceof Stop)) console.error("Unexpected:", e.name);
     return answer(200, { ok: false, why: e.why || "unclear", ...(e.code && { code: e.code }) });
