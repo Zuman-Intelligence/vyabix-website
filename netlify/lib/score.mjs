@@ -14,20 +14,14 @@ const STARS = { ONE: 1, TWO: 2, THREE: 3, FOUR: 4, FIVE: 5 };
 // and the website link only if it opens (when Botminds has checked it).
 export const RULES = 'health-1.3';
 const LINK = /https?:\/\/|www\.|\S+@\S+\.\w|\+?\d[\d\s-]{8,}\d/i;
-const ACTION = /\b(?:call|whatsapp|message|contact|book|order|visit|enquire|dm)\s+(?:us\s+)?(?:now|today|immediately)\b/i;
-// Only real promotions: "We offer interior design" or "We guarantee neat work" are plain lines and pass (Siva's review, 31 Dec).
-const OFFER = new RegExp([
-  'money[\\s-]*back', '\\d+\\s*%\\s*(?:off|discount)', '\\bdiscount(?:s|ed)?\\b', '\\bfree\\s+trial\\b', '\\bfree\\s+\\w+\\s+offer\\b',
-  '\\b(?:special|limited|festive|festival|launch|introductory|new\\s+year|diwali|pongal|combo|seasonal)\\s+offers?\\b',
-  '\\boffers?\\s+(?:valid|ends?|price|till|until|for\\s+a\\s+limited)\\b',
-].join('|'), 'i');
+// Offers and calls to action are judged by meaning, not by words, so the score leaves them out: Botminds' D2 agent reads the
+// description in context and D8 checks it (Karthik, 31 Dec: "instead of flat rule, implement agent that should understand
+// the context"). A standing guarantee such as money back is a fact about the shop, not an offer. Only exact checks stay here.
 
 /** What in a description Google does not allow there: '' when nothing. */
 export function descriptionProblem(text) {
   if (!text) return '';
   if (LINK.test(text)) return 'link';
-  if (ACTION.test(text)) return 'call to action';
-  if (OFFER.test(text)) return 'offer';
   return '';
 }
 
@@ -66,7 +60,7 @@ export function scoreProfile({ info, reviews, media, posts, performance }, now =
       [3, info.categories?.primaryCategory, null, 'No main category is set'],
       [2, info.categories?.additionalCategories?.length, null, null],
       [4, info.profile?.description && !descriptionProblem(info.profile.description), 'You have a business description',
-        info.profile?.description ? 'Your description has an offer, a link or a call to action, which Google does not allow there' : 'There is no business description'],
+        info.profile?.description ? 'Your description has a link, an email or a phone number, which Google does not allow there' : 'There is no business description'],
       [4, info.regularHours?.periods?.length, 'Your opening hours are filled in', 'Opening hours are missing'],
       [2, info.serviceItems?.length, null, 'No services are listed'],
       [2, info.phoneNumbers?.primaryPhone, null, 'There is no phone number'],

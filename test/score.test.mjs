@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
@@ -19,17 +20,14 @@ test('rules 1.3: a full, clean profile still scores 81 of 81 and names its rules
   assert.deepEqual([r.rules, r.score, r.outOf, r.exact], [RULES, 81, 81, 81]);
 });
 
-test('a description counts only when it follows Google rules', () => {
-  assert.equal(descriptionProblem('Lead generation in Tiruppur. CALL NOW'), 'call to action');
-  assert.equal(descriptionProblem('We offer a money-back guarantee.'), 'offer');
+test('the score checks only what needs no judgement in a description', () => {
   assert.equal(descriptionProblem('Visit www.shop.in'), 'link');
   assert.equal(descriptionProblem('Ring 90000 12345'), 'link');
-  assert.equal(descriptionProblem('Interior work for homes in Tiruppur.'), '');
-  // Plain lines are not offers (Siva's review): only real promotions count.
-  assert.equal(descriptionProblem('We offer interior design in Tiruppur.'), '');
-  assert.equal(descriptionProblem('We guarantee neat work.'), '');
-  for (const t of ['20% off this month', 'Diwali offer on paints', 'Free trial for 7 days', 'Discounted rates', 'Offer valid till Sunday']) assert.equal(descriptionProblem(t), 'offer', t);
-  const bad = scoreProfile({ ...full, info: { ...info, profile: { description: 'Best leads. CALL NOW' } } }, now);
+  assert.equal(descriptionProblem('Write to us at shop@example.in'), 'link');
+  // Offers and calls to action are judged in context by Botminds' D2 and D8 agents, never by words here (Karthik, 31 Dec).
+  const examples = JSON.parse(readFileSync(new URL('./fixtures/description-examples.json', import.meta.url)));
+  for (const e of examples) assert.equal(descriptionProblem(e.text), e.score, e.text);
+  const bad = scoreProfile({ ...full, info: { ...info, profile: { description: 'Best leads. Call 90000 12345' } } }, now);
   assert.ok(bad.exact < 81);
   assert.ok(bad.gaps.some((g) => /does not allow/.test(g)));
 });
@@ -57,7 +55,7 @@ test('a website link that Botminds found broken counts as no link; without a che
 test('gains: what each fix adds, by the same rules, biggest first, and nothing for what is already fine', () => {
   assert.deepEqual(gainsOf(full, now), []);
   const weak = {
-    info: { ...info, title: 'Test | Best', profile: { description: 'Leads guaranteed. CALL NOW' }, categories: { primaryCategory: {} } },
+    info: { ...info, title: 'Test | Best', profile: { description: 'Leads guaranteed. Call 90000 12345' }, categories: { primaryCategory: {} } },
     reviews: { averageRating: 5, totalReviewCount: 11, reviews: [{ createTime: t(100), reviewReply: {} }, { createTime: t(120) }] },
     media: { totalMediaItemCount: 27, mediaItems: [{ createTime: t(200) }] },
     posts: { localPosts: [{ createTime: t(1) }] },
