@@ -1,17 +1,189 @@
 {
   "page_id": "d-620e640f",
   "name": "Features and roadmap",
-  "layout": "board",
+  "project": "Vyabix-Trial",
+  "changed": "2026-12-31, approved by Karthik",
   "zones": {
     "top": [
-      {"type": "RichText", "span": 12, "params": {"layout": "heading", "title": "Features and roadmap · {total} features", "content": "Every Vyabix feature: status, who built it, where it runs, current and next version, and roadmap phase. This is the master list for build status and the roadmap; the trial tracker keeps the tests. Every change to a row is also written to Events (step feature_change).", "countCollection": "Features"}}
+      {
+        "type": "RichText",
+        "span": 12,
+        "params": {
+          "title": "Features and roadmap · {count} features",
+          "layout": "heading",
+          "content": "Every Vyabix feature, bug and agent, with status, owner, hosting, version and roadmap. The Rules tab says how to record a change.",
+          "countMatch": "kind=Feature",
+          "countCollection": "Features"
+        }
+      }
     ],
     "main": [
-      {"type": "RichText", "span": 3, "params": {"size": "sm", "title": "Live · {count}", "content": "Running now, switch on", "countCollection": "Features", "countMatch": "status=Live"}},
-      {"type": "RichText", "span": 3, "params": {"size": "sm", "title": "Built, switch off or paused · {count}", "content": "Ready, waiting for a switch or a pause to lift", "countCollection": "Features", "countMatch": "status=Live, switch off,Paused"}},
-      {"type": "RichText", "span": 3, "params": {"size": "sm", "title": "In review or being built · {count}", "content": "Waiting for Siva's review, or being built", "countCollection": "Features", "countMatch": "status=In review,Being built"}},
-      {"type": "RichText", "span": 3, "params": {"size": "sm", "title": "Roadmap · {count}", "content": "Planned or still an idea", "countCollection": "Features", "countMatch": "status=Planned,Idea"}},
-      {"type": "DataGrid", "span": 12, "params": {"title": "All features", "help": "Sort or filter by status, phase, area or waiting on. Edit a row in place; whoever changes a row also adds an Events row.", "collection": "Features", "pageSize": 100, "allowEdit": true, "addLabel": "feature", "showDownload": true, "showMaximize": true}}
+      {
+        "type": "RichText",
+        "span": 3,
+        "params": {
+          "title": "Live · {count}",
+          "countMatch": "status=Live|kind=Feature",
+          "countCollection": "Features"
+        }
+      },
+      {
+        "type": "RichText",
+        "span": 3,
+        "params": {
+          "title": "Built, switch off or paused · {count}",
+          "countMatch": "status=Live, switch off,Paused|kind=Feature",
+          "countCollection": "Features"
+        }
+      },
+      {
+        "type": "RichText",
+        "span": 3,
+        "params": {
+          "title": "In review or being built · {count}",
+          "countMatch": "status=In review,Being built|kind=Feature",
+          "countCollection": "Features"
+        }
+      },
+      {
+        "type": "RichText",
+        "span": 3,
+        "params": {
+          "title": "Open bugs · {count}",
+          "countMatch": "status=Open,Fixing|kind=Bug",
+          "countCollection": "Features"
+        }
+      },
+      {
+        "type": "Strip",
+        "span": 12,
+        "params": {
+          "arrange": "pages",
+          "cols": 12,
+          "rows": 20,
+          "tabs": true,
+          "showNav": false,
+          "tabConfig": [
+            {
+              "label": "Features"
+            },
+            {
+              "label": "Bugs"
+            },
+            {
+              "label": "Agents"
+            },
+            {
+              "label": "Rules"
+            }
+          ]
+        },
+        "children": [
+          {
+            "type": "StructuredList",
+            "tab": "Features",
+            "params": {
+              "collection": "Features",
+              "mode": "table",
+              "oneOfField": "kind",
+              "oneOfValues": "Feature",
+              "sort": "phase:asc",
+              "lastField": "status",
+              "lastValues": "Live",
+              "columnOrder": [
+                "name",
+                "status",
+                "phase",
+                "area",
+                "waiting_on",
+                "next_version"
+              ],
+              "secondLine": "what_it_does",
+              "detailFields": [
+                "feature_id",
+                "type",
+                "built_by",
+                "hosted_where",
+                "current_version",
+                "link",
+                "switch",
+                "tracker_steps",
+                "target_date",
+                "last_changed",
+                "changed_by",
+                "notes"
+              ],
+              "rowsClickable": false,
+              "allowEdit": true,
+              "allowAdd": true
+            }
+          },
+          {
+            "type": "StructuredList",
+            "tab": "Bugs",
+            "params": {
+              "collection": "Features",
+              "mode": "table",
+              "oneOfField": "kind",
+              "oneOfValues": "Bug",
+              "lastField": "status",
+              "lastValues": "Fixed",
+              "columnOrder": [
+                "name",
+                "status",
+                "related_feature",
+                "waiting_on",
+                "built_by"
+              ],
+              "detailFields": [
+                "feature_id",
+                "current_version",
+                "link",
+                "last_changed",
+                "changed_by",
+                "notes"
+              ],
+              "rowsClickable": false,
+              "allowEdit": true,
+              "allowAdd": true
+            }
+          },
+          {
+            "type": "StructuredList",
+            "tab": "Agents",
+            "params": {
+              "collection": "Features",
+              "mode": "table",
+              "oneOfField": "kind",
+              "oneOfValues": "Agent",
+              "columnOrder": [
+                "name",
+                "status",
+                "related_feature",
+                "what_it_does"
+              ],
+              "detailFields": [
+                "feature_id",
+                "hosted_where",
+                "current_version",
+                "last_changed",
+                "changed_by",
+                "notes"
+              ],
+              "rowsClickable": false,
+              "allowEdit": true
+            }
+          },
+          {
+            "type": "RichText",
+            "tab": "Rules",
+            "params": {
+              "title": "Rules for anyone changing Vyabix (people and agents)",
+              "content": "Same 6 rules as in README.md"
+            }
+          }
+        ]
+      }
     ]
   }
 }
