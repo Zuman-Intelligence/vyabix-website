@@ -134,6 +134,8 @@ export async function makeVideo(job, env) {
     if (seen.why) return { ...said, state: "NOT_USABLE", why: seen.why };
     if (job.kind === "look_video") return { ...said, state: "READY", made: "looked" };
     const { file, done } = photos ? await slides(photos, job.plan, dir, job.id) : await improve(source, seen.faces && job.plan.speed === "auto" ? { ...job.plan, speed: "normal" } : job.plan, dir, job.id);
-    return { ...said, ...done, state: "READY", made: photos ? "from_photos" : "own_video", media_id: await toWhatsApp(await readFile(file), env, "video/mp4", "post.mp4") };
+    // The size goes back too, so Botminds can check the finished video against Google's rules (30 s, 720p, 75 MB) before the owner sees it.
+    const data = await readFile(file);
+    return { ...said, ...done, bytes: data.length, state: "READY", made: photos ? "from_photos" : "own_video", media_id: await toWhatsApp(data, env, "video/mp4", "post.mp4") };
   } finally { await rm(dir, { recursive: true, force: true }); }
 }

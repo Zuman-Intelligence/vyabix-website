@@ -40,6 +40,7 @@ test('a small, short video filmed at 60 comes back in 720p, at half speed, with 
   assert.deepEqual([Math.min(got.width, got.height), Math.round(got.seconds), got.fps, got.sound], [720, 10, 30, true]);
   assert.equal(sent[0].type, 'video/mp4');
   assert.ok(sent[0].data.length < 15e6);
+  assert.equal(r.bytes, sent[0].data.length);
   assert.match(asked[0].input[0].content[0].text, /video, shown here/);
 });
 test('no slow motion when people are seen, when the owner wants normal speed, or with the own voice', async () => {
