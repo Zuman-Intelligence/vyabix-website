@@ -53,13 +53,15 @@ test('no slow motion when people are seen, when the owner wants normal speed, or
   await makeVideo({ ...job, plan: { ...plan, sound: 'none' } }, env);
   assert.equal((await out()).sound, false);
 });
-test('a long video, even over a minute, is cut to its calmest 15 seconds; only a too small one is sent back', async () => {
+test('a video of up to 2 minutes is cut to its calmest 15 seconds; a longer or too small one is sent back', async () => {
   source = film('c', '1280x720', 24, 24, false);
   const r = await makeVideo(job, env);
   assert.deepEqual([r.seconds, r.slow, Math.round((await out()).seconds)], [15, 1, 15]);
   source = film('d', '854x480', 5, 63, false);
   const long = await makeVideo(job, env), got = await out();
   assert.deepEqual([long.state, long.seconds, long.was, Math.round(got.seconds), Math.min(got.width, got.height), sent.length], ['READY', 15, '63 s, 480p', 15, 720, 2]);
+  source = film('f2', '480x270', 2, 125, false);
+  assert.deepEqual([(await makeVideo(job, env)).why, sent.length], ['video_long', 2]);
   source = film('e', '480x270', 10, 4, false);
   assert.deepEqual([(await makeVideo(job, env)).why, sent.length], ['video_small', 2]);
 });
