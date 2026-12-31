@@ -25,6 +25,10 @@ test('a description counts only when it follows Google rules', () => {
   assert.equal(descriptionProblem('Visit www.shop.in'), 'link');
   assert.equal(descriptionProblem('Ring 90000 12345'), 'link');
   assert.equal(descriptionProblem('Interior work for homes in Tiruppur.'), '');
+  // Plain lines are not offers (Siva's review): only real promotions count.
+  assert.equal(descriptionProblem('We offer interior design in Tiruppur.'), '');
+  assert.equal(descriptionProblem('We guarantee neat work.'), '');
+  for (const t of ['20% off this month', 'Diwali offer on paints', 'Free trial for 7 days', 'Discounted rates', 'Offer valid till Sunday']) assert.equal(descriptionProblem(t), 'offer', t);
   const bad = scoreProfile({ ...full, info: { ...info, profile: { description: 'Best leads. CALL NOW' } } }, now);
   assert.ok(bad.exact < 81);
   assert.ok(bad.gaps.some((g) => /does not allow/.test(g)));
@@ -34,6 +38,12 @@ test('the name counts only without words added to it', () => {
   assert.equal(nameExtra('Sample Studio| Digital Marketing Agency'), 'Digital Marketing Agency');
   assert.equal(nameExtra('Sri Ram - Interiors'), 'Interiors');
   assert.equal(nameExtra('A-One Interiors'), '');
+  // After a dash, the shop's own town or area is fine; a "|" never is.
+  const at = { locality: 'Tiruppur', administrativeArea: 'Tamil Nadu', addressLines: ['12 Main Road', 'Avinashi'] };
+  assert.equal(nameExtra('Sri Murugan Stores - Tiruppur', at), '');
+  assert.equal(nameExtra('Sri Murugan Stores - Avinashi, Tiruppur', at), '');
+  assert.equal(nameExtra('Sri Murugan Stores - Best Grocery', at), 'Best Grocery');
+  assert.equal(nameExtra('Sri Murugan Stores | Tiruppur', at), 'Tiruppur');
   assert.ok(scoreProfile({ ...full, info: { ...info, title: 'Test | Best interiors' } }, now).exact < 81);
 });
 

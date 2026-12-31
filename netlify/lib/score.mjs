@@ -15,7 +15,12 @@ const STARS = { ONE: 1, TWO: 2, THREE: 3, FOUR: 4, FIVE: 5 };
 export const RULES = 'health-1.3';
 const LINK = /https?:\/\/|www\.|\S+@\S+\.\w|\+?\d[\d\s-]{8,}\d/i;
 const ACTION = /\b(?:call|whatsapp|message|contact|book|order|visit|enquire|dm)\s+(?:us\s+)?(?:now|today|immediately)\b/i;
-const OFFER = /money[\s-]*back|\d+\s*%\s*off|\bdiscount|\bguarantee|\bfree\s+\w+\s+(?:offer|trial)|\boffers?\b/i;
+// Only real promotions: "We offer interior design" or "We guarantee neat work" are plain lines and pass (Siva's review, 31 Dec).
+const OFFER = new RegExp([
+  'money[\\s-]*back', '\\d+\\s*%\\s*(?:off|discount)', '\\bdiscount(?:s|ed)?\\b', '\\bfree\\s+trial\\b', '\\bfree\\s+\\w+\\s+offer\\b',
+  '\\b(?:special|limited|festive|festival|launch|introductory|new\\s+year|diwali|pongal|combo|seasonal)\\s+offers?\\b',
+  '\\boffers?\\s+(?:valid|ends?|price|till|until|for\\s+a\\s+limited)\\b',
+].join('|'), 'i');
 
 /** What in a description Google does not allow there: '' when nothing. */
 export function descriptionProblem(text) {
@@ -26,10 +31,22 @@ export function descriptionProblem(text) {
   return '';
 }
 
-/** Words after the business name, like "Shop | Best interiors": '' when none. */
-export function nameExtra(title) {
-  const cut = String(title || '').split(/\s*[|\uFF5C]\s*|\s+[-\u2013\u2014]\s+/);
-  return cut.length > 1 && cut[0].trim() ? cut.slice(1).join(' ').trim() : '';
+const wordsOf = (t) => String(t || '').toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
+
+/**
+ * Words after the business name, like "Shop | Best interiors": '' when none.
+ * After a dash, the shop's own town or area from its Google address is not counted, so "Sri Murugan Stores - Tiruppur" passes (Siva's review, 31 Dec).
+ */
+export function nameExtra(title, address) {
+  const text = String(title || '');
+  const cut = text.split(/\s*[|\uFF5C]\s*|\s+[-\u2013\u2014]\s+/);
+  if (cut.length < 2 || !cut[0].trim()) return '';
+  const extra = cut.slice(1).join(' ').trim();
+  // A "|" is never part of a real name; only a dash before the shop's own town or area is allowed.
+  if (/[|\uFF5C]/.test(text)) return extra;
+  const place = new Set([address?.sublocality, address?.locality, address?.administrativeArea, ...(address?.addressLines || [])].flatMap(wordsOf));
+  const words = wordsOf(extra);
+  return words.length && words.every((w) => place.has(w)) ? '' : extra;
 }
 const daysAgo = (t, now) => (now - Date.parse(t)) / 864e5;
 const upTo = (value, target) => Math.min(1, value / target);
@@ -54,7 +71,7 @@ export function scoreProfile({ info, reviews, media, posts, performance }, now =
       [2, info.serviceItems?.length, null, 'No services are listed'],
       [2, info.phoneNumbers?.primaryPhone, null, 'There is no phone number'],
     ];
-    if (info.title) checks.push([2, !nameExtra(info.title), null, 'Your Google name has words added to the business name']);
+    if (info.title) checks.push([2, !nameExtra(info.title, info.storefrontAddress), null, 'Your Google name has words added to the business name']);
     if (photoCount !== null) checks.push([3, photoCount >= 10, `${photoCount} photos on your profile`, `Only ${photoCount} photo${photoCount === 1 ? '' : 's'} on your profile`]);
     const total = checks.reduce((s, c) => s + c[0], 0);
     const earned = checks.reduce((s, c) => s + (c[1] ? c[0] : 0), 0);
@@ -130,7 +147,7 @@ export function gainsOf(profile, now = Date.now(), quality = {}) {
   const at = new Date(now).toISOString(), info = profile.info;
   const fixes = {
     description: () => { if (descriptionProblem(info.profile?.description) || !info.profile?.description) return { info: { ...info, profile: { ...info.profile, description: 'A clear description.' } } }; },
-    name: () => { if (nameExtra(info.title)) return { info: { ...info, title: 'Name' } }; },
+    name: () => { if (nameExtra(info.title, info.storefrontAddress)) return { info: { ...info, title: 'Name' } }; },
     website: () => { if (!info.websiteUri) return { info: { ...info, websiteUri: 'https://example.com' } }; if (quality.site === 'broken') return { quality: { ...quality, site: 'opens' } }; },
     category: () => { if (!info.categories?.additionalCategories?.length) return { info: { ...info, categories: { ...info.categories, additionalCategories: [{}] } } }; },
     review_replies: () => { const list = profile.reviews?.reviews || []; if (list.some((r) => !r.reviewReply)) return { reviews: { ...profile.reviews, reviews: list.map((r) => ({ ...r, reviewReply: r.reviewReply || {} })) } }; },
