@@ -6,10 +6,11 @@
 //
 // Settings in Netlify:
 //   VYABIX_SEND_KEY, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, REGISTER_SECRET   already there for google-out.mjs
-//   GOOGLE_READ_PLACES   Place IDs we may read, separated by commas. "all" when we go live. Posting has its own list.
+//   GOOGLE_READ_PLACES   Place IDs we may read, separated by commas. Add "joined" for every shop whose owner joined and made us manager. Posting has its own list.
 
 import { signedByBotminds } from "./google-out.mjs";
 import { accessTokenFrom, listBusinesses, readProfile, readReviewsOnly } from "../lib/google.mjs";
+import { allowedShop } from "../lib/our-shops.mjs";
 import { db } from "../lib/store.mjs";
 
 export const config = { path: "/google-read", method: "POST" };
@@ -96,7 +97,7 @@ export default async (req, context) => {
   if (!/^[\w-]{10,300}$/.test(place) || !["all", "reviews"].includes(parts)) return answer(400, { ok: false, why: "bad_request" });
   const allowed = String(env.GOOGLE_READ_PLACES || "").trim();
   if (!allowed) return answer(503, { ok: false, why: "not_set_up" });
-  if (allowed.toLowerCase() !== "all" && !allowed.split(",").map((p) => p.trim()).includes(place)) return answer(403, { ok: false, why: "shop_not_allowed" });
+  if (!(await allowedShop(allowed, db(context), place, context))) return answer(403, { ok: false, why: "shop_not_allowed" });
   try { return answer(200, await read(place, parts, context)); } catch (e) {
     console.error("google-read:", e.status || "", e.reason || e.name);
     return answer(200, { ok: false, why: "google_busy" });
