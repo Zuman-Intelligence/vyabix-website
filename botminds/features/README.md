@@ -11,7 +11,9 @@ Copy of what was set up in Botminds project Vyabix-Trial on 31 Dec 2026, for rev
 | Column | Type | Meaning |
 | --- | --- | --- |
 | feature_id | text, key | F01, F02, ... |
-| type | choice | Feature or Improvement |
+| kind | choice | Feature, Agent or Bug (added 31 Dec; agent rows A01-A24, bug rows B01-B12) |
+| related_feature | text | For Agent and Bug rows: the feature it belongs to |
+| type | choice | Feature or Improvement, for Feature rows |
 | name | text | Plain name |
 | area | choice | Sign-up, Google, Chat, Posts, Reviews, Insights, Owner dashboard, Safety, Team desk, Going live |
 | what_it_does | text | One line |
@@ -31,11 +33,12 @@ Copy of what was set up in Botminds project Vyabix-Trial on 31 Dec 2026, for rev
 
 ## Rules for anyone changing Vyabix (people and agents, Claude and Siva's agent alike)
 Shown at the top of the Features page in Botminds.
-1. Check `Features` and `Failures` first: is it already there or being built?
+1. Check `Features` first: is it already there or being built?
 2. Discuss, then build.
-3. Feature or improvement: update its row in `Features`, or add one (`type` Feature or Improvement, status, built by, changed by, version, next version). Bug: add or update a row in `Failures`, with `feature_id` pointing to the feature. A bug found in testing goes there too, even when no shop was affected.
-4. Add one `Events` row for every change: step `feature_change`, `bug_fix` or `process_change`; `agent` = who made it, e.g. "Siva's agent (Siva)" or "Claude (Karthik)"; `details` = what changed and why.
-5. Code goes to GitHub for review before it counts as done.
+3. Update the row or add one. `kind`: Feature (with `type` Feature or Improvement), Agent, or Bug (with `related_feature`). Fill status, built by, changed by, version, next version.
+4. A job that failed for a shop stays in `Failures`; put the feature id in its `feature_id`.
+5. Add one `Events` row for every change: step `feature_change`, `bug_fix` or `process_change`; `agent` = who made it, e.g. "Siva's agent (Siva)" or "Claude (Karthik)"; `details` = what changed and why.
+6. Code goes to GitHub for review before it counts as done.
 
 Setup is logged in `Events` as `EVT-CHANGE-FEATURES-TRACKER-20261231` (step `process_change`). Added 31 Dec: `type` column on `Features`, `feature_id` column on `Failures`.
 
