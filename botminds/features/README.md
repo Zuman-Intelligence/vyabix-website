@@ -11,6 +11,7 @@ Copy of what was set up in Botminds project Vyabix-Trial on 31 Dec 2026, for rev
 | Column | Type | Meaning |
 | --- | --- | --- |
 | feature_id | text, key | F01, F02, ... |
+| type | choice | Feature or Improvement |
 | name | text | Plain name |
 | area | choice | Sign-up, Google, Chat, Posts, Reviews, Insights, Owner dashboard, Safety, Team desk, Going live |
 | what_it_does | text | One line |
@@ -28,11 +29,15 @@ Copy of what was set up in Botminds project Vyabix-Trial on 31 Dec 2026, for rev
 | last_changed, changed_by | date, text | Last edit |
 | notes | text | Internal notes (not copied here) |
 
-## How it stays current
-1. Before building anything, check this table first (the "is it already there" rule).
-2. Whoever starts, sends for review, merges or switches on a feature updates its row.
-3. Every change to a row also adds one row to `Events` with step `feature_change` (feature_id, from, to, by, why).
-4. Setup itself is logged in `Events` as `EVT-CHANGE-FEATURES-TRACKER-20261231` (step `process_change`).
+## Rules for anyone changing Vyabix (people and agents, Claude and Siva's agent alike)
+Shown at the top of the Features page in Botminds.
+1. Check `Features` and `Failures` first: is it already there or being built?
+2. Discuss, then build.
+3. Feature or improvement: update its row in `Features`, or add one (`type` Feature or Improvement, status, built by, changed by, version, next version). Bug: add or update a row in `Failures`, with `feature_id` pointing to the feature. A bug found in testing goes there too, even when no shop was affected.
+4. Add one `Events` row for every change: step `feature_change`, `bug_fix` or `process_change`; `agent` = who made it, e.g. "Siva's agent (Siva)" or "Claude (Karthik)"; `details` = what changed and why.
+5. Code goes to GitHub for review before it counts as done.
+
+Setup is logged in `Events` as `EVT-CHANGE-FEATURES-TRACKER-20261231` (step `process_change`). Added 31 Dec: `type` column on `Features`, `feature_id` column on `Failures`.
 
 ## First fill: 41 features (31 Dec 2026)
 | ID | Feature | Status | Waiting on |
