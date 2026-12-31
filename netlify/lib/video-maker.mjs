@@ -118,7 +118,7 @@ export async function makeVideo(job, env) {
   try {
     // Nothing goes out unseen: without the check of what it shows, no video is made.
     if (!ai) throw new Stop("ai_not_set_up", true);
-    let source, photos, seen;
+    let source, photos, seen, was;
     if (job.kind === "slides") {
       photos = await Promise.all(job.photos.map((id) => fromWhatsApp(id, env)));
       for (const p of photos) { const one = await look(p, job.trade, env); seen = { ...one, shows: [seen?.shows, one.shows].filter(Boolean).join(" ").slice(0, 400), signs: [...(seen?.signs || []), ...one.signs].slice(0, 6) }; if (one.why) break; }
@@ -126,10 +126,11 @@ export async function makeVideo(job, env) {
       source = join(dir, "in.mp4");
       await writeFile(source, await metaFile(job.video, env, "video/"));
       const about = await facts(source), side = Math.min(about.width, about.height);
-      if (about.seconds > TOO_LONG || side < SMALLEST) return { state: "NOT_USABLE", why: about.seconds > TOO_LONG ? "video_long" : "video_small", was: `${Math.round(about.seconds)} s, ${side}p`, shows: "", signs: [] };
+      was = `${Math.round(about.seconds)} s, ${side}p`;
+      if (about.seconds > TOO_LONG || side < SMALLEST) return { state: "NOT_USABLE", why: about.seconds > TOO_LONG ? "video_long" : "video_small", was, shows: "", signs: [] };
       seen = await look(await moments(source, dir), job.trade, env, true);
     }
-    const said = { shows: seen.shows, signs: seen.signs, people: seen.faces };
+    const said = { shows: seen.shows, signs: seen.signs, people: seen.faces, ...(was ? { was } : {}) };
     if (seen.why) return { ...said, state: "NOT_USABLE", why: seen.why };
     if (job.kind === "look_video") return { ...said, state: "READY", made: "looked" };
     const { file, done } = photos ? await slides(photos, job.plan, dir, job.id) : await improve(source, seen.faces && job.plan.speed === "auto" ? { ...job.plan, speed: "normal" } : job.plan, dir, job.id);

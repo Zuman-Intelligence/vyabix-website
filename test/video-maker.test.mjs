@@ -79,7 +79,7 @@ test('a video with a child, or one that nobody could check, is never sent', asyn
 test('looking at a video makes nothing', async () => {
   source = film('g', '1280x720', 24, 3);
   const r = await makeVideo({ id: 'l', kind: 'look_video', trade: 'gates', video: '12345' }, env);
-  assert.deepEqual([r.state, r.made, r.shows, sent.length], ['READY', 'looked', 'a steel gate', 0]);
+  assert.deepEqual([r.state, r.made, r.shows, r.was, sent.length], ['READY', 'looked', 'a steel gate', '3 s, 720p', 0]);
 });
 test('photos become a video, wide or tall, and one bad photo stops it', async () => {
   type = 'image/jpeg'; source = await sharp({ create: { width: 900, height: 1200, channels: 3, background: '#a64' } }).jpeg().toBuffer();
