@@ -3,6 +3,8 @@
 // Google lets its content be kept for 30 days at most, so every answer says when Botminds has to delete it.
 // Botminds asks for "parts": "reviews" every day, and for everything once a week or just before it suggests a change.
 // Reviewers' names and pictures are left out: Botminds doesn't need to know who wrote a review.
+// A full read also gives the Presence Health Score and what each fix would add to it, so Botminds and the website use one score.
+// Botminds may say "site": "opens" or "broken" from its own check of the website link; the score uses it.
 //
 // Settings in Netlify:
 //   VYABIX_SEND_KEY, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, REGISTER_SECRET   already there for google-out.mjs
@@ -11,6 +13,7 @@
 import { signedByBotminds } from "./google-out.mjs";
 import { accessTokenFrom, listBusinesses, readProfile, readReviewsOnly } from "../lib/google.mjs";
 import { allowedShop } from "../lib/our-shops.mjs";
+import { gainsOf, scoreProfile } from "../lib/score.mjs";
 import { db } from "../lib/store.mjs";
 
 export const config = { path: "/google-read", method: "POST" };
@@ -47,7 +50,8 @@ const reviewsOf = (r) => r && {
 };
 const dates = (now) => ({ ok: true, read_at: new Date(now).toISOString(), delete_by: new Date(now + KEEP_DAYS * 864e5).toISOString() });
 
-export function shape(p, now = Date.now()) {
+export function shape(p, now = Date.now(), site) {
+  const quality = site ? { site } : {}, health = scoreProfile(p, now, quality);
   const photos = (p.media?.mediaItems || []).filter((m) => m.mediaFormat !== "VIDEO"), newest = photos.map((m) => m.createTime).filter(Boolean).sort().at(-1);
   return {
     ...dates(now), parts: "all",
@@ -60,10 +64,12 @@ export function shape(p, now = Date.now()) {
     // Google hides small numbers: "under" is then only the upper limit.
     searches: p.searches && p.searches.slice(0, 40).map((s) => ({ words: line(s.word, 120), people: s.people, ...(!s.exact && { under: true }) })),
     missing: Object.keys(p).filter((k) => k !== "problems" && p[k] === null),
+    // Only the numbers and short lines: the score keeps no text from Google.
+    score: { rules: health.rules, score: health.score, out_of: health.outOf, parts: health.parts, gaps: health.gaps, good: health.good, gains: gainsOf(p, now, quality) },
   };
 }
 
-async function read(place, parts, context) {
+async function read(place, parts, context, site) {
   let signIn = "";
   try { signIn = (await db(context).getToken("team", "google"))?.refreshToken || ""; } catch (e) { console.error("Zuman's Google sign-in could not be read:", e.name); }
   if (!signIn) return { ok: false, why: "google_sign_in" };
@@ -74,19 +80,19 @@ async function read(place, parts, context) {
   if (parts === "reviews") return { ...dates(Date.now()), parts, reviews: reviewsOf(await readReviewsOnly(token, shop)) };
   const profile = await readProfile(token, shop);
   if (profile.problems.length) console.error("google-read, not given:", profile.problems.map((x) => x.split(":")[0]).join(", "));
-  return profile.info ? shape(profile) : { ok: false, why: "google_busy" };
+  return profile.info ? shape(profile, Date.now(), site) : { ok: false, why: "google_busy" };
 }
 
 export default async (req, context) => {
   const raw = await req.text(), env = process.env;
   if (raw.length > 2000 || !signedByBotminds(raw, req.headers.get("x-vyabix-time"), req.headers.get("x-vyabix-signature"), env.VYABIX_SEND_KEY)) return answer(401, { ok: false, why: "not_allowed" });
-  let place = "", parts = "";
-  try { const b = JSON.parse(raw); place = String(b.place_id || ""); parts = b.parts ?? "all"; } catch { /* handled below */ }
-  if (!/^[\w-]{10,300}$/.test(place) || !["all", "reviews"].includes(parts)) return answer(400, { ok: false, why: "bad_request" });
+  let place = "", parts = "", site;
+  try { const b = JSON.parse(raw); place = String(b.place_id || ""); parts = b.parts ?? "all"; site = b.site; } catch { /* handled below */ }
+  if (!/^[\w-]{10,300}$/.test(place) || !["all", "reviews"].includes(parts) || ![undefined, "opens", "broken"].includes(site)) return answer(400, { ok: false, why: "bad_request" });
   const allowed = String(env.GOOGLE_READ_PLACES || "").trim();
   if (!allowed) return answer(503, { ok: false, why: "not_set_up" });
   if (!(await allowedShop(allowed, db(context), place, context))) return answer(403, { ok: false, why: "shop_not_allowed" });
-  try { return answer(200, await read(place, parts, context)); } catch (e) {
+  try { return answer(200, await read(place, parts, context, site)); } catch (e) {
     console.error("google-read:", e.status || "", e.reason || e.name);
     return answer(200, { ok: false, why: "google_busy" });
   }

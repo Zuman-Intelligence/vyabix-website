@@ -77,3 +77,20 @@ test('without our sign-in nothing is read', async () => {
   assert.deepEqual((await ask())[1], { ok: false, why: 'google_sign_in' });
 });
 test('nothing on the profile gives no facts', () => { assert.deepEqual(facts(null), {}); assert.deepEqual(facts({}), { verified: 'No' }); });
+test('a full read gives the health score and what each fix would add, by the same rules as sign-up', async () => {
+  const [, r] = await ask();
+  assert.equal(r.score.rules, 'health-1.3');
+  assert.equal(typeof r.score.score, 'number');
+  assert.ok(Array.isArray(r.score.gains) && r.score.gains.every((g) => g.points > 0));
+  assert.deepEqual(Object.keys(r.score).sort(), ['gains', 'gaps', 'good', 'out_of', 'parts', 'rules', 'score']);
+});
+test('Botminds may say whether the website opens; anything else is refused', async () => {
+  info.websiteUri = 'https://parked.example';
+  try {
+    const [, opens] = await ask({ place_id: place, site: 'opens' });
+    const [, broken] = await ask({ place_id: place, site: 'broken' });
+    assert.ok(broken.score.score < opens.score.score);
+    assert.ok(broken.score.gains.some((g) => g.fix === 'website'));
+    assert.equal((await ask({ place_id: place, site: 'maybe' }))[1].why, 'bad_request');
+  } finally { delete info.websiteUri; }
+});
