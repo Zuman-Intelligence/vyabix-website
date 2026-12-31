@@ -1,16 +1,18 @@
 // Vyabix: receives WhatsApp messages from Meta and passes them to Botminds.
-// Put this file in netlify/functions/ on staging. It sends nothing to owners and decides nothing.
+// Put this file in netlify/functions/ on staging. It sends owners no messages and decides nothing.
 //
 // Settings in Netlify (mark the first three as secret; type them straight in, never share them in chat or email):
 //   META_APP_SECRET          App secret of the WhatsApp app (Meta > App settings > Basic)
 //   WHATSAPP_VERIFY_TOKEN    any random text of 24+ letters; the same text goes into Meta's "Verify token" box
 //   BOTMINDS_KEY             the Botminds key
 //   WHATSAPP_PHONE_ID        phone number ID of the Vyabix WhatsApp number (not secret)
+// Optional, already set for whatsapp-out: WHATSAPP_TOKEN and WHATSAPP_ALLOWED_NUMBERS. With both, the owner sees "typing..." at once.
 //
 // In Meta > WhatsApp > Configuration: Callback URL = https://<site>/whatsapp-in , subscribe to "messages".
 
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { noteTaps, yesStore } from "../lib/owner-yes.mjs";
+import { asked } from "../lib/stop.mjs";
 
 const BASE = process.env.BOTMINDS_BASE || "https://qdev.botminds.ai/api/runtime/v1";
 const TABLE = "b5ab3f7c77144efda54c4d509f49f179"; // WhatsApp Inbox
@@ -55,6 +57,29 @@ export function rowsFrom(body, phoneId) {
   return rows;
 }
 
+// Blue ticks and "typing..." on the owner's phone, until our answer comes or 25 seconds are over. Only for a message that is new and gets
+// an answer: not for reactions, STOP or START, a number we may not write to, or an old message that Meta delivers again.
+export async function showTyping(rows, env, call = fetch, now = Date.now()) {
+  const phone = String(env.WHATSAPP_PHONE_ID || "").replace(/\D/g, ""), token = env.WHATSAPP_TOKEN || "";
+  const allowed = (env.WHATSAPP_ALLOWED_NUMBERS || "").trim();
+  const m = rows.filter((r) => r.kind === "message").at(-1);
+  if (!m || !phone || !token || !allowed || ["reaction", "system", "unsupported"].includes(m.type)) return false;
+  if (["stop", "start"].includes(asked(m.text)) || now - Date.parse(m.happened_at) > 60000) return false;
+  if (allowed.toLowerCase() !== "all" && !allowed.split(",").some((n) => n.replace(/\D/g, "") === m.from_number)) return false;
+  try {
+    const res = await call(`https://graph.facebook.com/v27.0/${phone}/messages`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+      body: JSON.stringify({ messaging_product: "whatsapp", status: "read", message_id: m.wa_message_id, typing_indicator: { type: "text" } }),
+      redirect: "manual",
+      signal: AbortSignal.timeout(3000),
+    });
+    return res.ok;
+  } catch {
+    return false; // Only a nicety: the message itself is already saved.
+  }
+}
+
 export default async (req) => {
   const url = new URL(req.url);
   if (req.method === "GET") {
@@ -83,7 +108,10 @@ export default async (req) => {
       redirect: "manual",
       signal: AbortSignal.timeout(8000),
     });
-    if (res.ok) return new Response("OK");
+    if (res.ok) {
+      await showTyping(rows, process.env);
+      return new Response("OK");
+    }
     console.error("Botminds did not accept the message, code", res.status);
   } catch (e) {
     console.error("Botminds could not be reached:", e.name);

@@ -11,17 +11,23 @@ const fine = { shows: 'a chair', children: false, unsafe: false, private: false,
 // A picture with enough detail for the measuring to recognise it.
 const picture = await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1000"><rect width="800" height="1000" fill="#dde"/>${Array.from({ length: 40 }, (_, i) => `<rect x="${(i * 197) % 700}" y="${(i * 331) % 900}" width="${40 + (i * 37) % 90}" height="${30 + (i * 53) % 110}" fill="hsl(${i * 47},60%,${25 + (i * 13) % 50}%)"/>`).join('')}</svg>`)).jpeg().toBuffer();
 
-let calls, checks, draw, sent, lost;
+let calls, checks, verdicts, draw, sent, lost;
+// The validator's own questions (frame, judge, banner) have their own answers; unset, they pass.
+const PASS = { frame: { tilt: 0, left: 0, top: 0, right: 0, bottom: 0 }, judge: { better: 2, done: [], worse: [] }, banner: { name: true, headline: true, phone: false, wrong: [] } };
 const said = (value, extra = {}) => Response.json({ status: 'completed', output: [{ type: 'reasoning' }, { type: 'message', content: [{ type: 'output_text', text: typeof value === 'string' ? value : JSON.stringify(value) }] }], ...extra });
 const drawn = () => Response.json({ data: [{ b64_json: picture.toString('base64') }] });
 const refused = (status, code) => Response.json({ error: { code } }, { status });
 beforeEach(() => {
-  calls = []; checks = []; sent = []; lost = 0; draw = drawn;
+  calls = []; checks = []; verdicts = {}; sent = []; lost = 0; draw = drawn;
   mock.method(console, 'error', () => {});
   mock.method(globalThis, 'fetch', async (url, init = {}) => {
     const u = new URL(url), body = typeof init.body === 'string' ? JSON.parse(init.body) : null;
     calls.push({ path: u.pathname, auth: init.headers?.Authorization, body });
-    if (u.hostname === 'api.openai.com') { const r = u.pathname === '/v1/responses' ? checks.shift() : draw(); return r instanceof Response ? r : said(r); }
+    if (u.hostname === 'api.openai.com') {
+      const name = body?.text?.format?.name;
+      if (PASS[name]) { const r = (verdicts[name] || []).shift() ?? PASS[name]; return r instanceof Response ? r : said(r); }
+      const r = u.pathname === '/v1/responses' ? checks.shift() : draw(); return r instanceof Response ? r : said(r);
+    }
     if (u.hostname === 'lookaside.fbsbx.com') return new Response(picture);
     if (u.pathname.endsWith('/media')) { sent.push(Buffer.from(await init.body.get('file').arrayBuffer())); return sent.length === lost ? refused(500, '') : Response.json({ id: String(555554 + sent.length) }); }
     return Response.json({ url: 'https://lookaside.fbsbx.com/x', mime_type: 'image/jpeg', file_size: 1000 });
@@ -162,7 +168,7 @@ test('a claimed change is looked at twice: only a real one that matters refuses 
   checks = [fine, { changed: ['A tooth graphic was added', 'The water tank is gone'] }, { real: [2], minor: [2] }];
   let r = await make(photoJob, env);
   assert.deepEqual([r.made, r.tries, r.notes], ['ai_photo', 1, []]);
-  assert.equal(to('/v1/responses').at(-1).body.input[0].content.length, 5, 'both halves of both pictures');
+  assert.equal(to('/v1/responses').filter((c) => c.body.text.format.name === 'answer').at(-1).body.input[0].content.length, 5, 'both halves of both pictures');
   checks = [fine, { changed: ['A person was added', 'A wire is gone'] }, { real: [1, 2], minor: [2] }, { changed: ['Sign differs'] }, { real: [1], minor: [] }];
   r = await make(photoJob, env);
   assert.deepEqual([r.made, r.tries], ['own_photo', 2]);
@@ -185,4 +191,88 @@ test('one service is enough, and no two services share a drawing', async () => {
   for (const style of ['evening', 'gold', 'split', 'clean', 'card', 'bold']) assert.ok((await poster({ ...one, style }, picture, null, '')).length > 1000, style);
   const icons = cleanBrief({ ...brief, services: ['a', 'b', 'c', 'd', 'e', 'f'].map((name) => ({ name, icon: 'facade' })) }).services.map((s) => s.icon);
   assert.equal(icons[0], 'facade'); assert.equal(new Set(icons).size, 6);
+});
+
+// The validator (31 Dec 2026): what is asked is done or said, an edit nobody can see is not called AI, and nothing goes out unchecked.
+test('D5\'s fixes reach the AI edit, and the AI is told to leave walls and every building surface alone', async () => {
+  checks = [fine, { changed: [] }];
+  const r = await make({ ...photoJob, fixes: ['brighten', 'remove clutter'] }, env), { prompt } = to('/v1/images/edits')[0].body;
+  assert.match(prompt, /dark parts brighter/); assert.match(prompt, /clutter lying around/);
+  assert.match(prompt, /Never repaint, patch, smooth or clean a wall/);
+  assert.equal(r.made, 'ai_photo'); assert.ok(r.changed.some((c) => /clutter removed/.test(c)));
+  assert.deepEqual(r.check.missed, ['brighten', 'remove clutter'], 'what the validator could not see is said, not claimed');
+  assert.match(to('/v1/responses').find((c) => c.body.text.format.name === 'answer' && /first picture is a real photo/.test(c.body.input[0].content[0].text)).body.input[0].content[0].text, /patched, painted or smoothed/);
+});
+test('an edit that changed too little, or looks worse, is tried again, then our own light touch is used without the AI label', async () => {
+  checks = [fine, { changed: [] }, { changed: [] }];
+  verdicts = { judge: [{ better: 0, done: [], worse: [] }, { better: 2, done: [], worse: ['plastic-looking floor'] }] };
+  const r = await make(photoJob, env);
+  assert.deepEqual([r.made, r.tries, r.state], ['own_photo', 2, 'READY']);
+  assert.match(r.refused[0], /too little/); assert.match(r.refused[1], /plastic-looking floor/);
+  assert.match(to('/v1/images/edits')[1].body.prompt, /too little/, 'the second try hears why');
+  assert.deepEqual(r.changed, ['light and colour touched up, without AI']);
+});
+test('only what was really done is listed as changed; a refused try is listed apart', async () => {
+  checks = [fine, { changed: ['The wall patch was smoothed'] }, { real: [1], minor: [] }, { changed: [] }];
+  const r = await make(photoJob, env);
+  assert.equal(r.made, 'ai_photo');
+  assert.ok(!r.changed.join(' ').includes('wall'), 'the refused try never reads as done');
+  assert.match(r.refused[0], /Try 1 refused: These were changed: The wall patch was smoothed/);
+});
+test('crop and straighten are done by our program, within limits; a bigger ask is not done', async () => {
+  checks = [fine, { changed: [] }];
+  verdicts = { frame: [{ tilt: 2.5, left: 0.05, top: 0, right: 0.05, bottom: 0 }] };
+  let r = await make({ ...photoJob, fixes: ['crop', 'straighten'] }, env);
+  assert.deepEqual(r.changed.slice(0, 2), ['cropped the edges', 'straightened by 2.5 degrees']);
+  const sizes = to('/v1/images/edits')[0].body.size.split('x').map(Number);
+  assert.ok(sizes[0] / sizes[1] < 800 / 1000, 'the edited photo is the cropped one');
+  checks = [fine, { changed: [] }];
+  verdicts = { frame: [{ tilt: 15, left: 0.3, top: 0, right: 0, bottom: 0 }] };
+  r = await make({ ...photoJob, fixes: ['crop', 'straighten'] }, env);
+  assert.ok(!r.changed.some((c) => /cropped|straightened/.test(c)));
+  const { inside } = await import('../netlify/lib/image-maker.mjs'), [w, h] = inside(800, 1000, (3 * Math.PI) / 180);
+  assert.ok(w < 800 && h < 1000 && w > 700 && h > 900);
+});
+test('words on the Google picture that cannot be read, or a phone number there, stop the image: nothing is sent', async () => {
+  checks = [fine, { changed: [] }];
+  verdicts = { banner: [{ name: true, headline: false, phone: true, wrong: ['Glas Partitons'] }] };
+  const r = await make(photoJob, env);
+  assert.deepEqual([r.state, r.why, r.check.passed, sent.length, r.media_id], ['NOT_PASSED', 'check_failed', false, 0, undefined]);
+  assert.equal(r.check.problems.length, 3);
+  checks = [fine, { changed: [] }];
+  verdicts = { banner: [said('hm')] };
+  const ok = await make(photoJob, env);
+  assert.deepEqual([ok.state, ok.check.passed], ['READY', true], 'an unclear reading of our own words is noted, never a stop');
+  assert.match(ok.check.unchecked, /ai_unclear/);
+});
+test('the fixed rules for Google and Meta pictures and videos', async () => {
+  const { checkPicture, checkVideo } = await import('../netlify/lib/media-rules.mjs');
+  assert.deepEqual(await checkPicture(picture), []);
+  const tiny = await sharp({ create: { width: 200, height: 200, channels: 3, background: '#888' } }).jpeg().toBuffer();
+  assert.ok((await checkPicture(tiny)).some((p) => /200 x 200/.test(p)));
+  assert.ok((await checkPicture(picture, true)).some((p) => /shape/.test(p)), 'Google gets the wide one');
+  assert.deepEqual(checkVideo({ seconds: 12, bytes: 2e6, width: 1080, height: 1920 }), []);
+  assert.equal(checkVideo({ seconds: 45, bytes: 9e7, width: 480, height: 854 }).length, 3);
+  assert.deepEqual(checkVideo({ seconds: 12, bytes: 2e6, width: 1080, height: 1920 }, false), []);
+  assert.equal(checkVideo({ seconds: 12, bytes: 2e6, width: 1080, height: 1080 }, false).length, 1);
+});
+test('only known fixes are passed on from Botminds', async () => {
+  const { clean } = await import('../netlify/functions/image-out.mjs');
+  const c = clean({ job_id: 'IMG-1', kind: 'photo', look: 'natural', photo: '12345', trade: 'salon', brief, fixes: ['Crop', 'straighten', 'add shop name and frame', 'repaint the wall', 'crop'] });
+  assert.deepEqual(c.fixes, ['crop', 'straighten']);
+  assert.equal(clean({ job_id: 'IMG-1', kind: 'photo', look: 'natural', photo: '12345', trade: 'salon', brief }).fixes, undefined, 'an old request stays the same');
+});
+// Phone numbers (Karthik, 31 Dec 2026): found and passed on, so Botminds asks the owner; never refused when the owner's photo has them.
+test('phone numbers in the photo are found and passed on, and do not stop a picture that already had them', async () => {
+  checks = [{ ...fine, phones: ['+91 98765-43210', '12'] }];
+  let r = await make({ id: 'l', kind: 'look', trade: 'agency', photo: '12345' }, env);
+  assert.deepEqual(r.phones, ['919876543210'], 'digits only, too-short numbers dropped');
+  checks = [{ ...fine, phones: ['98765 43210'] }, { changed: [] }];
+  verdicts = { banner: [{ name: true, headline: true, phone: true, wrong: [] }] };
+  r = await make(photoJob, env);
+  assert.deepEqual([r.state, r.phones], ['READY', ['9876543210']]);
+  checks = [fine, { changed: [] }];
+  verdicts = { banner: [{ name: true, headline: true, phone: true, wrong: [] }] };
+  r = await make(photoJob, env);
+  assert.equal(r.state, 'NOT_PASSED', 'a number the photo did not have was drawn by us');
 });
