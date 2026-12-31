@@ -3,15 +3,17 @@
   "name": "Features and roadmap",
   "project": "Vyabix-Trial",
   "changed": "2026-12-31, approved by Karthik",
+  "note": "A Strip with tabs drew nothing in Botminds, so the lists sit one under another. Real tabs would need separate pages under one menu item.",
   "zones": {
     "top": [
       {
+        "id": "richtext-1-8172",
         "type": "RichText",
         "span": 12,
         "params": {
           "title": "Features and roadmap · {count} features",
           "layout": "heading",
-          "content": "Every Vyabix feature, bug and agent, with status, owner, hosting, version and roadmap. The Rules tab says how to record a change.",
+          "content": "Rules for anyone changing Vyabix: check here first, discuss, then build. Update the row and add one Events row saying who changed what; code goes to GitHub for Siva's review.",
           "countMatch": "kind=Feature",
           "countCollection": "Features"
         }
@@ -19,170 +21,319 @@
     ],
     "main": [
       {
+        "id": "richtext-1-a6c0",
         "type": "RichText",
         "span": 3,
         "params": {
+          "size": "sm",
           "title": "Live · {count}",
+          "content": "Features running now, switch on",
           "countMatch": "status=Live|kind=Feature",
           "countCollection": "Features"
         }
       },
       {
+        "id": "richtext-2-2f24",
         "type": "RichText",
         "span": 3,
         "params": {
+          "size": "sm",
           "title": "Built, switch off or paused · {count}",
+          "content": "Ready, waiting for a switch or a pause to lift",
           "countMatch": "status=Live, switch off,Paused|kind=Feature",
           "countCollection": "Features"
         }
       },
       {
+        "id": "richtext-3-6cff",
         "type": "RichText",
         "span": 3,
         "params": {
+          "size": "sm",
           "title": "In review or being built · {count}",
+          "content": "Waiting for Siva's review, or being built",
           "countMatch": "status=In review,Being built|kind=Feature",
           "countCollection": "Features"
         }
       },
       {
+        "id": "richtext-4-0177",
         "type": "RichText",
         "span": 3,
         "params": {
+          "size": "sm",
           "title": "Open bugs · {count}",
+          "content": "Bugs open or being fixed",
           "countMatch": "status=Open,Fixing|kind=Bug",
           "countCollection": "Features"
         }
       },
       {
-        "type": "Strip",
+        "id": "list-features",
+        "type": "StructuredList",
         "span": 12,
         "params": {
-          "arrange": "pages",
-          "cols": 12,
-          "rows": 20,
-          "tabs": true,
-          "showNav": false,
-          "tabConfig": [
+          "help": "Press the ⓘ on a row for who built it, where it runs, version, switch, GitHub link and tracker steps. Live features are listed last.",
+          "mode": "table",
+          "noun": "features",
+          "sort": "phase:asc",
+          "title": "Features and roadmap",
+          "nounOne": "feature",
+          "allowAdd": true,
+          "pageSize": 50,
+          "allowEdit": true,
+          "lastField": "status",
+          "collection": "Features",
+          "columnsFit": true,
+          "lastValues": "Live",
+          "oneOfField": "kind",
+          "columnOrder": [
+            "name",
+            "status",
+            "phase",
+            "area",
+            "waiting_on",
+            "next_version"
+          ],
+          "columnsOnly": true,
+          "footerCount": true,
+          "oneOfValues": "Feature",
+          "ownControls": true,
+          "detailFields": [
+            "feature_id",
+            "type",
+            "built_by",
+            "hosted_where",
+            "current_version",
+            "link",
+            "switch",
+            "tracker_steps",
+            "target_date",
+            "last_changed",
+            "changed_by",
+            "notes"
+          ],
+          "showDownload": true,
+          "rowsClickable": false,
+          "columnSettings": [
             {
-              "label": "Features"
+              "bold": true,
+              "wrap": true,
+              "label": "Feature",
+              "column": "name",
+              "secondLine": "what_it_does"
             },
             {
-              "label": "Bugs"
+              "show": "chip",
+              "label": "Status",
+              "column": "status"
             },
             {
-              "label": "Agents"
+              "label": "Roadmap",
+              "column": "phase"
             },
             {
-              "label": "Rules"
+              "label": "Area",
+              "column": "area"
+            },
+            {
+              "wrap": true,
+              "zero": "dash",
+              "label": "Waiting on",
+              "column": "waiting_on"
+            },
+            {
+              "wrap": true,
+              "zero": "dash",
+              "label": "Next version",
+              "column": "next_version"
             }
           ]
-        },
-        "children": [
-          {
-            "type": "StructuredList",
-            "tab": "Features",
-            "params": {
-              "collection": "Features",
-              "mode": "table",
-              "oneOfField": "kind",
-              "oneOfValues": "Feature",
-              "sort": "phase:asc",
-              "lastField": "status",
-              "lastValues": "Live",
-              "columnOrder": [
-                "name",
-                "status",
-                "phase",
-                "area",
-                "waiting_on",
-                "next_version"
-              ],
-              "secondLine": "what_it_does",
-              "detailFields": [
-                "feature_id",
-                "type",
-                "built_by",
-                "hosted_where",
-                "current_version",
-                "link",
-                "switch",
-                "tracker_steps",
-                "target_date",
-                "last_changed",
-                "changed_by",
-                "notes"
-              ],
-              "rowsClickable": false,
-              "allowEdit": true,
-              "allowAdd": true
+        }
+      },
+      {
+        "id": "list-bugs",
+        "type": "StructuredList",
+        "span": 12,
+        "params": {
+          "help": "Open bugs first, fixed ones last. Feature is the F number it belongs to.",
+          "mode": "table",
+          "noun": "bugs",
+          "title": "Bugs",
+          "nounOne": "bug",
+          "allowAdd": true,
+          "pageSize": 50,
+          "allowEdit": true,
+          "lastField": "status",
+          "collection": "Features",
+          "columnsFit": true,
+          "lastValues": "Fixed",
+          "oneOfField": "kind",
+          "columnOrder": [
+            "name",
+            "status",
+            "related_feature",
+            "waiting_on",
+            "built_by"
+          ],
+          "columnsOnly": true,
+          "footerCount": true,
+          "oneOfValues": "Bug",
+          "ownControls": true,
+          "detailFields": [
+            "feature_id",
+            "current_version",
+            "link",
+            "last_changed",
+            "changed_by",
+            "notes"
+          ],
+          "rowsClickable": false,
+          "columnSettings": [
+            {
+              "bold": true,
+              "wrap": true,
+              "label": "Bug",
+              "column": "name"
+            },
+            {
+              "show": "chip",
+              "label": "Status",
+              "column": "status"
+            },
+            {
+              "label": "Feature",
+              "column": "related_feature"
+            },
+            {
+              "wrap": true,
+              "zero": "dash",
+              "label": "Waiting on",
+              "column": "waiting_on"
+            },
+            {
+              "label": "Fixed by",
+              "column": "built_by"
             }
-          },
-          {
-            "type": "StructuredList",
-            "tab": "Bugs",
-            "params": {
-              "collection": "Features",
-              "mode": "table",
-              "oneOfField": "kind",
-              "oneOfValues": "Bug",
-              "lastField": "status",
-              "lastValues": "Fixed",
-              "columnOrder": [
-                "name",
-                "status",
-                "related_feature",
-                "waiting_on",
-                "built_by"
-              ],
-              "detailFields": [
-                "feature_id",
-                "current_version",
-                "link",
-                "last_changed",
-                "changed_by",
-                "notes"
-              ],
-              "rowsClickable": false,
-              "allowEdit": true,
-              "allowAdd": true
+          ]
+        }
+      },
+      {
+        "id": "list-agents",
+        "type": "StructuredList",
+        "span": 12,
+        "params": {
+          "mode": "table",
+          "noun": "agents",
+          "title": "Agents",
+          "nounOne": "agent",
+          "pageSize": 50,
+          "allowEdit": true,
+          "collection": "Features",
+          "columnsFit": true,
+          "oneOfField": "kind",
+          "columnOrder": [
+            "name",
+            "status",
+            "related_feature",
+            "what_it_does"
+          ],
+          "columnsOnly": true,
+          "footerCount": true,
+          "oneOfValues": "Agent",
+          "ownControls": true,
+          "detailFields": [
+            "feature_id",
+            "hosted_where",
+            "current_version",
+            "last_changed",
+            "changed_by",
+            "notes"
+          ],
+          "rowsClickable": false,
+          "columnSettings": [
+            {
+              "bold": true,
+              "label": "Agent",
+              "column": "name"
+            },
+            {
+              "show": "chip",
+              "label": "Status",
+              "column": "status",
+              "whenEmpty": "Not set"
+            },
+            {
+              "label": "Feature",
+              "column": "related_feature"
+            },
+            {
+              "wrap": true,
+              "label": "What it does",
+              "column": "what_it_does"
             }
-          },
-          {
-            "type": "StructuredList",
-            "tab": "Agents",
-            "params": {
-              "collection": "Features",
-              "mode": "table",
-              "oneOfField": "kind",
-              "oneOfValues": "Agent",
-              "columnOrder": [
-                "name",
-                "status",
-                "related_feature",
-                "what_it_does"
-              ],
-              "detailFields": [
-                "feature_id",
-                "hosted_where",
-                "current_version",
-                "last_changed",
-                "changed_by",
-                "notes"
-              ],
-              "rowsClickable": false,
-              "allowEdit": true
+          ]
+        }
+      },
+      {
+        "id": "list-templates",
+        "type": "StructuredList",
+        "span": 12,
+        "params": {
+          "title": "WhatsApp templates",
+          "noun": "templates",
+          "nounOne": "template",
+          "collection": "Message Templates",
+          "mode": "table",
+          "columnOrder": [
+            "template_name",
+            "used_for",
+            "category",
+            "meta_status"
+          ],
+          "columnsOnly": true,
+          "columnSettings": [
+            {
+              "column": "template_name",
+              "label": "Template",
+              "bold": true,
+              "mono": true
+            },
+            {
+              "column": "used_for",
+              "label": "Used for",
+              "wrap": true
+            },
+            {
+              "column": "category",
+              "label": "Category",
+              "show": "chip"
+            },
+            {
+              "column": "meta_status",
+              "label": "Meta status",
+              "show": "chip"
             }
-          },
-          {
-            "type": "RichText",
-            "tab": "Rules",
-            "params": {
-              "title": "Rules for anyone changing Vyabix (people and agents)",
-              "content": "Same 6 rules as in README.md"
-            }
-          }
-        ]
+          ],
+          "detailFields": [
+            "wording",
+            "buttons",
+            "variables",
+            "language",
+            "active",
+            "updated_at"
+          ],
+          "lastField": "meta_status",
+          "lastValues": "Approved",
+          "rowsClickable": false,
+          "allowEdit": true,
+          "allowAdd": true,
+          "ownControls": true,
+          "pageSize": 50,
+          "footerCount": true,
+          "columnsFit": true,
+          "help": "Templates to submit or waiting on Meta come first, approved ones last. Press the ⓘ for the wording and buttons."
+        }
       }
     ]
   }
