@@ -262,3 +262,17 @@ test('only known fixes are passed on from Botminds', async () => {
   assert.deepEqual(c.fixes, ['crop', 'straighten']);
   assert.equal(clean({ job_id: 'IMG-1', kind: 'photo', look: 'natural', photo: '12345', trade: 'salon', brief }).fixes, undefined, 'an old request stays the same');
 });
+// Phone numbers (Karthik, 31 Dec 2026): found and passed on, so Botminds asks the owner; never refused when the owner's photo has them.
+test('phone numbers in the photo are found and passed on, and do not stop a picture that already had them', async () => {
+  checks = [{ ...fine, phones: ['+91 98765-43210', '12'] }];
+  let r = await make({ id: 'l', kind: 'look', trade: 'agency', photo: '12345' }, env);
+  assert.deepEqual(r.phones, ['919876543210'], 'digits only, too-short numbers dropped');
+  checks = [{ ...fine, phones: ['98765 43210'] }, { changed: [] }];
+  verdicts = { banner: [{ name: true, headline: true, phone: true, wrong: [] }] };
+  r = await make(photoJob, env);
+  assert.deepEqual([r.state, r.phones], ['READY', ['9876543210']]);
+  checks = [fine, { changed: [] }];
+  verdicts = { banner: [{ name: true, headline: true, phone: true, wrong: [] }] };
+  r = await make(photoJob, env);
+  assert.equal(r.state, 'NOT_PASSED', 'a number the photo did not have was drawn by us');
+});
