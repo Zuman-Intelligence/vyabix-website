@@ -12,6 +12,11 @@
 // A finished image comes back as two files: media_id, tall, for WhatsApp, Instagram and Facebook; and media_id_google, wide and without
 // a phone number, the only one that may go to Google. Without media_id_google there is no picture for Google.
 //
+// "fixes": optional, D5's photo fixes (crop, straighten, brighten, fix colour, sharpen, reduce noise, clean the background, remove clutter).
+// Every finished image is checked before it is sent (the validator): "check" in the answer says what passed. When the check fails,
+// the answer is state NOT_PASSED with why "check_failed", nothing is sent, and Botminds uses the owner's own photo.
+// "changed" lists only what was really done to the photo; "refused" lists the tries that were thrown out, and why.
+//
 // "label": "concept" in the brief writes "Design concept" on both pictures. Use it for every picture that is a design and not finished work.
 //
 // Videos go the same way. "look_video" only says what a video shows; "video" improves the owner's own video; "slides" makes one from 1 to 5 photos.
@@ -24,6 +29,7 @@ import { getStore } from "@netlify/blobs";
 import { cleanBrief } from "../lib/poster.mjs";
 
 export const config = { path: "/image-out", method: "POST" };
+export const FIXES = ["crop", "straighten", "brighten", "fix colour", "sharpen", "reduce noise", "clean the background", "remove clutter"];
 
 const hash = (s) => createHash("sha256").update(String(s)).digest();
 const answer = (status, body) => Response.json(body, { status, headers: { "Cache-Control": "no-store" } });
@@ -49,7 +55,9 @@ export function clean(b) {
   if (kind === "photo" ? !file(b.photo) : !trade) return null;
   // A logo sent on WhatsApp, or the one the owner added at sign-up ("site:" and the sign-up's own ID).
   if (b.logo && !file(b.logo) && !/^site:[\w-]{6,80}$/.test(String(b.logo))) return null;
-  return { id, kind, look, brief, trade, photo: String(b.photo || ""), logo: String(b.logo || "") };
+  // D5's photo fixes: only the known ones, at most 4. Crop and straighten are done by our program, the rest by the AI edit.
+  const fixes = [...new Set((Array.isArray(b.fixes) ? b.fixes : []).map((f) => String(f).toLowerCase().trim()).filter((f) => FIXES.includes(f)))].slice(0, 4);
+  return { id, kind, look, brief, trade, photo: String(b.photo || ""), logo: String(b.logo || ""), ...(fixes.length && { fixes }) };
 }
 export const isVideo = (job) => ["look_video", "video", "slides"].includes(job?.kind);
 export const store = () => getStore({ name: "image-out", consistency: "strong" });

@@ -7,6 +7,7 @@ import { join } from "node:path";
 import ffmpeg from "ffmpeg-static";
 import { Stop, fromWhatsApp, look, metaFile, toWhatsApp } from "./image-maker.mjs";
 import { moods, music } from "./music.mjs";
+import { checkVideo } from "./media-rules.mjs";
 
 export const LONGEST = 15; // seconds of a finished video
 // Karthik, 31 Dec: a video of up to 2 minutes is cut to its best 15 seconds. Only a longer one goes back to the owner.
@@ -130,12 +131,14 @@ export async function makeVideo(job, env) {
       if (about.seconds > TOO_LONG || side < SMALLEST) return { state: "NOT_USABLE", why: about.seconds > TOO_LONG ? "video_long" : "video_small", was, shows: "", signs: [] };
       seen = await look(await moments(source, dir), job.trade, env, true);
     }
-    const said = { shows: seen.shows, signs: seen.signs, people: seen.faces, ...(was ? { was } : {}) };
+    // Phone numbers seen in the video go back too: the owner confirms one that is not their own (Karthik, 31 Dec).
+    const said = { shows: seen.shows, signs: seen.signs, phones: seen.phones || [], people: seen.faces, ...(was ? { was } : {}) };
     if (seen.why) return { ...said, state: "NOT_USABLE", why: seen.why };
     if (job.kind === "look_video") return { ...said, state: "READY", made: "looked" };
     const { file, done } = photos ? await slides(photos, job.plan, dir, job.id) : await improve(source, seen.faces && job.plan.speed === "auto" ? { ...job.plan, speed: "normal" } : job.plan, dir, job.id);
-    // The size goes back too, so Botminds can check the finished video against Google's rules (30 s, 720p, 75 MB) before the owner sees it.
-    const data = await readFile(file);
+    // The validator's video rule (media-rules.mjs) on the finished video: what breaks Google's rules never reaches the owner (Siva, 31 Dec).
+    const data = await readFile(file), made = await facts(file), problems = checkVideo({ ...made, bytes: data.length });
+    if (problems.length) return { ...said, ...done, bytes: data.length, state: "NOT_PASSED", check: { problems } };
     return { ...said, ...done, bytes: data.length, state: "READY", made: photos ? "from_photos" : "own_video", media_id: await toWhatsApp(data, env, "video/mp4", "post.mp4") };
   } finally { await rm(dir, { recursive: true, force: true }); }
 }
