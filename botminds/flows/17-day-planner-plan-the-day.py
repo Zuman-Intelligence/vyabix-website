@@ -121,6 +121,11 @@ def main(**kwargs):
         pending.setdefault(a["owner_id"], []).append(a)
 
     reading = str(kwargs.get("GOOGLE_READ") or "").strip().lower() == "on"
+    # The profile check, once a day per shop. A row "Profile asks for <owner id>" decides for that shop; without one, "Profile asks" decides for all.
+    switches = {r.get("switch"): r.get("state") for r in bm.rows("Module Switches", limit=200)}
+    asks_on = lambda oid: switches.get("Profile asks for " + str(oid), switches.get("Profile asks")) == "On"
+    profiled = {j["job_id"].split("~")[0] for j in bm.rows("Agent Jobs", filters=[eq("job", "profile_review"), {"column": "asked_at", "op": "gte",
+                "value": (now - timedelta(hours=26)).isoformat(timespec="seconds")}], limit=5000)}
     reads = bm.rows("Google Reads", filters=[{"column": "asked_at", "op": "gte", "value": (now - timedelta(hours=50)).isoformat(timespec="seconds")}], limit=5000) if reading else []
     read = {r["job_id"] for r in reads}
     # The reader has its own table, so the catch-up does not see it. A read that is not finished after an hour is told to the team, once.
@@ -181,6 +186,14 @@ def main(**kwargs):
         if (new_today or start < today and due <= clock < due + 180) and f"IDEA-{oid}-{day}" not in done:
             out["jobs"].append(new_job(f"IDEA-{oid}-{day}", "daily_idea", oid, BY, stamp))
             continue
+        # The profile idea comes after the day's post idea is done: the owner has written since it was sent, so WhatsApp lets us reply,
+        # and nothing sent since then waits for their answer. One message at a time.
+        if asks_on(oid) and 9 * 60 <= clock < 20 * 60 and f"PROF-{oid}-{day}" not in profiled:
+            idea_sent = when((first("Daily Ideas", idea_id=f"{oid}-{day}") or {}).get("sent_at"))
+            if idea_sent and not any((when(a.get("sent_at")) or now) >= idea_sent for a in pending.get(oid, [])) and bm.rows("Messages", filters=[
+                    eq("owner_id", oid), eq("direction", "In"), {"column": "at", "op": "gte", "value": idea_sent.isoformat(timespec="seconds")}], limit=1):
+                out["jobs"].append(new_job(f"PROF-{oid}-{day}", "profile_review", oid, BY, stamp))
+                continue
         # Reminders go only in the daytime, one per owner in a run, and never to an owner who stopped them.
         if o.get("nudges_stopped") == "Yes" or not 9 * 60 <= clock < 20 * 60:
             continue
