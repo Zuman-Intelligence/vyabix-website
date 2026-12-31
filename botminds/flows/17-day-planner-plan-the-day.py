@@ -197,10 +197,20 @@ def main(**kwargs):
         since = max(heard) if heard else None
         unanswered = {re.sub(r"(-F)+$", "", str(w["work_item_id"])) for w in auto if since is None or when(w.get("created_at")) > since}
         good = sum(1 for w in made if w.get("status") in ("Approved", "Published", "Verified live") and when(w.get("created_at")).astimezone(IST).strftime("%Y-%m") == here.strftime("%Y-%m"))
-        idea = first("Daily Ideas", idea_id=f"{oid}-{day}") if images else None
+        idea = first("Daily Ideas", idea_id=f"{oid}-{day}")
         asked = when(idea.get("sent_at")) if idea and idea.get("status") == "Sent" else None
         wid = f"WI-AUTO-{oid}-{day}"
         fresh_draft = any(now - when(a["sent_at"]) < timedelta(hours=24) for a in open_drafts)
+        # The 2 hours have passed without an answer, but a rule keeps the backup picture back: say which one, once a day, in Events (Karthik, 31 Dec).
+        if asked and now - asked >= timedelta(hours=2) and not any(x > asked for x in heard) and not first("Agent Jobs", job_id="POST-" + wid):
+            why = ("pictures are switched off (MEDIA_ENHANCER)" if not images else "the owner joined today" if start >= today
+                   else "a draft sent in the last 24 hours still waits for an answer" if fresh_draft
+                   else "3 backup pictures in a row got no answer" if len(unanswered) >= 3
+                   else "this month's post limit is reached" if good >= POST_LIMIT else "")
+            eid = f"EVT-NOBACKUP-{oid}-{day}"
+            if why and not first("Events", event_id=eid):
+                out["events"].append(event(eid, oid, "no_reply_image", "Backup picture not made", BY, stamp,
+                                           {"why": why, "idea_sent": str(idea.get("sent_at"))}, result="skipped", code="held_back"))
         if (images and start < today and asked and now - asked >= timedelta(hours=2) and not any(x > asked for x in heard) and not fresh_draft
                 and len(unanswered) < 3 and good < POST_LIMIT and not first("Agent Jobs", job_id="POST-" + wid)):
             out["jobs"].append(new_job("POST-" + wid, "make_post", oid, BY, stamp, {"wi": wid, "idea": idea.get("idea")}))
