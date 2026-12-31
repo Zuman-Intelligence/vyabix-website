@@ -192,9 +192,11 @@ export function googleStatus(r, testers) {
 /** Google access that is over, or ends within two days, so there is time to renew it before it stops. */
 export const needsRenewal = (r, now = Date.now()) => Boolean(r.google?.location && !isManaged(r) && (r.google.lost || (r.google.expiresAt && Date.parse(r.google.expiresAt) - now < 2 * 864e5)));
 
-const scoreOnly = ({ day, at, score, outOf }) => ({ day, at, score, ...(outOf && { outOf }) });
+const scoreOnly = ({ day, at, score, outOf, rules }) => ({ day, at, score, ...(outOf && { outOf }), ...(rules && { rules }) });
 /** Scores saved before the trial spec were out of 100. */
 export const outOf = (snapshot) => snapshot.outOf || 100;
+/** Scores saved before rules 1.3 have no rules name: they follow 1.2. */
+export const rulesOf = (snapshot) => snapshot.rules || 'health-1.2';
 
 /** After a goodbye: only their contact details, answers and Vyabix's own scores stay. */
 export function forgetGoogle(r) {
