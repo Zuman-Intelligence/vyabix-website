@@ -4,7 +4,7 @@ import { readDaily, readPosts, readReviewList } from './google.mjs';
 import { metaReady, readFacebook, readInstagram } from './meta.mjs';
 import { insightsFor } from './insights.mjs';
 import { listingAccess } from './manager.mjs';
-import { googleStatus, outOf } from './registration.mjs';
+import { googleStatus, outOf, rulesOf } from './registration.mjs';
 
 export const PERIODS = [7, 28, 84];
 const DAY = 864e5;
@@ -120,6 +120,6 @@ export async function dashboard(store, reg, days) {
     social(store, reg, days, today),
     insightsFor(store, reg.google?.placeId).catch((e) => { console.error('dashboard insights', e.message); return { at: '', list: [] }; }),
   ]);
-  const scores = (reg.snapshots || []).map((s) => ({ day: s.day, score: s.score, outOf: outOf(s) }));
+  const scores = (reg.snapshots || []).map((s) => ({ day: s.day, score: s.score, outOf: outOf(s), rules: rulesOf(s) }));
   return { days, today, business: { id: reg.id, name: reg.businessName, area: reg.area, owner: reg.ownerName }, finished: Boolean(reg.completedAt), scores, insights, apps: [g, ...s] };
 }
