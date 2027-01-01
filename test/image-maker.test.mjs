@@ -13,7 +13,7 @@ const picture = await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg"
 
 let calls, checks, verdicts, draw, sent, lost;
 // The validator's own questions (frame, judge, banner) have their own answers; unset, they pass.
-const PASS = { frame: { tilt: 0, left: 0, top: 0, right: 0, bottom: 0 }, judge: { better: 2, done: [], worse: [] }, banner: { name: true, headline: true, phone: false, wrong: [] } };
+const PASS = { frame: { tilt: 0, left: 0, top: 0, right: 0, bottom: 0 }, judge: { better: 2, done: [], worse: [] }, banner: { name: true, phone: false, wrong: [] } };
 const said = (value, extra = {}) => Response.json({ status: 'completed', output: [{ type: 'reasoning' }, { type: 'message', content: [{ type: 'output_text', text: typeof value === 'string' ? value : JSON.stringify(value) }] }], ...extra });
 const drawn = () => Response.json({ data: [{ b64_json: picture.toString('base64') }] });
 const refused = (status, code) => Response.json({ error: { code } }, { status });
@@ -235,7 +235,7 @@ test('crop and straighten are done by our program, within limits; a bigger ask i
 });
 test('words on the Google picture that cannot be read, or a phone number there, stop the image: nothing is sent', async () => {
   checks = [fine, { changed: [] }];
-  verdicts = { banner: [{ name: true, headline: false, phone: true, wrong: ['Glas Partitons'] }] };
+  verdicts = { banner: [{ name: false, phone: true, wrong: ['Glas Partitons'] }] };
   const r = await make(photoJob, env);
   assert.deepEqual([r.state, r.why, r.check.passed, sent.length, r.media_id], ['NOT_PASSED', 'check_failed', false, 0, undefined]);
   assert.equal(r.check.problems.length, 3);
@@ -244,6 +244,12 @@ test('words on the Google picture that cannot be read, or a phone number there, 
   const ok = await make(photoJob, env);
   assert.deepEqual([ok.state, ok.check.passed], ['READY', true], 'an unclear reading of our own words is noted, never a stop');
   assert.match(ok.check.unchecked, /ai_unclear/);
+});
+test('the Google picture is not checked for the headline, because it never carries one', async () => {
+  checks = [fine, { changed: [] }];
+  verdicts = { banner: [{ name: true, headline: false, phone: false, wrong: [] }] };
+  const r = await make(photoJob, env);
+  assert.deepEqual([r.state, r.check.passed], ['READY', true]);
 });
 test('the fixed rules for Google and Meta pictures and videos', async () => {
   const { checkPicture, checkVideo } = await import('../netlify/lib/media-rules.mjs');
@@ -268,11 +274,11 @@ test('phone numbers in the photo are found and passed on, and do not stop a pict
   let r = await make({ id: 'l', kind: 'look', trade: 'agency', photo: '12345' }, env);
   assert.deepEqual(r.phones, ['919876543210'], 'digits only, too-short numbers dropped');
   checks = [{ ...fine, phones: ['98765 43210'] }, { changed: [] }];
-  verdicts = { banner: [{ name: true, headline: true, phone: true, wrong: [] }] };
+  verdicts = { banner: [{ name: true, phone: true, wrong: [] }] };
   r = await make(photoJob, env);
   assert.deepEqual([r.state, r.phones], ['READY', ['9876543210']]);
   checks = [fine, { changed: [] }];
-  verdicts = { banner: [{ name: true, headline: true, phone: true, wrong: [] }] };
+  verdicts = { banner: [{ name: true, phone: true, wrong: [] }] };
   r = await make(photoJob, env);
   assert.equal(r.state, 'NOT_PASSED', 'a number the photo did not have was drawn by us');
 });
