@@ -33,3 +33,40 @@ export async function exchangeMetaCode(code, redirectUri) {
       : null,
   }));
 }
+
+const REACH_SPAN = 28 * 864e5; // Meta refuses more than 30 days in one question.
+
+/** Instagram's own figures. Reach is asked for separately, so the posts still show if Meta refuses it. */
+export async function readInstagram(id, token, days) {
+  const now = Date.now();
+  const spans = Array.from({ length: Math.ceil((days * 864e5) / REACH_SPAN) }, (_, i) => [now - (i + 1) * REACH_SPAN, now - i * REACH_SPAN]);
+  const [account, media, reach] = await Promise.all([
+    graph(id, { fields: 'username,followers_count', access_token: token }),
+    graph(`${id}/media`, { fields: 'caption,timestamp,like_count,comments_count,permalink', limit: '100', access_token: token }),
+    Promise.all(spans.map(([since, until]) => graph(`${id}/insights`, {
+      metric: 'reach', period: 'day', since: Math.floor(since / 1000), until: Math.floor(until / 1000), access_token: token,
+    }))).catch((e) => { console.error('instagram reach', e.message); return null; }),
+  ]);
+  const byDay = {};
+  for (const answer of reach || []) {
+    for (const v of answer.data?.[0]?.values || []) {
+      // end_time is the morning after the day it counts.
+      byDay[new Date(Date.parse(v.end_time) - 12 * 36e5).toISOString().slice(0, 10)] = Number(v.value || 0);
+    }
+  }
+  return {
+    username: account.username, followers: account.followers_count ?? null, reach: reach && byDay, more: Boolean(media.paging?.next),
+    posts: (media.data || []).map((m) => ({ at: m.timestamp, text: m.caption || '', url: m.permalink || '', reactions: (m.like_count || 0) + (m.comments_count || 0) })),
+  };
+}
+
+export async function readFacebook(id, token) {
+  const [page, posts] = await Promise.all([
+    graph(id, { fields: 'name,followers_count', access_token: token }),
+    graph(`${id}/published_posts`, { fields: 'message,created_time,permalink_url', limit: '100', access_token: token }),
+  ]);
+  return {
+    name: page.name, followers: page.followers_count ?? null, more: Boolean(posts.paging?.next),
+    posts: (posts.data || []).map((p) => ({ at: p.created_time, text: p.message || '', url: p.permalink_url || '' })),
+  };
+}

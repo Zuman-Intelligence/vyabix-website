@@ -8,6 +8,9 @@ function key(purpose) {
   return Buffer.from(hkdfSync('sha256', secret, 'vyabix-register', purpose, 32));
 }
 
+/** A short, fixed code for a value. The value can't be worked out from it. */
+export const fingerprint = (purpose, value) => createHmac('sha256', key(purpose)).update(String(value)).digest('base64url').slice(0, 16);
+
 export const newId = () => randomBytes(12).toString('base64url');
 
 export function safeEqual(a, b) {
@@ -21,14 +24,14 @@ export function sign(purpose, payload, ttlSeconds) {
   return `${body}.${createHmac('sha256', key(purpose)).update(body).digest('base64url')}`;
 }
 
-/** Returns the payload, or null if the signature is wrong or it has expired. */
-export function verify(purpose, token) {
+/** Returns the payload, or null if the signature is wrong or it has expired. `late` lets an expired one through, only to tell what it was for. */
+export function verify(purpose, token, late = false) {
   const [body, mac] = String(token || '').split('.');
   if (!body || !mac) return null;
   if (!safeEqual(mac, createHmac('sha256', key(purpose)).update(body).digest('base64url'))) return null;
   try {
     const payload = JSON.parse(Buffer.from(body, 'base64url').toString());
-    return payload.exp > Date.now() / 1000 ? payload : null;
+    return late || payload.exp > Date.now() / 1000 ? payload : null;
   } catch {
     return null;
   }

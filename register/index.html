@@ -22,7 +22,8 @@ button,input,select{font:inherit;color:inherit}
 @media (min-width:600px){body{padding:24px 0;background:radial-gradient(60% 60% at 50% 20%,#1c1226,#07050a)}.app{min-height:calc(100dvh - 48px);border-radius:28px;box-shadow:0 40px 120px -40px #000,0 0 0 1px var(--line);overflow:hidden}}
 
 /* top bar */
-.top{position:sticky;top:0;z-index:5;padding:14px 18px 10px;background:linear-gradient(var(--bg) 70%,rgba(15,10,20,0));display:grid;gap:12px}
+.top{position:sticky;top:0;z-index:5;padding:14px 18px 10px;background:var(--bg);display:grid;gap:12px}
+.top::after{content:"";position:absolute;left:0;right:0;top:100%;height:12px;background:linear-gradient(var(--bg),rgba(15,10,20,0));pointer-events:none}
 .top-r{display:flex;align-items:center;gap:12px}
 .back{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:transparent;display:grid;place-items:center;cursor:pointer}
 .back[hidden]{display:grid!important;visibility:hidden}
@@ -66,12 +67,26 @@ h1 em{font-style:normal;color:var(--plum-l)}
 :focus-visible{outline:2px solid var(--mango);outline-offset:2px}
 
 /* score */
+.rh{font-size:17px;margin:0 0 14px}
+.pill{display:inline-block;margin:0 0 12px;padding:6px 12px;border-radius:999px;font-size:13.5px;font-weight:600;background:rgba(255,107,107,.15);color:#ff9a9a}.pill.ok{background:rgba(61,220,132,.13);color:var(--ok)}
+.rtop h1{margin:0 0 8px;text-wrap:balance}.rtop .lead{margin:0}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.tiles div{padding:14px 10px;border-radius:16px;background:var(--card);border:1px solid var(--line);text-align:center}.tiles b{display:block;font:700 26px/1.1 var(--f-b);white-space:nowrap}.tiles span{display:block;margin-top:6px;font-size:13px;line-height:1.35;color:var(--muted)}
+.tiles .bad b{color:var(--bad)}.tiles .warn b{color:var(--warn)}.tiles .ok b{color:var(--ok)}
+.rcols,.rcol{display:grid;gap:16px;align-content:start;min-width:0}
+.sec{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 16px;min-width:0}.sec .stat{background:var(--card2)}
+.issues{list-style:none;margin:0;padding:0;counter-reset:f}.issues li{counter-increment:f;display:grid;grid-template-columns:34px minmax(0,1fr);gap:12px;padding:16px 0;border-top:1px solid var(--line)}.issues li:first-child{border-top:0;padding-top:0}.issues li:last-child{padding-bottom:0}
+.issues li::before{content:counter(f);width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:700;background:rgba(255,255,255,.08);color:var(--muted)}.issues .high::before{background:rgba(255,107,107,.16);color:var(--bad)}.issues .mid::before{background:rgba(255,182,72,.15);color:var(--warn)}
+.issues b{display:block;font-size:16.5px;line-height:1.35}.issues p{margin:4px 0 0;font-size:15px;line-height:1.5;color:var(--muted)}.issues .do{color:var(--fg)}.issues .do em{font-style:normal;font-weight:600;color:var(--mango)}
+.how{display:grid;grid-template-columns:1fr auto;gap:6px 12px;font-size:15px;margin-bottom:14px}.how b{font-variant-numeric:tabular-nums}.how i{grid-column:1/-1;height:10px;border-radius:10px;background:rgba(255,255,255,.1);overflow:hidden}.how i u{display:block;height:100%;border-radius:inherit;background:var(--plum-l)}.how.new i u{background:var(--mango)}.key{display:flex;gap:16px;margin:0 0 14px;font-size:13.5px;color:var(--muted)}.key span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:var(--plum-l)}.key .k2::before{background:var(--mango)}
+@media (min-width:960px){.app{transition:max-width .3s}.app:has(.scr[data-id="baseline"].on){max-width:1040px}[data-id="baseline"]{padding:16px 40px 32px}.rcols{grid-template-columns:1.1fr 1fr;gap:20px}.rtop{max-width:760px}.rtop h1{font-size:46px}.tiles{gap:16px}.tiles div{padding:22px}.tiles b{font-size:40px}.tiles span{font-size:15px}.sec{padding:22px}[data-id="baseline"] .foot{max-width:420px;width:100%;margin-inline:auto}}
+.ck{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;font-size:14px;color:var(--muted)}.ck li{display:flex;gap:8px}.ck li::before{content:"✓";color:var(--ok);font-weight:700}.ck li.miss{color:var(--fg)}.ck li.miss::before{content:"×";color:var(--bad)}
 .score{display:grid;grid-template-columns:120px 1fr;gap:16px;align-items:center}
 .gauge{position:relative;width:120px;height:120px}
 .gauge svg{width:120px;height:120px;transform:rotate(-90deg)}
 .gauge .num{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
 .gauge .num b{font:400 44px/1 var(--f-d)}.gauge .num span{font-size:11.5px;color:var(--dim)}
 .score h3{margin:0 0 4px;font-size:17px}.score p{margin:0;color:var(--muted);font-size:14px}
+.unm{grid-column:1/-1;list-style:none;margin:0;padding:12px 0 0;border-top:1px solid var(--line);display:grid;gap:8px;font-size:14px;color:var(--muted)}.unm:empty{display:none}.unm li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px}.unm b{color:var(--fg);font-weight:600}
 .facts{display:grid;gap:10px}
 .fact{display:grid;grid-template-columns:28px 1fr;gap:10px;font-size:14.5px;line-height:1.45;color:var(--muted)}
 .fact b{color:var(--fg);font-weight:600}
@@ -92,7 +107,7 @@ h1 em{font-style:normal;color:var(--plum-l)}
 .inp select option{color:#111}
 .inp .pre{color:var(--muted);font-weight:600}
 .inp .ok{color:var(--ok);font-weight:700}
-.hint{font-size:12.5px;color:var(--dim)}
+.hint{font-size:12.5px;color:var(--dim)}.hint .wa{color:var(--plum-l)}
 .otp{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
 .otp input{width:100%;height:58px;border-radius:14px;border:1px solid var(--line2);background:var(--field);text-align:center;font-size:24px;font-weight:700;outline:0}
 .otp input:focus{border-color:var(--mango)}
@@ -156,11 +171,12 @@ h1 em{font-style:normal;color:var(--plum-l)}
 .note b{color:#fff}
 
 /* consent */
-.cons{display:grid;gap:10px}
-.cb{display:grid;grid-template-columns:24px 1fr;gap:12px;align-items:start;font-size:14px;color:var(--muted);line-height:1.45;cursor:pointer}
-.cb input{width:22px;height:22px;margin:1px 0 0;accent-color:var(--mango)}
-.cb b{color:var(--fg);font-weight:600}
-.cb a{color:var(--plum-l)}
+.terms{padding:16px;border-radius:16px;background:var(--card2);font-size:14.5px;line-height:1.5;color:var(--muted)}
+.terms b{color:var(--fg)}
+.terms ul{margin:10px 0;padding-left:20px;display:grid;gap:6px}
+.terms p{margin:0}
+.terms li{overflow-wrap:anywhere}
+.terms a{color:var(--plum-l)}
 
 /* done */
 .hero-ok{display:grid;justify-items:center;text-align:center;gap:12px;padding-top:12px}
@@ -190,9 +206,23 @@ h1 em{font-style:normal;color:var(--plum-l)}
 
 /* register: live form */
 .form{display:flex;flex-direction:column;flex:1;gap:18px}
+.ask{min-width:0;margin:0;padding:0;border:0;display:grid;gap:8px;scroll-margin-top:90px}.ask legend{padding:0;margin-bottom:6px;font-weight:600}.ask p{margin:0 0 4px;font-size:14px;line-height:1.45;color:var(--muted)}.ask .err{margin:0;color:var(--bad);font-weight:600}
+.ask label{display:flex;align-items:center;gap:12px;padding:14px;border-radius:14px;border:1px solid var(--line2);background:var(--card);cursor:pointer}.ask label:has(:checked){border-color:var(--mango);background:rgba(255,194,51,.07)}
+.ask input{color-scheme:dark;flex:none;width:20px;height:20px;margin:0;accent-color:var(--mango)}.ask b{font-weight:600}.ask small{margin-left:6px;color:var(--mango);font-size:12.5px;font-weight:600}
 .opt{font-weight:400;color:var(--dim)}
 .brand{color:inherit;text-decoration:none}
 .alert{margin:4px 20px 8px;padding:12px 14px;border-radius:14px;background:rgba(255,107,107,.12);border:1px solid rgba(255,107,107,.4);color:#ffd0d0;font-size:14.5px}
+.alert .btn{margin-top:12px}
+.pw{display:grid;gap:12px;padding:16px;border-radius:16px;border:1px solid var(--line2)}
+.pw[hidden]{display:none}
+[data-id="agree"] .foot,[data-id="done"] .foot,#gList:not([hidden])~.foot{position:static;background:none}
+#pwNote.bad{color:#ffb3b3}
+.mine{margin:4px 20px 8px;padding:8px 8px 8px 14px;border-radius:14px;border:1px solid var(--line2);color:var(--muted);font-size:14.5px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mine[hidden]{display:none}
+.again{margin:0;color:var(--muted);font-size:14.5px}.again .link{display:inline;padding:6px 2px}
+.mine span{min-width:0;overflow-wrap:anywhere}
+.mine b{color:var(--fg)}
+.mine .link{flex:none}
 .inp.bad{border-color:var(--bad)}
 .glogo{width:44px;height:44px;border-radius:12px;background:#fff;display:grid;place-items:center;flex:none}.glogo svg{width:24px;height:24px}
 .biz button>span:last-child{min-width:0}
@@ -232,6 +262,7 @@ a.link{display:block;text-align:center}
   </header>
 
   <main>
+  <div class="mine" id="mine" hidden><span><b id="mineName"></b> is already registered here.</span><button class="link" type="button" id="mineOpen">Open it</button></div>
   <div class="alert" id="alert" role="alert" hidden></div>
 
   <section class="scr on" data-id="loading"><p class="lead" style="margin:40px 0;text-align:center">Opening your registration…</p></section>
@@ -247,13 +278,15 @@ a.link{display:block;text-align:center}
   <section class="scr" data-id="waitlist">
     <h1>We're opening Vyabix in <em>small groups</em></h1>
     <p class="lead">Leave your number and we'll message you on WhatsApp when your place is ready.</p>
+    <p class="again" data-find hidden>Already started registering? <button class="link" type="button">Continue here</button></p>
     <form id="waitForm" class="form" novalidate>
       <div class="field"><label for="wn">Your name</label><div class="inp"><input id="wn" autocomplete="name"></div></div>
       <div class="field"><label for="wp">WhatsApp number</label><div class="inp"><span class="pre">+91</span><input id="wp" inputmode="numeric" autocomplete="tel-national" placeholder="98765 43210"></div></div>
-      <div class="field"><label for="wb">Business name <span class="opt">(optional)</span></label><div class="inp"><input id="wb" autocomplete="organization"></div></div>
+      <div class="field"><label for="wb">Business name</label><div class="inp"><input id="wb" autocomplete="organization"></div></div>
+        <div class="field"><label for="wg">Google account that manages your listing</label><div class="inp"><input id="wg" type="email" inputmode="email" autocomplete="email" autocapitalize="none" placeholder="yourshop@gmail.com" spellcheck="false" aria-describedby="wgh"></div><span class="hint" id="wgh">The email you sign in to Google with to edit your business on Google Maps. We never ask for its password.</span></div>
       <div class="sp"></div>
       <div class="foot"><button class="btn btn-p">Tell me when it's ready</button>
-        <p class="fine">Have an invite? Open the link we sent you on WhatsApp.<br>We use your number only for this. See our <a href="/privacy/" target="_blank">Privacy Policy</a>.</p></div>
+        <p class="fine">Have an invite? Open the link we sent you on WhatsApp.<br><span id="wJoin"></span> See our <a href="/privacy/" target="_blank">Privacy Policy</a>.</p></div>
     </form>
   </section>
   <section class="scr" data-id="waitdone">
@@ -262,33 +295,74 @@ a.link{display:block;text-align:center}
 
   <!-- 1 Basics -->
   <section class="scr" data-id="basics" data-stage="0">
-    <h1>Welcome to <em>Vyabix</em></h1>
-    <p class="lead">You're one of our first businesses, so it's free. This takes about 5 minutes.</p>
+    <h1 id="bHead">Welcome to <em>Vyabix</em></h1>
+    <p class="lead" id="bLead"></p>
+    <p class="again" data-find hidden>Already joined? <button class="link" type="button">Continue here</button></p>
     <form id="basicsForm" class="form" novalidate>
       <div class="field"><label for="bo">Your name</label><div class="inp"><input id="bo" name="ownerName" autocomplete="name"></div></div>
       <div class="field"><label for="bp">WhatsApp number</label><div class="inp"><span class="pre">+91</span><input id="bp" name="phone" inputmode="numeric" autocomplete="tel-national" placeholder="98765 43210" aria-describedby="bph"></div><span class="hint" id="bph">Your daily ideas and approvals come here.</span></div>
       <div class="field"><label for="bn">Business name</label><div class="inp"><input id="bn" name="businessName" autocomplete="organization"></div></div>
-      <div class="field"><label for="ba">Area and city</label><div class="inp"><input id="ba" name="area" placeholder="RS Puram, Coimbatore"></div></div>
-      <div class="field"><label for="bg">Gmail that manages your Google listing</label><div class="inp"><input id="bg" name="gmail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" placeholder="yourshop@gmail.com" aria-describedby="bgh"></div><span class="hint" id="bgh">The Gmail you use to edit your business on Google Maps. We never ask for its password.</span></div>
+      <div class="field"><label for="bc">What kind of shop is it?</label><div class="inp"><input id="bc" name="category" maxlength="60" list="shopKinds" placeholder="Saree shop, bakery, dentist" autocomplete="off"></div><datalist id="shopKinds"><option>Bakery</option><option>Beauty salon</option><option>Car or bike garage</option><option>Clothing shop</option><option>Dental clinic</option><option>Interior contractor</option><option>Jewellery shop</option><option>Mobile phone shop</option><option>Restaurant</option><option>Saree shop</option><option>Supermarket</option><option>Tailor</option></datalist></div>
+      <div class="field"><label for="bg">Google account that manages your listing</label><div class="inp"><input id="bg" name="gmail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" placeholder="yourshop@gmail.com" spellcheck="false" aria-describedby="bgh"></div><span class="hint" id="bgh">The email you sign in to Google with to edit your business on Google Maps. An address like info@yourshop.com works only if you use it to sign in to Google. We never ask for its password.</span></div>
       <div class="sp"></div>
-      <div class="foot"><button class="btn btn-p">Continue</button></div>
+      <div class="foot"><button class="btn btn-p" id="bGo">Continue</button><p class="fine"><span id="bJoin"></span> See our <a href="/privacy/" target="_blank">Privacy Policy</a>.</p></div>
     </form>
+  </section>
+  <section class="scr" data-id="find">
+    <h1>Welcome back to <em>Vyabix</em></h1>
+    <p class="lead" id="fLead"></p>
+    <form id="findForm" class="form" novalidate>
+      <div class="field"><label for="fp">WhatsApp number</label><div class="inp"><span class="pre">+91</span><input id="fp" inputmode="numeric" autocomplete="tel-national" placeholder="98765 43210"></div></div>
+      <div class="field" id="fField" hidden><label for="fc">6-digit code</label><div class="inp"><input id="fc" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></div><span class="hint">It works for 10 minutes.</span></div>
+      <div class="sp"></div>
+      <div class="foot"><button class="btn btn-p" id="fGo">Send my code</button><button class="link" type="button" id="fAgain" hidden>Send a new code</button><button class="link" type="button" id="fJoin">I haven't joined yet</button></div>
+      <p class="hint" id="fHelp" hidden>No code? Check the number above, or <a class="wa" href="#" data-msg="Hi Vyabix, I need help opening my registration." target="_blank" rel="noopener">message us on WhatsApp</a>.</p>
+    </form>
+  </section>
+  <section class="scr" data-id="code">
+    <h1>Welcome back to <em>Vyabix</em></h1>
+    <p class="lead" id="cLead"></p>
+    <form id="codeForm" class="form" novalidate>
+      <div class="field" id="cField" hidden><label for="cc">6-digit code</label><div class="inp"><input id="cc" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></div><span class="hint">It works for 10 minutes.</span></div>
+      <div class="sp"></div>
+      <div class="foot"><button class="btn btn-p" id="cGo">Send my code</button><button class="link" type="button" id="cAgain" hidden>Send a new code</button></div>
+      <p class="hint" id="cHelp"><span id="cOff">Didn't get it?</span> <a class="wa" href="#" data-msg="Hi Vyabix, I need help opening my registration." target="_blank" rel="noopener">Message us on WhatsApp</a></p>
+    </form>
+  </section>
+  <section class="scr" data-id="hold">
+    <div class="hero-ok"><span class="tick"><svg><use href="#tickm"/></svg></span><h1>You're on the waiting list</h1><p class="lead" style="margin:0">Next, we open Google sign-in for your account. We'll then message you on WhatsApp with your link to continue.</p></div>
+    <p class="note" id="hYes" hidden><b>One thing to do now:</b> open the WhatsApp message from Vyabix and tap <b>Yes</b>. We can't send your link without it.</p>
+    <div class="terms"><b>Please check these two</b><ul><li>WhatsApp: <b id="hPhone"></b></li><li>Google account: <b id="hGmail"></b></li></ul><p>A small mistake here would stop your sign-in.</p></div>
+    <p class="lab" style="margin:8px 0 0">What you get with Vyabix</p><div class="facts" id="hFacts"></div>
+    <div class="sp"></div>
+    <div class="foot"><button class="btn btn-s" type="button" id="hEdit">Change my details</button></div>
   </section>
 
   <!-- 2 What you get -->
   <section class="scr" data-id="agree" data-stage="1">
-    <h1>What you get with Vyabix</h1>
-    <div class="facts">
-      <div class="fact"><span class="ic good">✓</span><span><b>25 posts a month</b> on Google, Instagram and Facebook, made from your own photos.</span></div>
+    <h1 id="aHead">What you get with Vyabix</h1>
+    <p class="lead" id="aLead" hidden>You're ready to get started. Please check your details, then continue with Google.</p>
+    <div class="terms" id="aMine" hidden><b>Your details</b><ul><li>Name: <b id="aName"></b></li><li>WhatsApp: <b id="aPhone"></b></li><li>Business: <b id="aBiz"></b></li><li>Google account: <b id="aGmail"></b></li></ul><button class="link" type="button" id="aEdit" style="padding-left:0">Change my details</button></div>
+    <div class="facts" id="facts">
+      <div class="fact"><span class="ic good">✓</span><span><b>25 posts a month</b> on Google, made from your own photos.</span></div>
       <div class="fact"><span class="ic good">✓</span><span><b>Replies to your Google reviews,</b> and enquiries sent to you on WhatsApp.</span></div>
       <div class="fact"><span class="ic good">✓</span><span><b>A score for your online presence,</b> so you can see it change over time.</span></div>
-      <div class="fact"><span class="ic good">✓</span><span><b>You approve everything</b> on WhatsApp before it goes out.</span></div>
+      <div class="fact"><span class="ic good">✓</span><span><b>You approve every post</b> on WhatsApp before it goes out.</span></div>
     </div>
-    <div class="note"><b>Your part: 2 minutes a day.</b> Send one photo, tap approve. Tell us what's confusing too. It helps us make Vyabix better.</div>
+    <div class="note" id="aPart"><b>Your part: 2 minutes a day.</b> Send one photo, tap approve. Tell us what's confusing too. It helps us make Vyabix better.</div>
     <form id="agreeForm" class="form" novalidate>
-      <div class="cons" id="cons"></div>
+      <div class="note" id="newWords" hidden><b>We've updated what you agree to.</b> Please read it and tap I agree to continue.</div>
+      <div class="terms" id="cons"></div>
+      <fieldset class="ask" id="ask" aria-describedby="autoText askErr">
+        <legend>Can we reply to your 3, 4 and 5 star reviews for you?</legend>
+        <p>If you say yes, you agree: "<span id="autoText"></span>" Replies to 1 and 2 star reviews always wait for your approval.</p>
+        <label><input type="radio" name="replies" value="yes"><span><b>Yes, reply for me</b> <small>Recommended</small></span></label>
+        <label><input type="radio" name="replies" value="no"><span><b>No, ask me first</b></span></label>
+        <p class="err" id="askErr" role="alert" hidden>Please choose one to continue.</p>
+      </fieldset>
       <div class="sp"></div>
-      <div class="foot"><button class="btn btn-p" id="agreeBtn" disabled>I agree</button><p class="fine">Free for our first businesses. No payment details needed.</p></div>
+      <div class="note" id="aHow" hidden></div>
+      <div class="foot"><button class="btn btn-p" id="agreeBtn">I agree</button><p class="fine">Free for our first businesses. No payment details needed.</p></div>
     </form>
   </section>
 
@@ -299,6 +373,7 @@ a.link{display:block;text-align:center}
     <div class="card"><div class="row"><span class="glogo"><svg><use href="#g-color"/></svg></span><div style="flex:1;min-width:0"><b id="gName">Google Business Profile</b><div class="hint" id="gSub">Not connected</div></div><span class="chip" id="gChip">Required</span></div></div>
     <div id="gList" hidden><p class="lab" style="margin:0 0 8px">Which business is this for?</p><div class="biz" id="gBiz"></div></div>
     <div class="note" id="gNote" hidden></div>
+    <div class="note" id="gMan" hidden></div>
     <div class="trust" id="gTrust">
       <div><svg><use href="#shield"/></svg>We use only your Business Profile</div>
       <div><svg><use href="#eye-off"/></svg>We can't read your email or Drive</div>
@@ -307,6 +382,7 @@ a.link{display:block;text-align:center}
     <div class="sp"></div>
     <div class="foot">
       <a class="btn btn-w" id="gBtn" href="/api/register/google-start"><svg><use href="#g-color"/></svg><span>Continue with Google</span></a>
+      <button class="btn btn-p" id="gMake" type="button" hidden>Make Vyabix a manager</button>
       <button class="btn btn-p" id="gNext" type="button" hidden>Continue</button>
       <button class="link" id="gGmail" type="button" hidden>Change my Gmail</button>
       <a class="link" id="gOther" href="/api/register/google-start?choose=1" hidden>Use another Google account</a>
@@ -322,12 +398,13 @@ a.link{display:block;text-align:center}
       <div class="card"><div class="row"><span class="glogo"><svg><use href="#i-fb"/></svg></span><div style="flex:1;min-width:0"><b id="mName">Facebook Page and Instagram</b><div class="hint" id="mSub">Not connected</div></div><span class="chip" id="mChip">Optional</span></div></div>
       <div id="mList" hidden style="margin-top:12px"><p class="lab" style="margin:0 0 8px">Which Page is for this business?</p><div class="biz" id="mPages"></div></div>
       <a class="btn btn-s" id="mBtn" href="/api/register/meta-start" style="margin-top:12px">Connect with Facebook</a>
+      <div class="note" id="mBack" style="margin-top:12px" hidden><b>Facebook opened in a new tab.</b> If it stays on Facebook's own page after you log in, tap Connect with Facebook here again. You can also skip this and do it later: tap Continue below.</div>
       <button class="link" type="button" data-sheet="meta" style="display:block;margin:8px auto 0">How this works</button>
     </div>
     <form id="socialForm" class="form" novalidate>
       <div class="field"><label for="si">Instagram name <span class="opt">(optional)</span></label><div class="inp"><span class="pre">@</span><input id="si" autocapitalize="none" autocomplete="off" placeholder="yourshop"></div></div>
       <div class="field"><label for="sf">Facebook Page name or link <span class="opt">(optional)</span></label><div class="inp"><input id="sf" autocapitalize="none" autocomplete="off"></div></div>
-      <p class="hint" style="text-align:center;margin:0">Nothing is ever posted without your approval on WhatsApp.</p>
+      <p class="hint" style="text-align:center;margin:0">No post ever goes out without your approval on WhatsApp.</p>
       <div class="sp"></div>
       <div class="foot"><button class="btn btn-p">Continue</button></div>
     </form>
@@ -373,14 +450,25 @@ a.link{display:block;text-align:center}
 
   <!-- 8 Starting point -->
   <section class="scr" data-id="baseline" data-stage="3">
-    <h1>Your starting point</h1>
-    <div class="card score">
-      <div class="gauge"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="12"/><circle id="gaugeArc" cx="60" cy="60" r="50" fill="none" stroke-width="12" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="314"/></svg><div class="num"><b id="scoreNum"></b><span>out of 100</span></div></div>
-      <div><h3>Presence Health Score</h3><p id="scoreText"></p></div>
+    <div class="rtop"><p class="pill" id="repPill"></p><h1 id="repH"></h1><p class="lead" id="repP"></p></div>
+    <div class="tiles" id="tiles"></div>
+    <div class="rcols">
+      <div class="rcol">
+        <div class="sec"><h2 class="rh">What to fix first</h2><ol class="issues" id="fixes"></ol></div>
+        <div class="sec score">
+          <div class="gauge"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="12"/><circle id="gaugeArc" cx="60" cy="60" r="50" fill="none" stroke-width="12" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="314"/></svg><div class="num"><b id="scoreNum"></b><span id="scoreOf"></span></div></div>
+          <div><h3>Presence Health Score</h3><p id="scoreText"></p></div>
+          <ul class="unm" id="unmeasured"></ul>
+        </div>
+        <div class="sec"><h2 class="rh">What's going well</h2><div class="facts" id="goodFacts"></div></div>
+      </div>
+      <div class="rcol">
+        <div class="sec"><h2 class="rh">What people searched last month</h2><p class="key"><span class="k1">Your name</span><span class="k2">Anything else</span></p><div id="words"></div><p class="src" id="wordsP"></p></div>
+        <div class="sec"><h2 class="rh">What people did, last 30 days</h2><div class="stats" id="stats"></div></div>
+        <div class="sec"><h2 class="rh" id="listH"></h2><ul class="ck" id="listing"></ul></div>
+      </div>
     </div>
-    <div class="stats" id="stats"></div>
-    <div class="facts" id="facts"></div>
-    <p class="src">From your Google Business Profile on <span id="scoreDay"></span>. Your place in Google search results isn't part of this score yet.</p>
+    <p class="src">From your own Google Business Profile on <span id="scoreDay"></span>.</p>
     <div class="sp"></div>
     <div class="foot"><button class="btn btn-p" type="button" id="toDone">Finish</button></div>
   </section>
@@ -388,13 +476,20 @@ a.link{display:block;text-align:center}
   <!-- 9 Done -->
   <section class="scr" data-id="done" data-stage="3">
     <div class="hero-ok"><span class="tick"><svg><use href="#tickm"/></svg></span><h1 id="doneH"></h1><p class="lead" style="margin:0" id="doneP"></p></div>
+    <form class="pw" id="pwForm" hidden novalidate>
+      <b>Choose a password</b><span class="hint">Next time, log in with your WhatsApp number and this password.</span>
+      <input type="text" id="pwUser" autocomplete="username" hidden>
+      <div class="field"><label for="pw">Password</label><div class="inp"><input id="pw" type="password" autocomplete="new-password" aria-describedby="pwNote"><button class="link" type="button" id="pwShow">Show</button></div><span class="hint" id="pwNote" role="status"></span></div>
+      <button class="btn btn-p">Save password</button>
+    </form>
+    <div class="pw" id="pwDone" hidden><b>Password saved</b><span class="hint">Log in any time with your WhatsApp number.</span><a class="btn btn-p" href="/login/">Open my dashboard</a></div>
     <div class="next">
       <div class="card" id="doneGoogle" hidden><span class="ni">🔗</span><div><b>One step left: connect Google</b><span id="doneGoogleT"></span></div></div>
       <div class="card"><span class="ni">💬</span><div><b>We'll message you on WhatsApp</b><span>To plan your first posts with you.</span></div></div>
       <div class="card"><span class="ni">📷</span><div><b>Keep a few photos ready</b><span>Your products, your shop, your team at work.</span></div></div>
     </div>
     <div class="sp"></div>
-    <div class="foot"><button class="btn btn-p" type="button" id="doneConnect" hidden>Connect Google</button><a class="btn btn-p wa" id="doneWa" href="#" data-msg="Hi Vyabix! I've finished my registration." target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg>Say hi on WhatsApp</a></div>
+    <div class="foot"><button class="btn btn-p" type="button" id="doneConnect" hidden>Connect Google</button><button class="btn btn-s" type="button" id="doneReport" hidden>See my Google report</button><a class="btn btn-p wa" id="doneWa" href="#" data-msg="Hi Vyabix! I've finished my registration." target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg>Say hi on WhatsApp</a><button class="link" type="button" id="doneNew" hidden>Register another business</button></div>
   </section>
   </main>
 </div>

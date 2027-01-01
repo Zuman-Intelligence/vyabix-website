@@ -4,17 +4,64 @@ import { googleTesting } from './google.mjs';
 export const STEPS = ['agree', 'google', 'social', 'details', 'team', 'baseline'];
 const CONNECT_DAYS = 7;
 
-// Shown on the "What you get" screen and saved word for word with each acceptance.
-// Change `version` whenever the wording changes.
+// Shown before Google sign-in and saved word for word with each acceptance.
+// Change `version` whenever the wording changes: owners then have to accept it again.
 export const CONSENTS = {
-  version: '2026-12-27',
-  items: [
-    { key: 'terms', required: true, text: 'I agree to the [Terms](/terms/) and [Privacy Policy](/privacy/).' },
-    { key: 'content', required: true, text: 'Vyabix may use my business details and photos to make and publish the posts I approve. The AI of OpenAI checks and improves my photos and creates images for my posts, and may process them outside India.' },
-    { key: 'whatsapp', required: true, text: 'Send me service messages on WhatsApp: daily ideas, approvals, enquiries and reports.' },
-    { key: 'reviews', required: false, text: 'Optional: send review requests to customers whose numbers I share.' },
-  ],
+  version: '2026-12-31',
+  agreement: {
+    lead: 'By tapping "I agree", I allow Vyabix to:',
+    points: [
+      'read my Google business listing, reviews and performance figures, to work out my score and prepare my posts',
+      'publish posts and changes on my listing, only after I approve them',
+      'send me ideas, approvals, reminders and reports on WhatsApp. I can reply STOP at any time',
+      'use the photos and videos I send, for my posts',
+      'have my photos and videos checked, my photos improved, and images for my posts created, by the AI of OpenAI, which may process them outside India',
+      'process this data with its technology provider, Botminds, in the United States',
+    ],
+    end: 'I accept the [Terms](/terms/) and [Privacy Policy](/privacy/). I can stop at any time.',
+  },
+  // Kept as its own record: without it, every reply needs the owner's approval.
+  autoReplies: 'Vyabix may post replies to my 3, 4 and 5 star Google reviews automatically, without asking me each time. I can switch this off at any time.',
 };
+// Accepted by joining, because the first WhatsApp message goes out before "I agree".
+// Accepted by tapping the button below it, on the Google screen.
+export const MANAGER = {
+  version: '2026-12-24',
+  text: 'Make Vyabix a manager of my Google listing, so I don\'t have to sign in again every week. Vyabix can then read my listing, and publish only what I approve. I stay the owner, and I can remove Vyabix in Google at any time.',
+};
+export const managerConsent = () => ({ key: 'manager', accepted: true, text: MANAGER.text, version: MANAGER.version, language: 'en', channel: 'register page', at: new Date().toISOString() });
+const SHARED = 'my details and sign-up steps are kept with its technology provider, Botminds, in the United States';
+export const JOIN_VERSION = '2026-12-28';
+export const JOINING = `By joining, I allow Vyabix to message me on WhatsApp about my registration. I understand that ${SHARED}.`;
+/** The same for the waiting list form, which has no registration behind it. */
+export const WAITING = `By sending this, I allow Vyabix to message me on WhatsApp when my place is ready. I understand that ${SHARED}.`;
+const JOINING_BEFORE = 'By joining, I allow Vyabix to message me on WhatsApp about my registration.';
+/** `seen` is the version the page showed. A page opened before the wording changed is recorded with the words it had. */
+export const joined = (seen) => ({ key: 'joining', accepted: true, ...(seen === JOIN_VERSION ? { text: JOINING, version: JOIN_VERSION } : { text: JOINING_BEFORE, version: '2026-12-24' }), language: 'en', channel: 'register page', at: new Date().toISOString() });
+
+const agreementText = () => [CONSENTS.agreement.lead, ...CONSENTS.agreement.points.map((p) => `- ${p}`), CONSENTS.agreement.end].join('\n');
+
+const lastConsent = (r, key) => (r.consents || []).findLast((c) => c.key === key);
+/** Whether the owner accepted the wording in use now. */
+export const agreed = (r) => { const c = lastConsent(r, 'agreement'); return Boolean(c?.accepted) && c.version === CONSENTS.version; };
+/** Whether replies to 3 to 5 star reviews may go out without asking the owner. */
+export const autoReplies = (r) => agreed(r) && Boolean(lastConsent(r, 'autoReplies')?.accepted);
+
+/** Whether this person was told that Botminds keeps their details. Before that, nothing about them may go there. */
+export const mayShare = (r) => agreed(r) || lastConsent(r, 'joining')?.version === JOIN_VERSION;
+
+const NOTES = 80;
+/**
+ * Keeps one thing that happened during the registration, for Botminds: a step, or a try that failed (`code` says why).
+ * Never a code, a password, a key or Google's figures. The same failure again within 10 minutes is kept once.
+ */
+export function note(r, step, details = {}, code = '') {
+  const last = r.noted?.at(-1), at = new Date().toISOString();
+  if (code && last?.step === step && last.code === code && Date.parse(at) - Date.parse(last.at) < 6e5) return;
+  r.noted = [...(r.noted || []), { n: (last?.n || 0) + 1, step, at, details, code }].slice(-NOTES);
+}
+
+const autoReplyRecord = (accepted, channel) => ({ key: 'autoReplies', accepted, text: CONSENTS.autoReplies, version: CONSENTS.version, language: 'en', channel, at: new Date().toISOString() });
 
 export class InputError extends Error {}
 
@@ -43,6 +90,9 @@ const choice = (v, list) => {
   return v;
 };
 
+export const LANGUAGES = ['Tamil + English', 'English', 'Tamil'];
+export const IDEA_TIMES = ['7:30 AM', '9:00 AM', '12:00 PM'];
+
 const website = (v) => {
   const s = text(v, 300);
   if (!s) return '';
@@ -57,18 +107,23 @@ export const basics = (d) => ({
   ownerName: text(d.ownerName, 80, 'your name'),
   phone: phone(d.phone),
   businessName: text(d.businessName, 120, 'your business name'),
-  area: text(d.area, 120, 'your area and city'),
+  area: text(d.area, 120),
   gmail: email(d.gmail),
+  // What kind of shop it is, in their own words. Google's category is Google's information.
+  category: text(d.category, 60),
 });
+
+export const waiting = (d) => ({ name: text(d.name, 80, 'your name'), phone: phone(d.phone), business: text(d.business, 120, 'your business name'), ...(d.words === JOIN_VERSION && { words: JOIN_VERSION, text: WAITING }) });
 
 /** Checks one step's answers and returns the change to make to the registration. */
 export const saves = {
   basics: (d) => { const b = basics(d); return (r) => Object.assign(r, b); },
   agree(d) {
-    const given = Array.isArray(d.accepted) ? d.accepted : [];
-    if (CONSENTS.items.some((c) => c.required && !given.includes(c.key))) throw new InputError('Please tick the first three boxes to go on.');
-    const at = new Date().toISOString();
-    const consents = CONSENTS.items.map((c) => ({ key: c.key, accepted: given.includes(c.key), text: c.text, version: CONSENTS.version, language: 'en', channel: 'register page', at }));
+    // The page sends the version it showed, so nobody accepts wording they did not see.
+    if (d.agree !== true || d.version !== CONSENTS.version) throw new InputError('Our wording has changed. Please reload this page and read it again.');
+    if (typeof d.autoReplies !== 'boolean') throw new InputError('Please choose whether we may reply to your 3, 4 and 5 star reviews.');
+    const agreement = { key: 'agreement', accepted: true, text: agreementText(), version: CONSENTS.version, language: 'en', channel: 'register page', at: new Date().toISOString() };
+    const consents = [agreement, autoReplyRecord(d.autoReplies, 'register page')];
     return (r) => { r.consents = [...(r.consents || []), ...consents]; };
   },
   google: () => () => {},
@@ -80,23 +135,52 @@ export const saves = {
   details(d) {
     const items = (Array.isArray(d.items) ? d.items : []).slice(0, 20)
       .map((i) => ({ name: text(i.name, 80), price: text(i.price, 20) })).filter((i) => i.name);
-    const details = { items, language: choice(d.language, ['Tamil + English', 'English', 'Tamil']), website: website(d.website) };
+    const details = { items, language: choice(d.language, LANGUAGES), website: website(d.website) };
     return (r) => { r.details = details; };
   },
   team(d) {
-    const team = { approver: phone(d.approver, { optional: true }), ideaTime: choice(d.ideaTime, ['7:30 AM', '9:00 AM', '12:00 PM']) };
+    const team = { approver: phone(d.approver, { optional: true }), ideaTime: choice(d.ideaTime, IDEA_TIMES) };
     return (r) => { r.team = team; };
   },
 };
+
+/** The switch on the owner's Settings page. Off always works. On needs the wording in use now, shown beside the button, and a current "I agree". */
+export function switchAutoReplies(d) {
+  if (typeof d.on !== 'boolean') throw new InputError('Please pick on or off.');
+  const consent = autoReplyRecord(d.on, 'settings page');
+  return (r) => {
+    if (d.on && (d.version !== CONSENTS.version || !agreed(r))) throw new InputError('Our wording has changed. Please reload this page and read it again.');
+    r.consents = [...(r.consents || []), consent];
+  };
+}
+
+/** Changes the post language and idea time picked at registration. */
+export function changePosts(d) {
+  const language = choice(d.language, LANGUAGES), ideaTime = choice(d.ideaTime, IDEA_TIMES);
+  return (r) => {
+    if (!r.details || !r.team) throw new InputError('Please finish your registration first.');
+    r.details.language = language; r.team.ideaTime = ideaTime;
+  };
+}
+
+/** What the Settings page shows for one business. */
+export const settingsOf = (r) => ({
+  autoReplies: agreed(r) ? { on: autoReplies(r), text: CONSENTS.autoReplies, version: CONSENTS.version } : null,
+  posts: r.details && r.team ? { language: r.details.language, ideaTime: r.team.ideaTime, languages: LANGUAGES, ideaTimes: IDEA_TIMES } : null,
+});
 
 export function finishStep(r, step) {
   r.done = [...new Set([...(r.done || []), step])];
   if (STEPS.every((s) => r.done.includes(s))) r.completedAt ||= new Date().toISOString();
 }
 
+/** Whether our own account is a manager of the listing they connected. */
+export const isManaged = (r) => Boolean(r.managed && r.managed.location === r.google?.location);
+
 export function googleStatus(r, testers) {
   const g = r.google;
   if (g?.location) {
+    if (isManaged(r)) return 'connected';
     if (g.lost || (g.expiresAt && Date.parse(g.expiresAt) < Date.now())) return 'expired';
     return 'connected';
   }
@@ -105,12 +189,33 @@ export function googleStatus(r, testers) {
   return googleTesting() && !testers.includes(r.gmail) ? 'waiting' : 'ready';
 }
 
-export const connectExpiry = () => (googleTesting() ? new Date(Date.now() + CONNECT_DAYS * 864e5).toISOString() : null);
+/** Google access that is over, or ends within two days, so there is time to renew it before it stops. */
+export const needsRenewal = (r, now = Date.now()) => Boolean(r.google?.location && !isManaged(r) && (r.google.lost || (r.google.expiresAt && Date.parse(r.google.expiresAt) - now < 2 * 864e5)));
+
+const scoreOnly = ({ day, at, score, outOf, rules }) => ({ day, at, score, ...(outOf && { outOf }), ...(rules && { rules }) });
+/** Scores saved before the trial spec were out of 100. */
+export const outOf = (snapshot) => snapshot.outOf || 100;
+/** Scores saved before rules 1.3 have no rules name: they follow 1.2. */
+export const rulesOf = (snapshot) => snapshot.rules || 'health-1.2';
+
+/** After a goodbye: only their contact details, answers and Vyabix's own scores stay. */
+export function forgetGoogle(r) {
+  delete r.google;
+  delete r.managed;
+  delete r.managerAsked;
+  r.done = (r.done || []).filter((s) => s !== 'google');
+  r.snapshots = r.snapshots?.map(scoreOnly);
+}
+
+/** When a new sign-in ends. Google says it itself (`endsIn`, in seconds); otherwise 7 days while the app is in Testing. */
+export const connectExpiry = (endsIn) => (endsIn || googleTesting() ? new Date(Date.now() + (endsIn || CONNECT_DAYS * 86400) * 1000).toISOString() : null);
 
 export function nextStep(r, status) {
+  // The team has to add the Gmail in Google before anything else can work.
+  if (status === 'waiting') return 'hold';
   const open = STEPS.find((s) => !(r.done || []).includes(s));
-  if (open) return open;
-  return status === 'connected' ? 'done' : 'google';
+  if (open) return (r.done || []).includes('agree') && !agreed(r) ? 'agree' : open;
+  return status === 'connected' && !needsRenewal(r) ? 'done' : 'google';
 }
 
 /** One score per day, in Indian time. A later check on the same day replaces that day's score. */
@@ -120,16 +225,39 @@ export function addSnapshot(r, result) {
   r.snapshots = [...(r.snapshots || []).filter((s) => s.day !== day), snap];
 }
 
+const KEEP_GOOGLE = 30 * 864e5;
+const LISTING = ['title', 'area', 'category', 'phone', 'website', 'verified', 'mapsUri'];
+
+/**
+ * Google allows its content to be stored for 30 days at most. After that only the IDs and Vyabix's own score stay.
+ * Returns whether anything was removed.
+ */
+export function dropOldGoogle(r, now = Date.now()) {
+  const old = (at) => !at || now - Date.parse(at) >= KEEP_GOOGLE;
+  let changed = false;
+  if (r.google && !r.google.location && old(r.google.connectedAt)) { delete r.google; changed = true; }
+  if (r.google?.businesses && old(r.google.connectedAt)) { delete r.google.businesses; changed = true; }
+  if (r.google && old(r.google.readAt || r.google.connectedAt)) {
+    for (const k of LISTING) if (k in r.google) { delete r.google[k]; changed = true; }
+  }
+  r.snapshots = r.snapshots?.map((s) => {
+    if (!old(s.at) || !('stats' in s)) return s;
+    changed = true;
+    return scoreOnly(s);
+  });
+  return changed;
+}
+
 /** What the owner's own browser may see. */
 export function ownerView(r, testers) {
   const status = googleStatus(r, testers);
   const last = r.snapshots?.at(-1);
   return {
-    ownerName: r.ownerName, phone: r.phone, businessName: r.businessName, area: r.area, gmail: r.gmail,
+    ownerName: r.ownerName, phone: r.phone, businessName: r.businessName, area: r.area, gmail: r.gmail, category: r.category || '',
     details: r.details || null, team: r.team || null, social: r.social || null, hasLogo: Boolean(r.logoAt),
-    google: { status, email: r.google?.email || '', business: r.google?.location ? r.google : null, businesses: status === 'choose' ? r.google.businesses : [] },
+    google: { status, renew: needsRenewal(r), managed: isManaged(r), email: r.google?.email || '', business: r.google?.location ? r.google : null, businesses: status === 'choose' ? r.google.businesses : [] },
     meta: { page: r.meta?.page || null, pages: r.meta?.page ? [] : r.meta?.pages || [] },
-    score: last ? { score: last.score, good: last.good, gaps: last.gaps, stats: last.stats, at: last.at } : null,
-    next: nextStep(r, status),
+    score: last?.stats ? { score: last.score, outOf: outOf(last), unmeasured: last.unmeasured || [], good: last.good, gaps: last.gaps, stats: last.stats, report: last.report || null, at: last.at } : null,
+    next: nextStep(r, status), agreed: agreed(r), agreedBefore: (r.done || []).includes('agree'), autoReplies: autoReplies(r),
   };
 }

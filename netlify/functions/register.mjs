@@ -1,12 +1,17 @@
 // Everything behind vyabix.ai/register. See docs/register.md.
-import { exchangeCode, googleReady, listBusinesses, signInUrl } from '../lib/google.mjs';
+import { SIGN_IN, exchangeCode, googleReady, googleTesting, listBusinesses, signInUrl } from '../lib/google.mjs';
 import { exchangeMetaCode, metaReady, metaSignInUrl } from '../lib/meta.mjs';
+import { becomeManager, ourAccount, saveOurAccount } from '../lib/manager.mjs';
+import { record, recordAbout, tellBotminds, tellWaiting } from '../lib/botminds.mjs';
 import { runCheck } from '../lib/check.mjs';
-import { CONSENTS, InputError, basics, connectExpiry, finishStep, googleStatus, ownerView, phone, saves } from '../lib/registration.mjs';
+import { CONSENTS, InputError, agreed, basics, connectExpiry, finishStep, googleStatus, joined, managerConsent, note, ownerView, phone, saves, waiting, JOINING, JOIN_VERSION, MANAGER, WAITING } from '../lib/registration.mjs';
+import { checkCode, delivery, requestCode } from '../lib/login.mjs';
+import { knowGoogle, learnGoogle } from '../lib/google-app.mjs';
+import { greet, needsYes, tellTeam } from '../lib/invites.mjs';
 import { cookie, newId, readCookie, safeEqual, sign, verify } from '../lib/security.mjs';
 import { db } from '../lib/store.mjs';
 
-const SESSION = 'vyabix_reg';
+const SESSION = 'vyabix_reg', LINK = 'vyabix_link';
 const MONTH = 30 * 86400;
 
 export const config = {
@@ -20,52 +25,111 @@ const json = (body, status = 200, headers = {}) => new Response(JSON.stringify(b
 const goTo = (url, headers = {}) => new Response(null, { status: 302, headers: { location: url, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', ...headers } });
 const session = (id) => cookie(SESSION, sign('session', { id }, MONTH), MONTH);
 
+// A personal link can be forwarded, so it only names the registration. A WhatsApp code then opens it.
+const linked = async (req, store) => {
+  const id = verify('opened', readCookie(req, LINK))?.id;
+  return id ? store.get(id) : null;
+};
+
 const invited = (code) => {
   const codes = (process.env.INVITE_CODES || '').split(',').map((c) => c.trim()).filter(Boolean);
   return Boolean(code) && codes.some((c) => safeEqual(c, code));
 };
 
+/** One registration per WhatsApp number: the owner of a number that is already there logs in instead. */
+async function refuseTaken(store, phone, ownId) {
+  if ((await store.registrations()).some((r) => r.phone === phone && r.id !== ownId)) throw new RegisteredError();
+}
+class RegisteredError extends Error {}
+
+/** What the owner's page gets. `needsYes`: we asked for a Yes on WhatsApp and it hasn't come. */
+const shown = async (store, reg) => ({ ...ownerView(reg, await store.testers()), needsYes: await needsYes(store, reg) });
+
+/** Joins someone: the team is told which Gmail to add, and the WhatsApp chat starts. Nobody gets further before the team lets them in. */
+async function join(store, details, words, url, context) {
+  const made = await store.create({ ...details, done: [], consents: [joined(words)] });
+  const testers = await store.testers();
+  if (googleStatus(made, testers) === 'waiting') await tellTeam(made, url.origin, context);
+  // Also when nobody waits: the "Yes" is our proof that the number is theirs.
+  await greet(store, made, context);
+  await tellBotminds(store, made.id, context);
+  return json({ registration: await shown(store, made) }, 200, { 'set-cookie': session(made.id) });
+}
+
+/** Without an invite, at most 50 people a day join by themselves, because each one gets a WhatsApp message. */
+async function roomToday(store) {
+  const since = new Date(Date.now() - 864e5).toISOString();
+  return (await store.registrations()).filter((r) => !r.invite && r.createdAt > since).length < 50;
+}
+
+const WRONG_CODE = 'That code isn\'t right, or it has expired. Please check it or ask for a new one.';
+/** After the right code: this browser holds the registration from now on. */
+async function opened(store, reg, context) {
+  await record(store, reg.id, context, 'number_verified');
+  const saved = await store.update(reg.id, (r) => { r.activeAt = new Date().toISOString(); });
+  return json({ registration: await shown(store, saved) }, 200, { 'set-cookie': session(reg.id) });
+}
+
 const gets = {
-  async state({ url, store, reg }) {
+  async state({ url, store, reg, req, context }) {
+    const link = await linked(req, store), us = await ourAccount(store);
     return json({
-      invited: Boolean(reg) || invited(url.searchParams.get('invite')),
-      consents: CONSENTS.items,
-      googleReady: googleReady(), metaReady: metaReady(),
-      registration: reg ? ownerView(reg, await store.testers()) : null,
+      invited: invited(url.searchParams.get('invite')) || invited(reg?.invite),
+      consents: CONSENTS, joining: JOINING, waitingWords: WAITING, words: JOIN_VERSION, waitingList: googleTesting(),
+      manager: us && !us.ended ? MANAGER.text : '',
+      googleReady: googleReady(), metaReady: metaReady(), delivery: delivery(context),
+      link: link && link.id !== reg?.id ? { ending: link.phone.slice(-4), delivery: delivery(context) } : null,
+      registration: reg ? await shown(store, reg) : null,
     });
   },
 
-  // Personal link from the team page: opens the same registration on any phone.
-  async open({ url, store }) {
-    const id = verify('link', url.searchParams.get('t'))?.id;
+  // Personal link from WhatsApp or the team page: opens the same registration on any phone, after a code.
+  async open({ url, store, reg, context }) {
+    const token = url.searchParams.get('t');
+    const signedIn = verify('connect', token)?.id, id = signedIn || verify('link', token)?.id;
     if (!id || !(await store.get(id))) return goTo('/register/?problem=link');
-    return goTo('/register/', { 'set-cookie': session(id) });
+    if (!signedIn) await record(store, id, context, 'link_opened');
+    if (!signedIn && reg?.id !== id) return goTo('/register/?at=code', { 'set-cookie': cookie(LINK, sign('opened', { id }, 3600), 3600) });
+    // The dashboard sends owners who are logged in here to connect an app.
+    const at = ['google', 'social'].find((s) => s === url.searchParams.get('at')) || 'mine';
+    return goTo(`/register/?at=${at}`, { 'set-cookie': session(id) });
   },
 
-  async 'google-start'({ url, reg, store }) {
+  async 'google-start'({ url, reg, store, context }) {
     if (!reg) return goTo('/register/');
+    if (!agreed(reg)) return goTo('/register/?at=mine');
     if (!googleReady() || googleStatus(reg, await store.testers()) === 'waiting') return goTo('/register/?at=google');
+    await record(store, reg.id, context, 'link_opened', { how: 'screen: Google sign-in page' });
     return goTo(signInUrl({
       redirectUri: `${url.origin}/api/register/google-callback`,
-      state: sign('google', { id: reg.id, n: newId() }, 900),
+      state: sign('google', { id: reg.id, n: newId() }, SIGN_IN),
       email: reg.gmail, chooseAccount: url.searchParams.has('choose'),
     }));
   },
 
-  async 'google-callback'({ url, reg, store }) {
-    const back = (problem) => goTo(`/register/?at=google${problem ? `&problem=${problem}` : ''}`);
+  async 'google-callback'({ url, reg, store, req, context }) {
+    // A late one goes back to the team page too, never into the registration this browser has open.
+    if (verify('google-team', url.searchParams.get('state'), true)) return ourSignIn({ url, store, req, context });
+    const WHY = { session: 'session_ended', denied: 'cancelled', scope: 'permission_left_off', google: 'google_error' };
+    const back = async (problem) => {
+      const step = problem === 'nobusiness' ? 'no_listing' : problem === 'denied' ? 'google_signin_cancelled' : problem ? 'google_signin_failed' : 'google_signed_in';
+      await record(store, reg?.id, context, step, {}, WHY[problem]);
+      return goTo(`/register/?at=google${problem ? `&problem=${problem}` : ''}`);
+    };
     if (!reg || verify('google', url.searchParams.get('state'))?.id !== reg.id) return back('session');
     if (url.searchParams.get('error')) return back('denied');
     try {
       const got = await exchangeCode(url.searchParams.get('code'), `${url.origin}/api/register/google-callback`);
       if (!got.scope.includes('business.manage') || !got.refreshToken) return back('scope');
+      await learnGoogle(store, got.endsIn, context);
       const businesses = await listBusinesses(got.accessToken);
       await store.putToken(reg.id, 'google', { refreshToken: got.refreshToken });
       await store.update(reg.id, (r) => {
+        r.activeAt = new Date().toISOString();
         // Signing in again after the 7 days keeps the business that was picked before.
         const before = businesses.find((b) => b.location === r.google?.location);
         const pick = before || (businesses.length === 1 ? businesses[0] : null);
-        r.google = { email: got.email, sub: got.sub, connectedAt: new Date().toISOString(), expiresAt: connectExpiry(), businesses, ...pick };
+        r.google = { email: got.email, sub: got.sub, connectedAt: new Date().toISOString(), expiresAt: connectExpiry(got.endsIn), ...(pick || { businesses }) };
         if (pick) finishStep(r, 'google');
       });
       return back(businesses.length ? '' : 'nobusiness');
@@ -77,11 +141,15 @@ const gets = {
 
   async 'meta-start'({ url, reg }) {
     if (!reg || !metaReady()) return goTo('/register/?at=social');
-    return goTo(metaSignInUrl({ redirectUri: `${url.origin}/api/register/meta-callback`, state: sign('meta', { id: reg.id, n: newId() }, 900) }));
+    return goTo(metaSignInUrl({ redirectUri: `${url.origin}/api/register/meta-callback`, state: sign('meta', { id: reg.id, n: newId() }, SIGN_IN) }));
   },
 
-  async 'meta-callback'({ url, reg, store }) {
-    const back = (problem) => goTo(`/register/?at=social${problem ? `&problem=${problem}` : ''}`);
+  async 'meta-callback'({ url, reg, store, context }) {
+    const back = async (problem) => {
+      const why = { session: 'session_ended', denied: 'cancelled', nopage: 'no_page', meta: 'facebook_error' }[problem];
+      await record(store, reg?.id, context, problem ? 'facebook_failed' : 'facebook_connected', {}, why);
+      return goTo(`/register/?at=social${problem ? `&problem=${problem}` : ''}`);
+    };
     if (!reg || verify('meta', url.searchParams.get('state'))?.id !== reg.id) return back('session');
     if (!url.searchParams.get('code')) return back('denied');
     try {
@@ -89,7 +157,7 @@ const gets = {
       if (!pages.length) return back('nopage');
       await store.putToken(reg.id, 'meta', { pages: pages.map((p) => ({ id: p.id, token: p.token })) });
       const shown = pages.map(({ token, ...p }) => p);
-      await store.update(reg.id, (r) => { r.meta = { connectedAt: new Date().toISOString(), pages: shown, page: shown.length === 1 ? shown[0] : null }; });
+      await store.update(reg.id, (r) => { r.activeAt = new Date().toISOString(); r.meta = { connectedAt: new Date().toISOString(), pages: shown, page: shown.length === 1 ? shown[0] : null }; });
       return back('');
     } catch (e) {
       console.error('meta-callback', e.message);
@@ -98,27 +166,129 @@ const gets = {
   },
 };
 
+// Vyabix's own account comes back through the same address, because Google only knows this one.
+// Only the browser that started it from the team page has the cookie.
+async function ourSignIn({ url, store, req, context }) {
+  const back = (result) => goTo(`/register/team/?google=${encodeURIComponent(result)}`);
+  const n = verify('google-team', url.searchParams.get('state'))?.n;
+  if (!n || verify('google-team', readCookie(req, 'vyabix_team_google'))?.n !== n) return back('session');
+  if (url.searchParams.get('error')) return back('denied');
+  try {
+    const got = await exchangeCode(url.searchParams.get('code'), `${url.origin}/api/register/google-callback`);
+    if (!got.scope.includes('business.manage') || !got.refreshToken) return back('scope');
+    await learnGoogle(store, got.endsIn, context);
+    await saveOurAccount(store, { ...got, expiresAt: connectExpiry(got.endsIn) });
+    return back('ok');
+  } catch (e) {
+    if (e instanceof InputError) return back('other');
+    console.error('google-team', e.status || '', e.reason || '', e.message);
+    return back('google');
+  }
+}
+
 const LOGO_TYPES = { 'image/png': [0x89, 0x50, 0x4e, 0x47], 'image/jpeg': [0xff, 0xd8, 0xff] };
 
-const posts = {
-  async start({ body, store }) {
-    if (!invited(body.invite)) throw new InputError('This link needs a valid invite. Please ask us for a new one.');
-    const reg = await store.create({ ...basics(body), invite: String(body.invite), done: [] });
-    return json({ registration: ownerView(reg, await store.testers()) }, 200, { 'set-cookie': session(reg.id) });
-  },
+// The names our team and Botminds see. "seen" says which screen an owner has open, so whoever helps them knows where they are.
+const SCREENS = { hold: 'waiting list', agree: 'what you get', google: 'connect Google', social: 'Instagram and Facebook', details: 'shop details', team: 'approvals and idea time', study: 'score' };
 
-  async waitlist({ body, store }) {
-    const name = String(body.name || '').trim().slice(0, 80);
-    if (!name) throw new InputError('Please enter your name.');
-    await store.addWaitlist({ name, phone: phone(body.phone), business: String(body.business || '').trim().slice(0, 120), at: new Date().toISOString() });
+const posts = {
+  /** Once for each screen. Only that it was opened: never what is typed there. */
+  async seen({ body, reg, store }) {
+    const how = Object.hasOwn(SCREENS, body.screen) && `screen: ${SCREENS[body.screen]}`;
+    if (how && !(reg.noted || []).some((n) => n.details?.how === how)) await store.update(reg.id, (r) => note(r, 'link_opened', { how }));
     return json({ ok: true });
   },
 
-  async save({ body, reg, store }) {
+  async start({ body, reg, store, url, context }) {
+    // A browser that finished one registration can start another without the invite link.
+    const invite = invited(body.invite) ? body.invite : reg?.invite;
+    if (!invited(invite)) throw new InputError('This link needs a valid invite. Please ask us for a new one.');
+    const details = basics(body);
+    // Pages opened before this question was added don't have it.
+    if (body.words === JOIN_VERSION && !details.category) throw new InputError('Please enter what kind of shop it is.');
+    await refuseTaken(store, details.phone);
+    return join(store, { ...details, invite: String(invite) }, body.words, url, context);
+  },
+
+  async 'link-code'({ store, req, context }) {
+    const how = delivery(context), reg = await linked(req, store);
+    if (!reg) throw new InputError('Please open your personal link again.');
+    if (how === 'off') throw new InputError('We can\'t send codes right now. Please message us on WhatsApp.');
+    try {
+      await requestCode(store, reg.phone, how);
+    } catch (e) {
+      if (e instanceof InputError) throw e;
+      console.error('link code', e.message);
+      await record(store, reg.id, context, 'code_failed', { how: 'whatsapp' }, 'not_sent');
+      throw new InputError('We couldn\'t send your code just now. Please try again in a minute.');
+    }
+    await record(store, reg.id, context, 'code_sent', { how });
+    return json({ ok: true });
+  },
+
+  // "Already joined? Continue here": the way back without the personal link. The answer is the same for every number.
+  async 'find-code'({ body, store, context }) {
+    const how = delivery(context), to = phone(body.phone);
+    if (how === 'off') throw new InputError('We can\'t send codes right now. Please message us on WhatsApp.');
+    await requestCode(store, to, how, context || {});
+    await recordAbout(store, to, context, 'code_sent', { how });
+    return json({ ok: true });
+  },
+
+  async 'find-verify'({ body, store, context }) {
+    const from = phone(body.phone);
+    if (!/^\d{6}$/.test(body.code || '') || !(await checkCode(store, from, body.code))) {
+      await recordAbout(store, from, context, 'code_failed', {}, 'wrong_code');
+      throw new InputError(WRONG_CODE);
+    }
+    const all = (await store.byPhone(from)).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    const reg = all.find((r) => !r.completedAt) || all[0];
+    if (!reg) throw new InputError(WRONG_CODE);
+    return opened(store, reg, context);
+  },
+
+  async 'link-verify'({ body, store, req, context }) {
+    const reg = await linked(req, store);
+    if (!reg) throw new InputError('Please open your personal link again.');
+    if (!/^\d{6}$/.test(body.code || '') || !(await checkCode(store, reg.phone, body.code))) {
+      await record(store, reg.id, context, 'code_failed', {}, 'wrong_code');
+      throw new InputError(WRONG_CODE);
+    }
+    return opened(store, reg, context);
+  },
+
+  // With the Gmail, it is a registration that waits for our team. Pages opened before we asked for it, and more than our limit a day, are only noted.
+  async waitlist({ body, store, url, context }) {
+    const entry = { ...waiting(body), at: new Date().toISOString() };
+    const details = body.gmail !== undefined && basics({ ownerName: body.name, phone: body.phone, businessName: body.business, gmail: body.gmail });
+    await refuseTaken(store, entry.phone);
+    if (details && body.words === JOIN_VERSION && await roomToday(store)) return join(store, details, body.words, url, context);
+    await store.addWaitlist(entry);
+    await tellWaiting(store, entry, context);
+    return json({ ok: true });
+  },
+
+  async save({ body, reg, store, url, context }) {
     const check = Object.hasOwn(saves, body.step) && saves[body.step];
     if (!check) throw new InputError('Unknown step.');
     const change = check(body.data || {});
-    return changed(store, reg, (r) => { change(r); if (body.step !== 'basics') finishStep(r, body.step); });
+    if (body.step === 'basics') await refuseTaken(store, basics(body.data || {}).phone, reg.id);
+    const answer = await changed(store, reg, (r) => {
+      change(r);
+      if (body.step !== 'basics') finishStep(r, body.step);
+      // "I agree", the details and the end are told from the registration itself.
+      const step = body.step === 'google' && !r.google?.location ? 'google_skipped' : { social: 'social_saved', details: 'details_saved', team: 'approver_saved' }[body.step];
+      if (step) note(r, step);
+    });
+    if (body.step === 'basics') {
+      const now = await store.get(reg.id);
+      if (googleStatus(now, await store.testers()) === 'waiting') {
+        if (now.gmail !== reg.gmail) await tellTeam(now, url.origin, context);
+        await greet(store, now, context); // only if the number is new
+        return json({ registration: await shown(store, now) });
+      }
+    }
+    return answer;
   },
 
   async logo({ body, reg, store }) {
@@ -132,7 +302,22 @@ const posts = {
   async 'google-pick'({ body, reg, store }) {
     const pick = reg.google?.businesses?.find((b) => b.location === body.location);
     if (!pick) throw new InputError('Please pick a business from the list.');
-    return changed(store, reg, (r) => { Object.assign(r.google, pick); finishStep(r, 'google'); });
+    return changed(store, reg, (r) => { Object.assign(r.google, pick); delete r.google.businesses; finishStep(r, 'google'); });
+  },
+
+  async manager({ reg, store, context }) {
+    if (!agreed(reg)) throw new InputError('Please agree first.');
+    if (googleStatus(reg, await store.testers()) !== 'connected') throw new InputError('Please connect Google first.');
+    let done;
+    try { done = await becomeManager(store, reg, managerConsent()); } catch (e) {
+      await record(store, reg.id, context, 'manager_access_failed', {}, e instanceof InputError ? 'not_possible' : 'google_error');
+      if (e instanceof InputError) throw e;
+      console.error('manager', e.status || '', e.reason || '', e.message);
+      throw new InputError('Google didn\'t accept this yet. Please try again, or continue and we\'ll help you on WhatsApp.');
+    }
+    if (!done) await record(store, reg.id, context, 'manager_access_failed', {}, 'google_slow');
+    if (!done) throw new InputError('Google is still working on it. Please try again in a minute, or continue and do it later.');
+    return changed(store, reg, () => {});
   },
 
   async 'meta-pick'({ body, reg, store }) {
@@ -142,14 +327,18 @@ const posts = {
   },
 
   async baseline({ reg, store }) {
-    if (googleStatus(reg, await store.testers()) === 'connected') await runCheck(store, reg);
-    return changed(store, reg, (r) => finishStep(r, 'baseline'));
+    const connected = googleStatus(reg, await store.testers()) === 'connected', result = connected && await runCheck(store, reg);
+    return changed(store, reg, (r) => {
+      finishStep(r, 'baseline');
+      // Only that the check was shown, or could not be made. The score and Google's figures stay here.
+      if (connected) note(r, 'check_shown', {}, result.reg?.snapshots?.at(-1)?.score == null ? 'not_read' : '');
+    });
   },
 };
 
 async function changed(store, reg, change) {
-  const saved = await store.update(reg.id, change);
-  return json({ registration: ownerView(saved, await store.testers()) });
+  const saved = await store.update(reg.id, (r) => { change(r); r.activeAt = new Date().toISOString(); });
+  return json({ registration: await shown(store, saved) });
 }
 
 export default async function handler(req, context) {
@@ -159,16 +348,19 @@ export default async function handler(req, context) {
     const routes = req.method === 'GET' ? gets : req.method === 'POST' ? posts : {};
     if (!Object.hasOwn(routes, action)) return json({ error: 'Not found' }, 404);
     const store = db(context);
+    await knowGoogle(store);
     const id = verify('session', readCookie(req, SESSION))?.id;
     const reg = id ? await store.get(id) : null;
-    if (req.method === 'GET') return await gets[action]({ url, store, reg });
+    const told = async (answer) => { await tellBotminds(store, reg?.id, context); return answer; };
+    if (req.method === 'GET') return await told(await gets[action]({ url, store, reg, req, context }));
 
     if (req.headers.get('origin') !== url.origin) return json({ error: 'Not allowed' }, 403);
-    if (!reg && action !== 'start' && action !== 'waitlist') return json({ error: 'Please open your registration link again.', code: 'session' }, 401);
+    if (!reg && !['start', 'waitlist', 'link-code', 'link-verify', 'find-code', 'find-verify'].includes(action)) return json({ error: 'Please open your registration link again.', code: 'session' }, 401);
     const body = await req.json().catch(() => ({}));
-    return await posts[action]({ body, store, reg });
+    return await told(await posts[action]({ body, store, reg, req, url, context }));
   } catch (e) {
     if (e instanceof InputError) return json({ error: e.message }, 400);
+    if (e instanceof RegisteredError) return json({ error: 'This number is already registered. Please log in.', code: 'registered' }, 409);
     console.error('register', action, e);
     return json({ error: 'Something went wrong on our side. Please try again in a minute.' }, 500);
   }

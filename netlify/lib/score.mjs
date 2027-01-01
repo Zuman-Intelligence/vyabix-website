@@ -1,15 +1,54 @@
-// Presence Health Score (spec v2.4 §6.1), from the owner's connected Google profile.
+// Presence Health Score (trial spec 1.2 §6.1), from the owner's connected Google profile.
 //
-// The spec weights are Profile 25, Reviews 25, Activity 15, Local visibility 20,
-// Website and listings 10, Social 5. Local visibility and Social are not measured
-// yet, so the score is the share of points earned over the parts that were
-// measured. Each part is saved, so scores can be worked out again when the
-// missing parts are added.
+// The points of a part that is not measured are not spread over the others, so
+// the score is out of the parts that were measured: 81 while nearby shops can't
+// be read. Each part is saved, so scores can be worked out again later.
+const PARTS = {
+  profile: [27, 'Your profile details'], reviews: [27, 'Your reviews'], activity: [16, 'Your posts and new photos'],
+  nearby: [19, 'Nearby shops'], website: [11, 'Your website link'],
+};
 const STARS = { ONE: 1, TWO: 2, THREE: 3, FOUR: 4, FIVE: 5 };
+
+// Rules 1.3 (proposed): the score looks at quality, not only at whether something is there.
+// A description counts only if it follows Google's rules, the name only without words added to it,
+// and the website link only if it opens (when Botminds has checked it).
+export const RULES = 'health-1.3';
+const LINK = /https?:\/\/|www\.|\S+@\S+\.\w|\+?\d[\d\s-]{8,}\d/i;
+// Offers and calls to action are judged by meaning, not by words, so the score leaves them out: Botminds' D2 agent reads the
+// description in context and D8 checks it (Karthik, 31 Dec: "instead of flat rule, implement agent that should understand
+// the context"). A standing guarantee such as money back is a fact about the shop, not an offer. Only exact checks stay here.
+
+/** What in a description Google does not allow there: '' when nothing. */
+export function descriptionProblem(text) {
+  if (!text) return '';
+  if (LINK.test(text)) return 'link';
+  return '';
+}
+
+const wordsOf = (t) => String(t || '').toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
+
+/**
+ * Words after the business name, like "Shop | Best interiors": '' when none.
+ * After a dash, the shop's own town or area from its Google address is not counted, so "Sri Murugan Stores - Tiruppur" passes (Siva's review, 31 Dec).
+ */
+export function nameExtra(title, address) {
+  const text = String(title || '');
+  const cut = text.split(/\s*[|\uFF5C]\s*|\s+[-\u2013\u2014]\s+/);
+  if (cut.length < 2 || !cut[0].trim()) return '';
+  const extra = cut.slice(1).join(' ').trim();
+  // A "|" is never part of a real name; only a dash before the shop's own town or area is allowed.
+  if (/[|\uFF5C]/.test(text)) return extra;
+  const place = new Set([address?.sublocality, address?.locality, address?.administrativeArea, ...(address?.addressLines || [])].flatMap(wordsOf));
+  const words = wordsOf(extra);
+  return words.length && words.every((w) => place.has(w)) ? '' : extra;
+}
 const daysAgo = (t, now) => (now - Date.parse(t)) / 864e5;
 const upTo = (value, target) => Math.min(1, value / target);
 
-export function scoreProfile({ info, reviews, media, posts, performance }, now = Date.now()) {
+/**
+ * quality.site: 'opens' or 'broken' when Botminds has checked the website link; left out, a link counts as it did before.
+ */
+export function scoreProfile({ info, reviews, media, posts, performance }, now = Date.now(), quality = {}) {
   const parts = {};
   const facts = { good: [], gaps: [] };
   const photos = media?.mediaItems?.filter((m) => m.mediaFormat !== 'VIDEO') || [];
@@ -19,17 +58,19 @@ export function scoreProfile({ info, reviews, media, posts, performance }, now =
     const checks = [
       [5, info.metadata?.hasVoiceOfMerchant, 'Your profile is verified', 'Your Google profile is not verified yet'],
       [3, info.categories?.primaryCategory, null, 'No main category is set'],
-      [2, info.categories?.additionalCategories?.length, null, 'Only one category is set. Adding more helps you show up for more searches'],
-      [4, info.profile?.description, 'You have a business description', 'There is no business description'],
+      [2, info.categories?.additionalCategories?.length, null, null],
+      [4, info.profile?.description && !descriptionProblem(info.profile.description), 'You have a business description',
+        info.profile?.description ? 'Your description has a link, an email or a phone number, which Google does not allow there' : 'There is no business description'],
       [4, info.regularHours?.periods?.length, 'Your opening hours are filled in', 'Opening hours are missing'],
       [2, info.serviceItems?.length, null, 'No services are listed'],
       [2, info.phoneNumbers?.primaryPhone, null, 'There is no phone number'],
     ];
+    if (info.title) checks.push([2, !nameExtra(info.title, info.storefrontAddress), null, 'Your Google name has words added to the business name']);
     if (photoCount !== null) checks.push([3, photoCount >= 10, `${photoCount} photos on your profile`, `Only ${photoCount} photo${photoCount === 1 ? '' : 's'} on your profile`]);
     const total = checks.reduce((s, c) => s + c[0], 0);
     const earned = checks.reduce((s, c) => s + (c[1] ? c[0] : 0), 0);
-    parts.profile = { weight: 25, points: (25 * earned) / total };
-    checks.forEach(([w, ok, good, gap]) => { if (ok && good) facts.good.push([w, good]); if (!ok) facts.gaps.push([w, gap]); });
+    parts.profile = earned / total;
+    checks.forEach(([w, ok, good, gap]) => { if (ok && good) facts.good.push([w, good]); if (!ok && gap) facts.gaps.push([w, gap]); });
   }
 
   if (reviews) {
@@ -42,7 +83,7 @@ export function scoreProfile({ info, reviews, media, posts, performance }, now =
     const points = count
       ? 8 * Math.max(0, Math.min(1, (rating - 3) / 1.7)) + 6 * upTo(count, 50) + (newest <= 30 ? 5 : newest <= 90 ? 3 : 0) + 6 * replied
       : 0;
-    parts.reviews = { weight: 25, points };
+    parts.reviews = points / 25;
     if (!count) facts.gaps.push([9, 'You have no Google reviews yet']);
     else {
       if (rating >= 4.2) facts.good.push([8, `${rating.toFixed(1)} rating from ${count} review${count === 1 ? '' : 's'}`]);
@@ -56,24 +97,30 @@ export function scoreProfile({ info, reviews, media, posts, performance }, now =
   if (posts && media) {
     const recent = (posts.localPosts || []).filter((p) => daysAgo(p.createTime, now) <= 30).length;
     const fresh = photos.filter((m) => daysAgo(m.createTime, now) <= 90).length;
-    parts.activity = { weight: 15, points: 9 * upTo(recent, 8) + 6 * upTo(fresh, 10) };
+    parts.activity = (9 * upTo(recent, 8) + 6 * upTo(fresh, 10)) / 15;
     if (recent) facts.good.push([4, `${recent} Google post${recent === 1 ? '' : 's'} in the last 30 days`]);
     else facts.gaps.push([8, 'No Google post in the last 30 days']);
     if (!fresh) facts.gaps.push([5, 'No new photo in the last 3 months']);
   }
 
   if (info) {
-    parts.website = { weight: 10, points: info.websiteUri ? 10 : 0 };
-    if (info.websiteUri) facts.good.push([3, 'Your website link is on Google']);
-    else facts.gaps.push([6, 'There is no website link on your profile']);
+    const opens = info.websiteUri && quality.site !== 'broken';
+    parts.website = opens ? 1 : 0;
+    if (opens) facts.good.push([3, 'Your website link is on Google']);
+    else facts.gaps.push([6, info.websiteUri ? 'Your website link does not open properly' : 'There is no website link on your profile']);
   }
 
-  const measured = Object.values(parts);
-  const enough = parts.profile && parts.reviews;
+  const measured = Object.keys(parts);
+  const enough = 'profile' in parts && 'reviews' in parts;
   const top = (list) => list.sort((a, b) => b[0] - a[0]).slice(0, 3).map((f) => f[1]);
+  const exact = enough ? measured.reduce((s, k) => s + PARTS[k][0] * parts[k], 0) : null;
   return {
-    score: enough ? Math.round((100 * measured.reduce((s, p) => s + p.points, 0)) / measured.reduce((s, p) => s + p.weight, 0)) : null,
-    parts: Object.fromEntries(Object.entries(parts).map(([k, p]) => [k, { weight: p.weight, points: Math.round(p.points * 10) / 10 }])),
+    rules: RULES,
+    score: exact === null ? null : Math.round(exact),
+    exact: exact === null ? null : Math.round(exact * 10) / 10,
+    outOf: measured.reduce((s, k) => s + PARTS[k][0], 0),
+    unmeasured: Object.keys(PARTS).filter((k) => !(k in parts)).map((k) => ({ name: PARTS[k][1], points: PARTS[k][0] })),
+    parts: Object.fromEntries(measured.map((k) => [k, { weight: PARTS[k][0], points: Math.round(PARTS[k][0] * parts[k] * 10) / 10 }])),
     good: top(facts.good),
     gaps: top(facts.gaps),
     stats: {
@@ -82,4 +129,33 @@ export function scoreProfile({ info, reviews, media, posts, performance }, now =
       directions: performance?.directions ?? null, websiteClicks: performance?.websiteClicks ?? null,
     },
   };
+}
+
+/**
+ * What each fix would add to the score, worked out with the same rules: only fixes that add points, the biggest first.
+ * Botminds shows the owner these points, and shows a fix that adds none as a Google rule instead.
+ */
+export function gainsOf(profile, now = Date.now(), quality = {}) {
+  const base = scoreProfile(profile, now, quality).exact;
+  if (base === null || !profile.info) return [];
+  const at = new Date(now).toISOString(), info = profile.info;
+  const fixes = {
+    description: () => { if (descriptionProblem(info.profile?.description) || !info.profile?.description) return { info: { ...info, profile: { ...info.profile, description: 'A clear description.' } } }; },
+    name: () => { if (nameExtra(info.title, info.storefrontAddress)) return { info: { ...info, title: 'Name' } }; },
+    website: () => { if (!info.websiteUri) return { info: { ...info, websiteUri: 'https://example.com' } }; if (quality.site === 'broken') return { quality: { ...quality, site: 'opens' } }; },
+    category: () => { if (!info.categories?.additionalCategories?.length) return { info: { ...info, categories: { ...info.categories, additionalCategories: [{}] } } }; },
+    review_replies: () => { const list = profile.reviews?.reviews || []; if (list.some((r) => !r.reviewReply)) return { reviews: { ...profile.reviews, reviews: list.map((r) => ({ ...r, reviewReply: r.reviewReply || {} })) } }; },
+    post: () => { if (profile.posts) return { posts: { ...profile.posts, localPosts: [{ createTime: at }, ...(profile.posts.localPosts || [])] } }; },
+    photo: () => { if (profile.media) return { media: { ...profile.media, totalMediaItemCount: (profile.media.totalMediaItemCount || 0) + 1, mediaItems: [{ mediaFormat: 'PHOTO', createTime: at }, ...(profile.media.mediaItems || [])] } }; },
+  };
+  const out = [];
+  for (const [fix, change] of Object.entries(fixes)) {
+    const c = change();
+    if (!c) continue;
+    const { quality: q, ...parts } = c;
+    const after = scoreProfile({ ...profile, ...parts }, now, q || quality).exact;
+    const points = Math.round((after - base) * 10) / 10;
+    if (points > 0) out.push({ fix, points });
+  }
+  return out.sort((a, b) => b.points - a.points);
 }

@@ -1,0 +1,16 @@
+[
+  {"text": "Sri Ram Discount Furniture is a furniture shop in Tiruppur for sofas, beds and dining sets.", "agent": "keep", "why": "discount is part of the shop's name", "score": ""},
+  {"text": "We sell discounted branded sofas for homes in Tiruppur.", "agent": "keep", "why": "describes what the shop sells", "score": ""},
+  {"text": "We offer interior design and false ceiling work for homes and offices.", "agent": "keep", "why": "offer means provide here", "score": ""},
+  {"text": "We guarantee neat work and finish every site on time.", "agent": "keep", "why": "a promise about how they work, not a deal", "score": ""},
+  {"text": "100% money back if you do not get leads in the first month.", "agent": "keep (caution)", "why": "standing guarantee, the owner's own claim (DPL)", "score": ""},
+  {"text": "Every glass partition comes with a 5 year warranty.", "agent": "keep (caution)", "why": "standing warranty is a fact", "score": ""},
+  {"text": "Free site visit and measurement for every customer.", "agent": "keep", "why": "a standing service, no time limit", "score": ""},
+  {"text": "Flat 20% off on all sofas till Pongal.", "agent": "deal", "why": "amount and end date", "score": ""},
+  {"text": "Diwali sale: curtains from Rs 499.", "agent": "deal", "why": "named sale and price", "score": ""},
+  {"text": "Money back on all orders placed this week.", "agent": "deal", "why": "money back tied to a time limit", "score": ""},
+  {"text": "New customers get Rs 1,000 discount on the first order.", "agent": "deal", "why": "an amount off", "score": ""},
+  {"text": "Limited offer, book your slot now!", "agent": "deal and call to action", "why": "limited offer plus a direct call to act", "score": ""},
+  {"text": "Call us now on 98400 12345.", "agent": "leave out", "why": "phone number and call to action; the phone field has it", "score": "link"},
+  {"text": "Visit www.example.in for our price list.", "agent": "leave out", "why": "a link", "score": "link"}
+]
