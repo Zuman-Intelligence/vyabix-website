@@ -1,10 +1,10 @@
 // Meta calls this with what became of each WhatsApp message (sent, delivered, failed and why). Only the log keeps it.
 // Messages from customers arrive here too. Only a STOP, a START or the first message's "Yes" is acted on; nothing they write is kept or logged.
-// Messages from our own test phones, and on test sites from owners who joined, are also passed on (lib/pass-on.mjs). See docs/register.md.
+// Messages from our own test phones, and from owners who joined, are also passed on (lib/pass-on.mjs). See docs/register.md.
 import { createHmac } from 'node:crypto';
 import { recordAbout, tellBotmindsAbout } from '../lib/botminds.mjs';
 import { afterYes, mailTeam } from '../lib/invites.mjs';
-import { mayPass, nextStop, passing, passOn } from '../lib/pass-on.mjs';
+import { passing, passOn, routes } from '../lib/pass-on.mjs';
 import { safeEqual } from '../lib/security.mjs';
 import { asked, hasSaidYes, saveYes, setStopped } from '../lib/stop.mjs';
 import { db } from '../lib/store.mjs';
@@ -88,7 +88,7 @@ export default async function handler(req, context) {
     }
   }
   // Asked only now, so a first "Yes" counts at once.
-  const phones = on ? await mayPass(data, db(context), context) : [];
-  const passed = await passOn({ raw, signature: req.headers.get('x-hub-signature-256'), data, skip }, phones, nextStop(context));
-  return passed ? text('ok') : text('Try again', 500);
+  const to = on ? await routes(data, db(context), context) : [];
+  const passed = await Promise.all(to.map((r) => passOn({ raw, signature: req.headers.get('x-hub-signature-256'), data, skip }, r.phones, r.to)));
+  return passed.every(Boolean) ? text('ok') : text('Try again', 500);
 }

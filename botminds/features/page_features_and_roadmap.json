@@ -1,0 +1,17 @@
+{
+  "page_id": "d-620e640f",
+  "name": "Features and roadmap",
+  "layout": "board",
+  "zones": {
+    "top": [
+      {"type": "RichText", "span": 12, "params": {"layout": "heading", "title": "Features and roadmap · {total} features", "content": "Every Vyabix feature: status, who built it, where it runs, current and next version, and roadmap phase. This is the master list for build status and the roadmap; the trial tracker keeps the tests. Every change to a row is also written to Events (step feature_change).", "countCollection": "Features"}}
+    ],
+    "main": [
+      {"type": "RichText", "span": 3, "params": {"size": "sm", "title": "Live · {count}", "content": "Running now, switch on", "countCollection": "Features", "countMatch": "status=Live"}},
+      {"type": "RichText", "span": 3, "params": {"size": "sm", "title": "Built, switch off or paused · {count}", "content": "Ready, waiting for a switch or a pause to lift", "countCollection": "Features", "countMatch": "status=Live, switch off,Paused"}},
+      {"type": "RichText", "span": 3, "params": {"size": "sm", "title": "In review or being built · {count}", "content": "Waiting for Siva's review, or being built", "countCollection": "Features", "countMatch": "status=In review,Being built"}},
+      {"type": "RichText", "span": 3, "params": {"size": "sm", "title": "Roadmap · {count}", "content": "Planned or still an idea", "countCollection": "Features", "countMatch": "status=Planned,Idea"}},
+      {"type": "DataGrid", "span": 12, "params": {"title": "All features", "help": "Sort or filter by status, phase, area or waiting on. Edit a row in place; whoever changes a row also adds an Events row.", "collection": "Features", "pageSize": 100, "allowEdit": true, "addLabel": "feature", "showDownload": true, "showMaximize": true}}
+    ]
+  }
+}
