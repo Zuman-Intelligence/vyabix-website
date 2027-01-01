@@ -33,10 +33,17 @@ export async function noteShown(store, messageId, sentId, message, now = Date.no
   return true;
 }
 
-/** Every button tap under one of our messages. A later tap on the same message replaces the earlier one, so Change after Approve takes the yes back. */
+/**
+ * Every button tap under one of our messages. A later tap on the same message replaces the earlier one, so Change after Approve takes the yes back.
+ * Meta can deliver an old tap again, hours later. So the time of the tap counts, not of its arrival: an old Approve never comes back over a Change, or gets new hours.
+ */
 export async function noteTaps(store, rows, now = Date.now()) {
   for (const r of rows.filter((x) => x.kind === "message" && x.type === "button" && x.reply_to)) {
-    await store.setJSON(`tap/${print(r.reply_to)}`, { from: print(digits(r.from_number)), yes: plain(r.text).toLowerCase() === "approve", at: now });
+    const key = `tap/${print(r.reply_to)}`, tap = { from: print(digits(r.from_number)), yes: plain(r.text).toLowerCase() === "approve", at: Math.min(now, Date.parse(r.happened_at) || now) };
+    const old = await store.get(key, { type: "json" });
+    // Meta's times are whole seconds: for two taps in the same second, the no counts.
+    if (old?.from === tap.from && (old.at > tap.at || (old.at === tap.at && !old.yes))) continue;
+    await store.setJSON(key, tap);
   }
 }
 
@@ -98,7 +105,7 @@ export function yesForPost(store, job, phones, now = () => Date.now()) {
         // Another job went up with this yes. Only a message sent after that can bring a new one.
         if (used && used.job !== me && shown.at <= used.at) { spent = true; continue; }
         // The same post may have been shown twice, as a reminder. The owner's last word counts, so Change there takes the yes back.
-        if (!last || tap.at > last.at) last = tap;
+        if (!last || tap.at > last.at || (tap.at === last.at && !tap.yes)) last = tap;
       }
       if (!last) return spent ? "already_posted" : "not_approved";
       return !last.yes ? "not_approved" : now() - last.at >= POST_HOURS * 36e5 ? "approval_expired" : "";
