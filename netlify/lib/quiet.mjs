@@ -1,5 +1,5 @@
 // Who stopped midway through registration, so a founder can call them on the second day and they get a few reminders.
-import { STEPS, googleStatus } from './registration.mjs';
+import { googleStatus, openStep } from './registration.mjs';
 
 const DAY = 864e5;
 /** Days of silence on which a reminder goes out: 1, 3 and 7, then every 4 days until day 30. */
@@ -15,7 +15,7 @@ const PLACE = {
  */
 export function stuck(reg, testers, { yesAt = 0, stopped = false } = {}) {
   if (reg.completedAt || reg.closedAt || stopped) return null;
-  const step = STEPS.find((s) => !(reg.done || []).includes(s));
+  const step = openStep(reg);
   const ourTurn = step === 'agree' && (googleStatus(reg, testers) === 'waiting' || (reg.readyAt && !reg.told));
   const needsYes = (reg.greeted || []).includes(reg.phone) && !yesAt;
   if (ourTurn && !needsYes) return null;

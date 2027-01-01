@@ -80,7 +80,7 @@ $('logout').addEventListener('click', (e) => run(e.target, async () => { await a
 const LOGO = { google: 'g-color', instagram: 'i-ig', facebook: 'i-fb' };
 const STATUS = {
   connected: ['Connected', 'ok'], reconnect: ['Reconnect', 'warn'], problem: ['Not answering', 'warn'],
-  connect: ['Not connected', ''], soon: ['Opening soon', ''], nolink: ['Not linked', ''],
+  connect: ['Not connected', ''], soon: ['Coming soon', ''], nolink: ['Not linked', ''],
 };
 const WHY = {
   reconnect: (a) => `${a.key === 'google' ? 'Google' : 'Facebook'} needs you to allow access again before we can show your numbers.`,

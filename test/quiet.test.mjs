@@ -17,7 +17,7 @@ beforeEach(() => { resetWorld(); process.env.GOOGLE_TESTING = '1'; });
 test('two days without a step counts as quiet, and names the step', () => {
   assert.equal(at({ done: ['agree'], activeAt: ago(2) }), 'Google sign-in');
   assert.equal(at({ done: ['agree'], activeAt: ago(1.9) }), null);
-  assert.equal(at({ done: ['agree', 'google'] }), 'Instagram and Facebook');
+  assert.equal(at({ done: ['agree', 'google'] }), 'Logo and prices', 'the Instagram and Facebook screen is out for now');
   assert.equal(at({ completedAt: ago(3) }), null);
   assert.equal(at({ done: ['agree'] }, { stopped: true }), null);
 });
