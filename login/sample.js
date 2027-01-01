@@ -19,13 +19,19 @@ function metric(key, label, of, days, to, extra) {
 }
 const posts = (of, days) => Array.from({ length: days }, (_, i) => back(i)).filter(of).map((day, i) => ({ day, text: CAPTIONS[i % CAPTIONS.length], url: '' }));
 
+const add = (...of) => (d) => of.reduce((n, f) => n + f(d), 0);
+
 export function sample(days) {
   const g = posted(1, 0.5), ig = posted(2, 0.4), fb = posted(3, 0.3), upTo = back(3);
   return {
     days, today, finished: true, scores: [], businesses: [], business: { id: 'sample', name: 'Sample Bakery', area: 'RS Puram, Coimbatore' },
+    insights: { at: back(2), list: [
+      { saw: '120 people searched "birthday cakes rs puram" last month, and 4 reviews praise your birthday cakes.', means: 'Customers want them, but they are not in your Google services.', do: 'Add "Birthday cakes" to your services' },
+      { saw: 'Your website offers eggless cakes. Your Google profile does not mention them.', means: 'People who search for eggless cakes may not know you make them.', do: 'Post a photo of an eggless cake this week' },
+    ] },
     apps: [
       { key: 'google', name: 'Google Business Profile', account: 'Sample Bakery', status: 'connected', upTo, missing: [], posts: posts(g, days), metrics: [
-        metric('posts', 'Posts', g, days, today), metric('views', 'Views on Google', daily(60, 4), days, upTo), metric('calls', 'Calls', daily(4, 5), days, upTo),
+        metric('posts', 'Posts', g, days, today), metric('views', 'Views on Google', daily(60, 4), days, upTo), metric('actions', 'Interactions', add(daily(4, 5), daily(6, 6), daily(3, 7)), days, upTo), metric('calls', 'Calls', daily(4, 5), days, upTo),
         metric('directions', 'Asked for directions', daily(6, 6), days, upTo), metric('websiteClicks', 'Website visits', daily(3, 7), days, upTo),
         metric('reviews', 'New reviews', (d) => (noise(d, 8) < 0.2 ? 1 : 0), days, today, { facts: { total: 212, average: 4.6, read: 50, waiting: 3, low: 1 } })] },
       { key: 'instagram', name: 'Instagram', account: 'samplebakery', followers: 830, status: 'connected', missing: [], posts: posts(ig, days), metrics: [

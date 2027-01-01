@@ -1,7 +1,8 @@
-// The numbers on the owner's dashboard. Everything is read from Google and Meta when the page opens and nothing is saved,
-// so the past can be shown without storing Google's content.
+// The numbers on the owner's dashboard. All of them are read from Google and Meta when the page opens and nothing is saved,
+// so the past can be shown without storing Google's content. Only the insights come from our own store (lib/insights.mjs).
 import { readDaily, readPosts, readReviewList } from './google.mjs';
 import { metaReady, readFacebook, readInstagram } from './meta.mjs';
+import { insightsFor } from './insights.mjs';
 import { listingAccess } from './manager.mjs';
 import { googleStatus, outOf, rulesOf } from './registration.mjs';
 
@@ -51,8 +52,11 @@ async function google(store, reg, days, today) {
   if (daily.value) {
     const { byDay, to } = daily.value;
     app.upTo = to;
+    // One number for "did people do something": everything a customer can tap on the profile that Google counts for us.
+    const did = {};
+    for (const k of ['calls', 'directions', 'websiteClicks']) for (const [d, n] of Object.entries(byDay[k])) did[d] = (did[d] || 0) + n;
     app.metrics.push(
-      metric('views', 'Views on Google', byDay.views, to, days), metric('calls', 'Calls', byDay.calls, to, days),
+      metric('views', 'Views on Google', byDay.views, to, days), metric('actions', 'Interactions', did, to, days), metric('calls', 'Calls', byDay.calls, to, days),
       metric('directions', 'Asked for directions', byDay.directions, to, days), metric('websiteClicks', 'Website visits', byDay.websiteClicks, to, days),
     );
   }
@@ -108,13 +112,14 @@ async function social(store, reg, days, today) {
 
 export async function dashboard(store, reg, days) {
   const today = indiaDay(Date.now());
-  const [g, s] = await Promise.all([
+  const [g, s, insights] = await Promise.all([
     google(store, reg, days, today).catch((e) => {
       console.error('dashboard google', e.message);
       return { key: 'google', name: 'Google Business Profile', account: reg.google?.title || '', status: 'problem', metrics: [], posts: [], missing: [] };
     }),
     social(store, reg, days, today),
+    insightsFor(store, reg.google?.placeId).catch((e) => { console.error('dashboard insights', e.message); return { at: '', list: [] }; }),
   ]);
   const scores = (reg.snapshots || []).map((s) => ({ day: s.day, score: s.score, outOf: outOf(s), rules: rulesOf(s) }));
-  return { days, today, business: { id: reg.id, name: reg.businessName, area: reg.area, owner: reg.ownerName }, finished: Boolean(reg.completedAt), scores, apps: [g, ...s] };
+  return { days, today, business: { id: reg.id, name: reg.businessName, area: reg.area, owner: reg.ownerName }, finished: Boolean(reg.completedAt), scores, insights, apps: [g, ...s] };
 }

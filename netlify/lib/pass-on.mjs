@@ -1,11 +1,13 @@
 // Hands WhatsApp messages on. Meta allows one address per app, and /api/whatsapp/status needs it for Yes, STOP and delivery reports.
 // Test sites: messages from our own test phones, and from everyone who joined, go to the test copy of the site that saves them in Botminds.
-// Live site: only messages from its own list of test phones, to staging, which carries on as if Meta had called it.
+// Live site: owners who joined there go to its own copy of that step, once BOTMINDS_KEY is set for Production.
+// Its own list of test phones goes to staging instead, which carries on as if Meta had called it.
 import { createHmac } from 'node:crypto';
-import { hasJoined } from './joined.mjs';
+import { hasJoined, realSite } from './joined.mjs';
 import { mayShare } from './registration.mjs';
 
 export const NEXT = 'https://claude-whatsapp-botminds--vyabix.netlify.app/whatsapp-in';
+export const LIVE = 'https://vyabix.ai/whatsapp-in';
 export const STAGING = 'https://staging--vyabix.netlify.app/api/whatsapp/status';
 const live = (context) => context?.deploy?.context === 'production';
 const numbers = (list) => (list || '').split(',').map((n) => n.replace(/\D/g, '')).filter((n) => n.length >= 11);
@@ -14,19 +16,19 @@ const numbers = (list) => (list || '').split(',').map((n) => n.replace(/\D/g, ''
 export const testPhones = (context) => (live(context) ? [] : numbers(process.env.WHATSAPP_ALLOWED_NUMBERS));
 /** The live site has its own setting, so that a copy of the test setting there changes nothing. */
 const ourPhones = (context) => (live(context) ? numbers(process.env.WHATSAPP_LIVE_TEST_NUMBERS) : testPhones(context));
-/** Where this site hands messages on to. The live site never talks to Botminds itself. */
-export const nextStop = (context) => (live(context) ? STAGING : NEXT);
-
 /** Whether this site passes anything on. */
-export const passing = (context) => ourPhones(context).length > 0 || (context?.deploy?.context === 'branch-deploy' && Boolean(process.env.BOTMINDS_KEY));
+export const passing = (context) => ourPhones(context).length > 0 || (realSite(context) && Boolean(process.env.BOTMINDS_KEY));
 
-/** The phones in this report whose messages may go on: ours, and owners who joined, confirmed their number and were told that Botminds keeps their messages. */
-export async function mayPass(data, store, context) {
+/**
+ * Who in this report may go on, and where to: ours, and owners who joined, confirmed their number and were told that Botminds keeps their messages.
+ * On the live site a phone on our list goes to staging only, so Botminds never hears it twice.
+ */
+export async function routes(data, store, context) {
   const ours = ourPhones(context), values = (data.entry || []).flatMap((e) => e.changes || []).map((c) => c.value);
   const found = new Set(values.flatMap((v) => [...(v?.messages || []).map((m) => m.from), ...(v?.statuses || []).map((s) => s.recipient_id)]));
   const joined = [];
-  if (passing(context) && !live(context)) for (const n of found) if (!ours.includes(n) && process.env.BOTMINDS_KEY && await hasJoined(store, n, context, mayShare)) joined.push(n);
-  return [...ours, ...joined];
+  if (realSite(context) && process.env.BOTMINDS_KEY) for (const n of found) if (!ours.includes(n) && await hasJoined(store, n, context, mayShare)) joined.push(n);
+  return live(context) ? [{ phones: ours, to: STAGING }, { phones: joined, to: LIVE }] : [{ phones: [...ours, ...joined], to: NEXT }];
 }
 
 /** The same report with only what concerns the given phones, without the message ids in `skip`. `whole` when nothing had to go. */
@@ -48,7 +50,7 @@ export function onlyFor(phones, data, skip = new Set()) {
 }
 
 /** Returns false when the other side could not save it, so Meta should send it again. */
-export async function passOn({ raw, signature, data, skip }, phones, to = NEXT) {
+export async function passOn({ raw, signature, data, skip }, phones, to) {
   if (!phones.length) return true;
   const { whole, part } = onlyFor(phones, data, skip);
   if (!part) return true;

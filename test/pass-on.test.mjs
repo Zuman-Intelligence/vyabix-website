@@ -5,7 +5,7 @@ import { startBlobs } from './harness.mjs';
 
 const { default: status } = await import('../netlify/functions/whatsapp-status.mjs');
 const { db } = await import('../netlify/lib/store.mjs');
-const { NEXT, STAGING } = await import('../netlify/lib/pass-on.mjs');
+const { LIVE: LIVE_IN, NEXT, STAGING } = await import('../netlify/lib/pass-on.mjs');
 const { JOIN_VERSION, joined } = await import('../netlify/lib/registration.mjs');
 const sign = (body) => `sha256=${createHmac('sha256', 'app-secret').update(body).digest('hex')}`;
 const TEST_SITE = { deploy: { context: 'branch-deploy' } }, LIVE = { deploy: { context: 'production' } };
@@ -135,7 +135,8 @@ test('an owner who joined and confirmed the number is passed on without being on
   assert.equal(await hasJoined(store, next, TEST_SITE), false);
   await store.update(two.id, (r) => { r.noted = [{ n: 1, step: 'number_verified' }]; });
   assert.equal(await hasJoined(store, next, TEST_SITE), true, 'the WhatsApp code is proof too');
-  assert.equal(await hasJoined(store, next, LIVE), false);
+  assert.equal(await hasJoined(store, next, LIVE), true);
+  assert.equal(await hasJoined(store, next, { deploy: { context: 'deploy-preview' } }), false, 'never a preview');
   const { BOTMINDS_KEY } = process.env; delete process.env.BOTMINDS_KEY; await store.update(reg.id, (r) => { delete r.closedAt; });
   assert.equal(await say(typed('Hi')), 0, 'off without the Botminds key'); process.env.BOTMINDS_KEY = BOTMINDS_KEY;
 });
@@ -163,4 +164,24 @@ test('the live site hands only its own list of test phones to staging, which acc
   const theirs = one(typed('STOP')); theirs.entry[0].changes[0].value.messages[0].from = OWNER;
   assert.equal((await post(LIVE, theirs)).status, 200);
   assert.equal(calls.length, 0);
+});
+
+test('the live site hands owners who joined there to its own Botminds step, and our listed phones only to staging', async () => {
+  process.env.WHATSAPP_LIVE_TEST_NUMBERS = OURS;
+  const live = db(LIVE), owner = '919876503060', only = '919876503061', told = [joined(JOIN_VERSION)], noted = [{ n: 1, step: 'number_verified' }];
+  for (const phone of [owner, OURS]) await live.create({ phone: phone.slice(2), businessName: 'L', ownerName: 'L', consents: told, noted });
+  await store.create({ phone: only.slice(2), businessName: 'T', ownerName: 'T', consents: told, noted });
+  const report = one(typed('from us'), 'live-1');
+  const { messages } = report.entry[0].changes[0].value;
+  messages.push({ id: 'live-2', from: owner, ...typed('from the owner') }, { id: 'live-3', from: only, ...typed('joined on the test site only') });
+  await post(LIVE, report);
+  assert.deepEqual(calls.map((c) => c.url), [STAGING], 'off until the Botminds key is set for the live site');
+  process.env.BOTMINDS_KEY = 'bm-secret'; calls = [];
+  await post(LIVE, report);
+  const ids = Object.fromEntries(calls.map((c) => [c.url, JSON.parse(c.body).entry[0].changes[0].value.messages.map((m) => m.id)]));
+  assert.deepEqual(ids, { [STAGING]: ['live-1'], [LIVE_IN]: ['live-2'] });
+  for (const c of calls) assert.equal(c.headers['x-hub-signature-256'], sign(c.body));
+  // If either could not take it, Meta sends the whole report again.
+  answer = () => (calls.at(-1).url === LIVE_IN ? new Response('Try again', { status: 500 }) : new Response('OK'));
+  assert.equal((await post(LIVE, report)).status, 500);
 });
