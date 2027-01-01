@@ -106,6 +106,23 @@
     </div>
   </section>
 
+  <section class="view slim" data-view="social">
+    <button class="back" type="button" id="fromSocial"><svg><use href="#chev"/></svg>Dashboard</button>
+    <div class="head"><h1 id="soH">Facebook and Instagram</h1><p class="lead" id="soLead"></p></div>
+    <div class="card" id="soAsk" hidden><p class="lead" id="soAskLead"></p><ul class="ticks" id="soPoints"></ul><p class="lead" id="soEnd"></p><p class="fine left">See our <a href="/privacy/">Privacy Policy</a>.</p><button class="btn btn-p" type="button" id="soGo">I agree, continue with Facebook</button></div>
+    <div id="soPick" hidden><div class="rows" id="soPages" role="radiogroup" aria-labelledby="soH"></div></div>
+    <form class="card form" id="soForm" novalidate hidden>
+      <h2>Write a post</h2>
+      <div class="field"><label for="soText">Words</label><textarea id="soText" rows="5" maxlength="2200" placeholder="What would you like to tell your customers?"></textarea></div>
+      <div class="field"><label for="soPhoto">Photo</label><input id="soPhoto" type="file" accept="image/*"><span class="hint">Instagram always needs a photo. Facebook works without one.</span><img id="soSeen" alt="Your photo" hidden></div>
+      <fieldset class="where"><legend>Publish on</legend><label><input type="checkbox" id="soFb" checked> Facebook Page</label><label id="soIgRow"><input type="checkbox" id="soIg"> Instagram</label></fieldset>
+      <button class="btn btn-p">Publish now</button>
+      <p class="fine left" id="soSaid" role="status" hidden></p>
+    </form>
+    <div class="card" id="soMade" hidden><h2>Posts made here</h2><ul class="made" id="soList"></ul></div>
+    <button class="link left" type="button" id="soOff" hidden>Disconnect Facebook and Instagram</button>
+  </section>
+
   <section class="view slim" data-view="settings">
     <button class="back" type="button" id="fromSettings"><svg><use href="#chev"/></svg>Dashboard</button>
     <div class="head"><h1>Settings</h1><p class="lead" id="setFor"></p></div>

@@ -1,6 +1,7 @@
 // Everything behind vyabix.ai/login: signing in with a password or a WhatsApp code, and the dashboard. See docs/login.md.
 import { recordAbout, tellBotminds } from '../lib/botminds.mjs';
 import { PERIODS, dashboard } from '../lib/dashboard.mjs';
+import { change, choosePage, disconnect, finishConnecting, photo, remove, socialOf, startConnecting, write } from '../lib/meta-page.mjs';
 import { checkCode, checkPassword, delivery, loginVersion, requestCode, savePassword } from '../lib/login.mjs';
 import { InputError, changePosts, phone, settingsOf, switchAutoReplies } from '../lib/registration.mjs';
 import { cookie, readCookie, sign, verify } from '../lib/security.mjs';
@@ -93,6 +94,9 @@ const open = {
     return json({ ok: true, hasPassword: version > 0 }, 200, enter(who, version, Math.floor(Date.now() / 1000)));
   },
 
+  // Meta fetches the photo of a post here. The link is signed and works for an hour.
+  'GET photo': ({ url }) => photo(url),
+
   'POST logout': () => json({ ok: true }, 200, { 'set-cookie': cookie(SESSION, '', 0, PATH) }),
 };
 
@@ -123,7 +127,19 @@ const signedIn = {
     return json({ ok: true });
   },
 
-  // Connecting an app happens on the registration page, so this opens the owner's own registration there.
+  // Facebook and Instagram, at /login/#social. Each change answers with what the page shows next.
+  'GET social': ({ reg }) => json(socialOf(reg)),
+  'POST meta-start': ({ url, body, reg }) => json({ url: startConnecting(reg, url.origin, body.version) }),
+  async 'GET meta-callback'({ store, url, list }) {
+    return new Response(null, { status: 302, headers: { location: await finishConnecting(store, list, url), 'cache-control': 'no-store' } });
+  },
+  async 'POST meta-page'({ store, body, reg }) { return json(socialOf(await store.update(reg.id, choosePage(body.page)))); },
+  async 'POST meta-disconnect'({ store, reg }) { await disconnect(store, reg); return json(socialOf(await store.get(reg.id))); },
+  async 'POST meta-post'({ store, url, body, reg }) { return json(await write(store, reg, body, url.origin)); },
+  async 'POST meta-change'({ store, body, reg }) { await change(store, reg, body); return json(socialOf(await store.get(reg.id))); },
+  async 'POST meta-delete'({ store, body, reg }) { await remove(store, reg, body); return json(socialOf(await store.get(reg.id))); },
+
+  // Connecting Google happens on the registration page, so this opens the owner's own registration there.
   'GET connect'({ url, reg }) {
     const site = url.hostname === CUSTOMER_HOST ? MAIN_SITE : url.origin;
     const at = reg.completedAt ? `&at=${url.searchParams.get('app') === 'google' ? 'google' : 'social'}` : '';
@@ -143,7 +159,7 @@ export default async function handler(req, context) {
     // Setting a new password signs out every other phone and computer.
     const owner = session && session.version === await loginVersion(store, session.phone) ? session.phone : null;
     const body = req.method === 'POST' ? await req.json().catch(() => ({})) : null;
-    if (Object.hasOwn(open, action)) return await open[action]({ store, req, body, owner, context });
+    if (Object.hasOwn(open, action)) return await open[action]({ store, req, url, body, owner, context });
     if (!Object.hasOwn(signedIn, action)) return json({ error: 'Not found' }, 404);
     if (!owner) return signIn();
     const list = await mine(store, owner);

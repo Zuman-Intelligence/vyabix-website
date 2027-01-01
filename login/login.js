@@ -1,3 +1,4 @@
+import { openSocial, startSocial } from './social.js';
 import { bars, change, dayText, insights, num, span, weekday } from './insights.js';
 import { sample, sampleSettings } from './sample.js';
 
@@ -27,7 +28,7 @@ const onSubmit = (id, work) => $(id).addEventListener('submit', (e) => { e.preve
 function show(view) {
   alertBox(''); $('tip').hidden = true;
   all('.view').forEach((v) => v.classList.toggle('on', v.dataset.view === view));
-  const inside = view === 'dash' || view === 'metric' || view.startsWith('setting');
+  const inside = view === 'dash' || view === 'metric' || view === 'social' || view.startsWith('setting');
   $('logout').hidden = !inside || SAMPLE; $('toSettings').hidden = !inside || view.startsWith('setting');
   document.title = `${view.startsWith('setting') ? 'Settings' : inside ? 'Dashboard' : 'Log in'} | Vyabix`;
   const first = document.querySelector('.view.on input:not([hidden])'); if (first && matchMedia('(pointer:fine)').matches) first.focus();
@@ -88,7 +89,7 @@ const WHY = {
   soon: (a) => `We'll message you on WhatsApp when you can connect ${a.name}.`,
   nolink: () => 'Your Facebook Page has no Instagram business account linked to it. Link it in Instagram, then connect again.',
 };
-const connect = (app) => `/api/customer/connect?app=${app}${business ? `&business=${encodeURIComponent(business)}` : ''}`;
+const connect = (app) => app === 'instagram' || app === 'facebook' ? '#social' : `/api/customer/connect?app=${app}${business ? `&business=${encodeURIComponent(business)}` : ''}`;
 
 async function load() {
   const mine = ++asked; $('apps').classList.add('wait'); $('chart').classList.add('wait');
@@ -114,6 +115,7 @@ function card(a) {
     el('div', { className: 'ah' }, [logo, el('div', {}, [el('b', { textContent: a.name }), el('small', { textContent: who })]), el('span', { className: `chip ${tone}`, textContent: text })]),
     WHY[a.status] ? el('p', { className: 'why', textContent: WHY[a.status](a) }) : null,
     ['connect', 'reconnect'].includes(a.status) ? el('a', { className: 'btn btn-p', href: connect(a.key), textContent: a.status === 'connect' ? 'Connect' : 'Allow access again' }) : null,
+    a.status === 'connected' && a.key !== 'google' && !SAMPLE ? el('a', { className: 'btn btn-s', href: '#social', textContent: 'Write a post' }) : null,
     a.metrics.length ? el('div', { className: 'tiles' }, a.metrics.map((m) => tile(a, m))) : null,
     a.missing?.length ? el('p', { className: 'why', textContent: `We couldn't read your ${a.missing.join(' and ')} just now.` }) : null,
   ]);
@@ -259,6 +261,7 @@ function metric(app, m) {
 function route() {
   if (!data) return undefined;
   if (location.hash.startsWith('#settings')) return settings();
+  if (location.hash === '#social' && !SAMPLE) return openSocial();
   const [a, k] = location.hash.slice(1).split('/'), app = data.apps.find((x) => x.key === a), m = app?.metrics.find((x) => x.key === k);
   if (m) metric(app, m); else dash();
   return undefined;
@@ -269,12 +272,15 @@ $('toDash').addEventListener('click', () => { location.hash = ''; });
 all('.seg button').forEach((b) => b.addEventListener('click', () => run(b, async () => { const old = days; days = +b.dataset.days; press(); try { if (await load()) route(); } catch (e) { days = old; press(); throw e; } })));
 $('biz').addEventListener('change', (e) => run(e.target, async () => { business = e.target.value; await openDash(); }));
 
+startSocial({ $, el, run, show, alertBox, dayText, api: (action, body) => api(`${action}${of()}`, body), changed: load });
+
 /* ---------- start ---------- */
 all('.wa').forEach((a) => { a.href = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(a.dataset.msg)}`; });
 // On customer.vyabix.ai the rest of the website is on the main address.
 if (location.hostname === 'customer.vyabix.ai') { $('home').href = 'https://vyabix.ai/'; $('toRegister').href = 'https://vyabix.ai/register/'; }
 $('finish').querySelector('a').addEventListener('click', (e) => { e.currentTarget.href = connect('register'); });
 (async () => {
+  business = new URLSearchParams(location.search).get('business') || '';
   if (SAMPLE) { $('sample').hidden = false; await openDash(); return; }
   try {
     start = await api('start');
