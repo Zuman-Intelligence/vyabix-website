@@ -5,7 +5,7 @@ import { startBlobs } from './harness.mjs';
 
 const { default: status } = await import('../netlify/functions/whatsapp-status.mjs');
 const { db } = await import('../netlify/lib/store.mjs');
-const { NEXT } = await import('../netlify/lib/pass-on.mjs');
+const { NEXT, STAGING } = await import('../netlify/lib/pass-on.mjs');
 const { JOIN_VERSION, joined } = await import('../netlify/lib/registration.mjs');
 const sign = (body) => `sha256=${createHmac('sha256', 'app-secret').update(body).digest('hex')}`;
 const TEST_SITE = { deploy: { context: 'branch-deploy' } }, LIVE = { deploy: { context: 'production' } };
@@ -40,7 +40,7 @@ beforeEach(() => {
   mock.method(globalThis, 'fetch', async (url, init) => { if (/localhost|127\.0\.0\.1/.test(String(url?.url ?? url))) return real(url, init); calls.push({ url: String(url), ...init }); return answer(); });
   mock.method(console, 'log', () => {}); mock.method(console, 'error', () => {});
 });
-afterEach(() => { mock.restoreAll(); delete process.env.WHATSAPP_ALLOWED_NUMBERS; delete process.env.BOTMINDS_KEY; });
+afterEach(() => { mock.restoreAll(); delete process.env.WHATSAPP_ALLOWED_NUMBERS; delete process.env.BOTMINDS_KEY; delete process.env.WHATSAPP_LIVE_TEST_NUMBERS; });
 
 test('only our test phone is passed on, with a signature the next site accepts', async () => {
   assert.equal((await post(TEST_SITE)).status, 200);
@@ -56,6 +56,7 @@ test('only our test phone is passed on, with a signature the next site accepts',
 
 test('nothing is passed on from the live site, without the setting, with "all", or when only owners wrote', async () => {
   await post(LIVE);
+  for (const v of ['', 'all']) { process.env.WHATSAPP_LIVE_TEST_NUMBERS = v; await post(LIVE); }
   for (const v of ['', 'all']) { process.env.WHATSAPP_ALLOWED_NUMBERS = v; await post(TEST_SITE); }
   process.env.WHATSAPP_ALLOWED_NUMBERS = '919876503009';
   await post(TEST_SITE);
@@ -137,4 +138,29 @@ test('an owner who joined and confirmed the number is passed on without being on
   assert.equal(await hasJoined(store, next, LIVE), false);
   const { BOTMINDS_KEY } = process.env; delete process.env.BOTMINDS_KEY; await store.update(reg.id, (r) => { delete r.closedAt; });
   assert.equal(await say(typed('Hi')), 0, 'off without the Botminds key'); process.env.BOTMINDS_KEY = BOTMINDS_KEY;
+});
+
+test('the live site hands only its own list of test phones to staging, which accepts them and hands them on', async () => {
+  process.env.WHATSAPP_LIVE_TEST_NUMBERS = `+${OURS}`; process.env.WHATSAPP_ALLOWED_NUMBERS = `${OURS},${OWNER}`;
+  const live = db(LIVE), test = db(TEST_SITE), phone = OURS.slice(2);
+  assert.equal((await post(LIVE)).status, 200);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, STAGING);
+  assert.doesNotMatch(calls[0].body, new RegExp(`${OWNER}|private`, 'i'));
+  // What the live site sends is a real report for staging: a STOP counts on both, and still reaches Botminds.
+  calls = [];
+  await post(LIVE, one(typed('Stop')));
+  const { url, body, headers } = calls[0];
+  assert.equal((await status(new Request(url, { method: 'POST', body, headers }), TEST_SITE)).status, 200);
+  assert.equal(calls[1].url, NEXT);
+  assert.equal(calls[1].body, body);
+  for (const s of [live, test]) assert.equal((await s.getLogin('stop', phone)).stopped, true);
+  // Staging being down makes Meta repeat it, as before.
+  answer = () => new Response('Try again', { status: 500 });
+  assert.equal((await post(LIVE, one(typed('Hi')))).status, 500);
+  // A real owner's message never leaves the live site, even when staging is down.
+  calls = [];
+  const theirs = one(typed('STOP')); theirs.entry[0].changes[0].value.messages[0].from = OWNER;
+  assert.equal((await post(LIVE, theirs)).status, 200);
+  assert.equal(calls.length, 0);
 });
