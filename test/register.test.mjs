@@ -8,7 +8,7 @@ const { readProfile } = await import('../netlify/lib/google.mjs');
 const { scoreProfile } = await import('../netlify/lib/score.mjs');
 const { buildReport, missingWords } = await import('../netlify/lib/report.mjs');
 const { tidy } = await import('../netlify/functions/register-tidy.mjs');
-const { CONSENTS } = await import('../netlify/lib/registration.mjs');
+const { CONSENTS, openStep } = await import('../netlify/lib/registration.mjs');
 const { saveYes } = await import('../netlify/lib/stop.mjs');
 const { teamEmail } = await import('../netlify/lib/invites.mjs');
 const { db } = await import('../netlify/lib/store.mjs');
@@ -64,12 +64,10 @@ test('a friend registers from invite to first score', async () => {
   r = (await b.reg('google-pick', { location: 'locations/11' })).body.registration;
   assert.equal(r.google.status, 'connected');
   assert.equal('businesses' in r.google.business, false, 'the other listings are not kept');
-  await b.reg('save', { step: 'social', data: { instagram: 'https://instagram.com/testbakery/?x=1', facebook: '' } });
   await b.reg('save', { step: 'details', data: { items: [{ name: 'Cake', price: '650' }, {}], language: 'Tamil', website: 'bakery.example' } });
   await b.reg('save', { step: 'team', data: { approver: '', ideaTime: '9:00 AM' } });
   r = (await b.reg('baseline', {})).body.registration;
   assert.equal(r.next, 'done');
-  assert.equal(r.social.instagram, 'testbakery');
   assert.equal(r.details.website, 'https://bakery.example/');
   assert.equal(r.score.stats.views, 60);
   assert.equal(r.score.stats.calls, 15);
@@ -472,4 +470,20 @@ test('register page: every part has its own name, so nothing lands on another sc
   const html = await (await import('node:fs/promises')).readFile(new URL('../register/index.html', import.meta.url), 'utf8');
   const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(ids.filter((x, i) => ids.indexOf(x) !== i), []);
+});
+
+test('the Instagram and Facebook screen is out for now, and nobody gets stuck on it', async () => {
+  const t = await teamUser(); await t.team('testers', { list: 'shop@gmail.com' });
+  const b = await signedUp(); await agree(b);
+  assert.equal((await b.reg('state')).body.socialStep, false);
+  let r = (await b.reg('save', { step: 'google', data: {} })).body.registration;
+  assert.equal(r.next, 'details', 'someone who stopped on that screen carries on with the shop details');
+  // A page that was open since before the change can still save it.
+  r = (await b.reg('save', { step: 'social', data: { instagram: 'testbakery' } })).body.registration;
+  assert.equal(r.social.instagram, 'testbakery');
+  assert.equal(r.next, 'details');
+  // Once the screen is back, only people who haven't finished see it.
+  const steps = ['agree', 'google', 'social', 'details'], done = ['agree', 'google', 'details'];
+  assert.equal(openStep({ done }, steps), 'social');
+  assert.equal(openStep({ done, completedAt: '2027-01-01T00:00:00Z' }, steps), undefined);
 });

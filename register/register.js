@@ -77,7 +77,7 @@
       $('stageName').textContent = STAGES[st]; $('stageNum').textContent = 'Step ' + (st+1) + ' of 4';
     }
     $('mine').hidden = !mine || (id !== 'basics' && id !== 'waitlist');
-    $('back').hidden = ['agree','google','social','details','team'].indexOf(id) < 0;
+    $('back').hidden = i < 0 || ['agree','google','social','details','team'].indexOf(id) < 0;
     all('[data-find]').forEach(function(p){ p.hidden = Boolean(reg) || !S || S.delivery === 'off'; });
     if(enter[id]) enter[id]();
     // Tells our team which screen is open, once each. Nothing typed is sent, and a failure changes nothing here.
@@ -86,7 +86,7 @@
     window.scrollTo(0,0);
   }
   $('back').addEventListener('click', function(){ show(ORDER[ORDER.indexOf(cur)-1]); });
-  window.addEventListener('popstate', function(e){ var id = e.state && e.state.id; if(id && id !== 'study' && (reg || ORDER.indexOf(id) < 1)) show(id, false); });
+  window.addEventListener('popstate', function(e){ var id = e.state && e.state.id; if(id === 'social' && S && !S.socialStep && reg) id = home(); if(id && id !== 'study' && (reg || ORDER.indexOf(id) < 1)) show(id, false); });
   function after(id){ return function(){ show(id); }; }
 
   var enter = {
@@ -121,7 +121,7 @@
       $('gSub').textContent = b ? [b.area, g.email].filter(Boolean).join(' · ') : g.email || 'Not connected';
       $('gChip').textContent = renew ? 'Renew' : ok ? 'Connected' : st === 'expired' ? 'Reconnect' : 'Required'; $('gChip').className = 'chip' + (renew ? ' warn' : ok ? ' ok' : st === 'expired' ? ' warn' : '');
       $('gList').hidden = st !== 'choose';
-      choices($('gBiz'), g.businesses.map(function(x){ return { title:x.title, sub:[x.area, x.category].filter(Boolean).join(' · '), id:x.location }; }), function(c){ return api('google-pick', { location:c.id }).then(function(){ show(offer() ? 'google' : 'social'); }); });
+      choices($('gBiz'), g.businesses.map(function(x){ return { title:x.title, sub:[x.area, x.category].filter(Boolean).join(' · '), id:x.location }; }), function(c){ return api('google-pick', { location:c.id }).then(function(){ show(offer() ? 'google' : afterGoogle()); }); });
       if(unavailable) note = 'Google sign-in isn\'t switched on yet. Please finish the other steps. We\'ll message you on WhatsApp when you can connect.';
       else if(st === 'waiting') note = 'We\'re getting Google access ready for ' + reg.gmail + '. Please finish the other steps. We\'ll message you on WhatsApp when you can connect.';
       else if(st === 'expired' || renew) note = 'Google asks you to allow access again every 7 days during our trial. It takes one minute.';
@@ -212,7 +212,8 @@
     return api('save', { step:'agree', data:{ agree:true, version:S.consents.version, autoReplies:answer.value === 'yes' } }).then(function(){ if(w) location.href = '/api/register/google-start'; else show(home()); }); });
   $('ask').addEventListener('change', function(){ $('askErr').hidden = true; });
   $('aEdit').addEventListener('click', function(){ show('basics'); });
-  function googleLater(){ return api('save', { step:'google', data:{} }).then(after('social')); }
+  function googleLater(){ return api('save', { step:'google', data:{} }).then(function(){ show(afterGoogle()); }); }
+  function afterGoogle(){ return S.socialStep ? 'social' : 'details'; }
   $('gMake').addEventListener('click', function(){ run(this, function(){ return api('manager', {}).then(function(){ show('google', false); }); }); });
   $('gNext').addEventListener('click', function(){ run(this, googleLater); });
   $('gLater').addEventListener('click', function(){ run(this, googleLater); });
@@ -223,7 +224,7 @@
   // A second try works, because they are logged in by then. Apps' own browsers have no tabs.
   if(!IN_APP){ $('mBtn').target = '_blank'; $('mBtn').addEventListener('click', function(){ $('mBack').hidden = false; }); }
   document.addEventListener('visibilitychange', function(){ if(!document.hidden && cur === 'social' && !$('mBack').hidden) api('state').then(function(){ if(cur === 'social' && reg && (reg.meta.page || reg.meta.pages.length)) enter.social(); }).catch(function(){}); });
-  onSubmit('socialForm', function(){ return api('save', { step:'social', data:{ instagram:$('si').value, facebook:$('sf').value } }).then(after('details')); });
+  onSubmit('socialForm', function(){ return api('save', { step:'social', data:{ instagram:$('si').value, facebook:$('sf').value } }).then(function(){ show(S.socialStep ? 'details' : home()); }); });
   onSubmit('detailsForm', function(){
     var items = all('.itemrow').map(function(r){ var i = all('input', r); return { name:i[0].value, price:i[1].value }; });
     return api('save', { step:'details', data:{ items:items, language:picked('lang'), website:$('web').value } }).then(after('team')); });
@@ -309,10 +310,12 @@
   function start(){
     show('loading', false);
     api('state' + (invite ? '?invite=' + encodeURIComponent(invite) : '')).then(function(d){
-      S = d; reg = d.registration; consents(); $('wJoin').textContent = S.joining;
+      S = d; reg = d.registration;
+      // Without its own step, the Instagram and Facebook screen opens only from the dashboard, once connecting works.
+      if(!S.socialStep){ ORDER = ORDER.filter(function(s){ return s !== 'social'; }); STAGES[2] = 'Connect Google'; } consents(); $('wJoin').textContent = S.joining;
       var at = params.get('at'), problem = PROBLEMS[params.get('problem')];
       if(!at && reg && reg.next === 'done' && reg.google.status === 'connected') fresh();
-      var to = at === 'code' && S.link ? 'code' : at === 'find' && !reg && S.delivery !== 'off' ? 'find' : !reg ? (S.invited ? 'basics' : 'waitlist') : (at === 'google' || at === 'social') && reg.agreed && reg.next !== 'hold' ? at : home();
+      var to = at === 'code' && S.link ? 'code' : at === 'find' && !reg && S.delivery !== 'off' ? 'find' : !reg ? (S.invited ? 'basics' : 'waitlist') : (at === 'google' || at === 'social' && (S.socialStep || S.metaReady)) && reg.agreed && reg.next !== 'hold' ? at : home();
       // Back from Google with everything in place: go straight on.
       if(at === 'google' && !problem && reg && reg.google.status === 'connected' && !offer()) to = home();
       show(to, false); // The code screen keeps its address: phones often reload the page after a look at WhatsApp for the code.
