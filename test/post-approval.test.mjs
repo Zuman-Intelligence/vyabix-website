@@ -44,8 +44,9 @@ const join = (more = {}) => store.create({ phone, businessName: 'Shop', ownerNam
 const buttons = { buttons: ['Approve', 'Change', 'Skip'].map((title, i) => ({ type: 'reply', reply: { id: `a:${i}`, title } })) };
 const draft = (caption, photo, to) => ({ to, type: 'interactive', interactive: { type: 'button', header: { type: 'image', image: { link: link(photo) } }, body: { text: `You were busy today, so I made this.\n\n${caption}\n\nShall I put it on Google?` }, action: buttons } });
 const show = (o = {}) => signed(out, '/whatsapp-out', { message_id: `APR-${n}-${Math.random()}`, message: o.message || draft(o.caption ?? CAPTION, o.photo ?? '12345', o.to ?? `91${phone}`), ...(o.post === null ? {} : { post: o.post || { place_id: place, text: o.says ?? CAPTION } }) });
-const tap = async (title, id, from = `91${phone}`) => {
-  const raw = JSON.stringify({ entry: [{ changes: [{ field: 'messages', value: { metadata: { phone_number_id: '99' }, messages: [{ id: `in.${Math.random()}`, from, timestamp: '1', type: 'interactive', context: { id }, interactive: { button_reply: { title } } }] } }] }] });
+let clock = Math.floor(Date.now() / 1000) - 100;
+const tap = async (title, id, from = `91${phone}`, at = ++clock) => {
+  const raw = JSON.stringify({ entry: [{ changes: [{ field: 'messages', value: { metadata: { phone_number_id: '99' }, messages: [{ id: `in.${Math.random()}`, from, timestamp: String(at), type: 'interactive', context: { id }, interactive: { button_reply: { title } } }] } }] }] });
   assert.equal((await whatsappIn(new Request('https://test.example/whatsapp-in', { method: 'POST', body: raw, headers: { 'x-hub-signature-256': 'sha256=' + createHmac('sha256', META).update(raw).digest('hex') } }))).status, 200);
 };
 // The link for Google is made later, so its end time differs from the one the owner saw.
@@ -74,6 +75,20 @@ test('a tap from another phone, Change, Skip or a taken back yes is no yes', asy
   await tap('Approve', s.id); s = await show(); await tap('Change', s.id);
   assert.equal((await ask()).why, 'not_approved', 'Change under the reminder counts too');
   assert.equal(posts.length, 0);
+});
+test('an old tap that Meta delivers again changes nothing', async () => {
+  await join(); const s = await show(), at = ++clock;
+  await tap('Approve', s.id, undefined, at); await tap('Change', s.id); await tap('Approve', s.id, undefined, at);
+  assert.equal((await ask()).why, 'not_approved', 'the old Approve does not come back over the Change');
+  const t = await show(), old = clock - 25 * 3600;
+  await tap('Approve', t.id, undefined, old);
+  assert.equal((await ask()).why, 'not_approved', 'nor does an old yes under another message');
+  assert.equal(posts.length, 0);
+});
+test('a yes that arrives late has only the hours it has left', async () => {
+  await join(); const s = await show();
+  await tap('Approve', s.id, undefined, clock - 25 * 3600);
+  assert.equal((await ask()).why, 'approval_expired');
 });
 test('a message to someone who is not this shop\'s owner brings no yes', async () => {
   await join(); const s = await show({ to: '919999999999' }); await tap('Approve', s.id, '919999999999');
