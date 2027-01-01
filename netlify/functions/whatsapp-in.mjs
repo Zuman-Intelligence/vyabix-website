@@ -98,7 +98,7 @@ export default async (req) => {
     return new Response("Unreadable", { status: 400 });
   }
   if (!rows.length) return new Response("OK");
-  // Our own proof of an owner's tap, for google-reply.mjs. Without it a review reply isn't posted, so a failure here never stops the message.
+  // Our own proof of an owner's tap, for google-reply.mjs and google-out.mjs. Without it a review reply or a post doesn't go up, so a failure here never stops the message.
   try { await noteTaps(yesStore(), rows); } catch (e) { console.error("The tap was not noted:", e.name); }
   try {
     const res = await fetch(`${BASE}/collections/${TABLE}/rows/upsert`, {
