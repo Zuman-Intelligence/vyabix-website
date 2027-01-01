@@ -1,7 +1,11 @@
 // What a registration holds, how each step is checked, and which step comes next.
 import { googleTesting } from './google.mjs';
 
-export const STEPS = ['agree', 'google', 'social', 'details', 'team', 'baseline'];
+// Instagram and Facebook are left out of the registration for now. To bring the screen back, change this to true.
+export const SOCIAL_STEP = false;
+export const STEPS = ['agree', 'google', ...(SOCIAL_STEP ? ['social'] : []), 'details', 'team', 'baseline'];
+// The first step still open. Owners who finished while the Instagram and Facebook screen was out are never sent back to it.
+export const openStep = (r, steps = STEPS) => steps.find((s) => !(r.done || []).includes(s) && !(s === 'social' && r.completedAt));
 const CONNECT_DAYS = 7;
 
 // Shown before Google sign-in and saved word for word with each acceptance.
@@ -213,7 +217,7 @@ export const connectExpiry = (endsIn) => (endsIn || googleTesting() ? new Date(D
 export function nextStep(r, status) {
   // The team has to add the Gmail in Google before anything else can work.
   if (status === 'waiting') return 'hold';
-  const open = STEPS.find((s) => !(r.done || []).includes(s));
+  const open = openStep(r);
   if (open) return (r.done || []).includes('agree') && !agreed(r) ? 'agree' : open;
   return status === 'connected' && !needsRenewal(r) ? 'done' : 'google';
 }

@@ -4,7 +4,7 @@ import { exchangeMetaCode, metaReady, metaSignInUrl } from '../lib/meta.mjs';
 import { becomeManager, ourAccount, saveOurAccount } from '../lib/manager.mjs';
 import { record, recordAbout, tellBotminds, tellWaiting } from '../lib/botminds.mjs';
 import { runCheck } from '../lib/check.mjs';
-import { CONSENTS, InputError, agreed, basics, connectExpiry, finishStep, googleStatus, joined, managerConsent, note, ownerView, phone, saves, waiting, JOINING, JOIN_VERSION, MANAGER, WAITING } from '../lib/registration.mjs';
+import { CONSENTS, InputError, agreed, basics, connectExpiry, finishStep, googleStatus, joined, managerConsent, note, ownerView, phone, saves, waiting, JOINING, JOIN_VERSION, MANAGER, SOCIAL_STEP, WAITING } from '../lib/registration.mjs';
 import { checkCode, delivery, requestCode } from '../lib/login.mjs';
 import { knowGoogle, learnGoogle } from '../lib/google-app.mjs';
 import { greet, needsYes, tellTeam } from '../lib/invites.mjs';
@@ -77,7 +77,7 @@ const gets = {
       invited: invited(url.searchParams.get('invite')) || invited(reg?.invite),
       consents: CONSENTS, joining: JOINING, waitingWords: WAITING, words: JOIN_VERSION, waitingList: googleTesting(),
       manager: us && !us.ended ? MANAGER.text : '',
-      googleReady: googleReady(), metaReady: metaReady(), delivery: delivery(context),
+      googleReady: googleReady(), metaReady: metaReady(), socialStep: SOCIAL_STEP, delivery: delivery(context),
       link: link && link.id !== reg?.id ? { ending: link.phone.slice(-4), delivery: delivery(context) } : null,
       registration: reg ? await shown(store, reg) : null,
     });
