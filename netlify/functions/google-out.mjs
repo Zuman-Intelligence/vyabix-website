@@ -1,6 +1,9 @@
 // Vyabix: puts one approved post on a shop's Google Business Profile.
 // Put this file in netlify/functions/ next to the WhatsApp files. It uses @netlify/blobs, like whatsapp-out.mjs.
-// It decides nothing. It checks the request came from our Botminds project, adds Zuman's Google key and passes it to Google.
+// It checks the request came from our Botminds project, adds Zuman's Google key and passes it to Google.
+// It also checks the owner's yes itself (lib/owner-yes.mjs): the shop's own owner tapped Approve on WhatsApp under exactly this caption and
+// this picture, in the last 24 hours, hasn't taken it back, hasn't sent STOP and is still signed up. One yes gives one post.
+// Otherwise "why" is: not_approved, approval_expired, already_posted (this yes was used by another job) or no_owner (nobody signed up for this shop, or they left).
 // Zuman is manager of every shop, so one Google sign-in works for all of them.
 //
 // It uses the sign-in our team already made with "Sign in as Vyabix" on /register/team/, so there is no second Google key.
@@ -14,6 +17,8 @@
 import { createHmac, createHash, randomUUID, timingSafeEqual } from "node:crypto";
 import { getStore } from "@netlify/blobs";
 import { allowedShop } from "../lib/our-shops.mjs";
+import { yesForPost, yesStore } from "../lib/owner-yes.mjs";
+import { allStopped } from "../lib/stop.mjs";
 import { db } from "../lib/store.mjs";
 
 export const config = { path: "/google-out", method: "POST" };
@@ -109,7 +114,8 @@ async function lookFor(job, where, since, env) {
     (job.kind === "video" ? String(x.sourceUrl || "").includes(file) : String(x.summary || "").trim() === job.text));
 }
 
-export async function publish(job, env, store) {
+/** `yes` is the owner's approval of this job, from yesForPost. */
+export async function publish(job, env, store, yes) {
   const spot = "job/" + hash(job.id).toString("hex"), before = await store.getWithMetadata(spot, { type: "json" });
   if (before?.data?.name) {
     // Already on Google: say how it is doing now.
@@ -122,9 +128,14 @@ export async function publish(job, env, store) {
     const there = await lookFor(job, where, before.data.at, env);
     if (there) { await store.setJSON(spot, { name: there.name, link: there.searchUrl || "" }); return told(there); }
   }
+  // Only now: a post that is already up can still be looked up after its approval has run out.
+  const no = await yes.check();
+  if (no) throw new Stop(no);
   const day = `day/${new Date().toISOString().slice(0, 10)}/`;
   if ((await store.list({ prefix: day })).blobs.length >= (Number(env.GOOGLE_DAILY_LIMIT) || 100)) throw new Stop("daily_limit");
   await accessToken(env); // a sign-in problem shows up here, before the job is marked as being sent
+  const undo = await yes.claim();
+  if (!undo) throw new Stop("already_posted");
   // One try at a time: only the first request gets this place.
   const mine = { at: Date.now(), by: randomUUID() };
   const { modified } = await store.setJSON(spot, mine, before ? { onlyIfMatch: before.etag } : { onlyIfNew: true });
@@ -132,6 +143,8 @@ export async function publish(job, env, store) {
   // Look again after a moment: a public post must never go up twice, even if two requests came at the same instant.
   await new Promise((done) => setTimeout(done, 500));
   if ((await store.get(spot, { type: "json" }))?.by !== mine.by) throw new Stop("unclear");
+  // The same for two jobs that want to use one yes.
+  if (!(await yes.holds())) { await store.delete(spot); throw new Stop("already_posted"); }
   const body = job.kind === "video"
     ? { mediaFormat: "VIDEO", locationAssociation: { category: "ADDITIONAL" }, sourceUrl: job.media, ...(job.text && { description: job.text }) }
     : { languageCode: job.language, summary: job.text, topicType: "STANDARD", ...(job.button === "call" && { callToAction: { actionType: "CALL" } }), ...(job.media && { media: [{ mediaFormat: "PHOTO", sourceUrl: job.media }] }) };
@@ -146,7 +159,7 @@ export async function publish(job, env, store) {
   }
   if (r.ok || r.status >= 500) throw new Stop("unclear");
   // Google said no, so nothing went up and the same job may be tried again later.
-  await store.delete(spot);
+  await Promise.all([store.delete(spot), undo()]);
   if (r.status === 404) await store.delete("place/" + hash(job.place).toString("hex"));
   const reason = r.back?.error?.details?.flatMap((d) => d.errorDetails || []).map((d) => String(d.message || "")).join("; ") || r.back?.error?.message || "";
   console.error("Google refused the post, code", r.status, reason.slice(0, 200));
@@ -174,7 +187,9 @@ export default async (req, context) => {
   env.GOOGLE_REFRESH_TOKEN = await zumanSignIn(context);
   if (!env.GOOGLE_REFRESH_TOKEN) return answer(200, { ok: false, why: "google_sign_in" });
   try {
-    return answer(200, await publish(job, env, getStore({ name: "google-out", consistency: "strong" })));
+    const people = db(context), stopped = await allStopped(people);
+    const owners = (await people.registrations()).filter((r) => r.google?.placeId === job.place && r.phone && !r.closedAt && !stopped.has(r.phone));
+    return answer(200, await publish(job, env, getStore({ name: "google-out", consistency: "strong" }), yesForPost(yesStore(), job, owners.map((r) => `91${r.phone}`))));
   } catch (e) {
     if (!(e instanceof Stop)) console.error("Unexpected:", e.name);
     return answer(200, { ok: false, why: e.why || "unclear", ...(e.code && { code: e.code }) });

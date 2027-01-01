@@ -2,6 +2,10 @@
 // Put this file in netlify/functions/ next to whatsapp-in.mjs, and run: npm install @netlify/blobs
 // It decides nothing. It checks the request came from our Botminds project, adds the WhatsApp key and passes it to Meta.
 //
+// A Google post that waits for the owner's Approve also brings "post": { "place_id": the shop, "text": exactly the caption for Google },
+// next to "message_id" and "message". The picture is read from the message itself. Without "post" the yes can't be kept, and google-out
+// refuses the post. The answer then says "post_kept": true, or false when that caption doesn't stand complete in the message.
+//
 // Settings in Netlify (mark the first two as secret; type them straight in, never share them in chat or email):
 //   WHATSAPP_TOKEN            permanent access token from Meta (system user, whatsapp_business_messaging)
 //   VYABIX_SEND_KEY           any random text of 40+ letters; the same text goes into Botminds
@@ -12,7 +16,7 @@
 
 import { createHmac, createHash, timingSafeEqual } from "node:crypto";
 import { getStore } from "@netlify/blobs";
-import { noteShown, yesStore } from "../lib/owner-yes.mjs";
+import { notePost, noteShown, yesStore } from "../lib/owner-yes.mjs";
 import { hasJoined } from "../lib/joined.mjs";
 import { db } from "../lib/store.mjs";
 
@@ -38,11 +42,12 @@ export function clean(m) {
 }
 
 export async function send(raw, env, store, call = fetch, shown = async () => {}) {
-  let id, message;
+  let id, message, post;
   try {
     const body = JSON.parse(raw);
     id = String(body.message_id || "");
     message = clean(body.message);
+    post = body.post && typeof body.post === "object" ? body.post : null;
   } catch { /* handled below */ }
   if (!id || id.length > 200 || !message) return answer(400, { ok: false, why: "bad_message" });
   const phone = digits(env.WHATSAPP_PHONE_ID), token = env.WHATSAPP_TOKEN || "", allowed = (env.WHATSAPP_ALLOWED_NUMBERS || "").trim();
@@ -75,9 +80,9 @@ export async function send(raw, env, store, call = fetch, shown = async () => {}
   }
   const sent = back?.messages?.[0]?.id;
   if (res.ok && sent) {
-    // The third one remembers which review reply the owner was shown, for google-reply.mjs. If it fails, that reply is simply not posted.
-    await Promise.allSettled([store.setJSON(spot, { id: sent }), store.set(day + hash(id).toString("hex"), "1"), shown(id, sent, message)]);
-    return answer(200, { ok: true, id: sent });
+    // The third one remembers which review reply or post the owner was shown, for google-reply.mjs and google-out.mjs. If it fails, that one is simply not posted.
+    const [, , kept] = await Promise.allSettled([store.setJSON(spot, { id: sent }), store.set(day + hash(id).toString("hex"), "1"), shown(id, sent, message, post)]);
+    return answer(200, { ok: true, id: sent, ...(post && { post_kept: kept.value === true }) });
   }
   if (res.status >= 500 || !back?.error) return answer(502, { ok: false, why: "unclear" });
   // Meta said no, so nothing went out and the same message may be tried again later.
@@ -102,5 +107,5 @@ export default async (req, context) => {
   if (raw.length > 20000 || !signedByBotminds(raw, req.headers.get("x-vyabix-time"), req.headers.get("x-vyabix-signature"), process.env.VYABIX_SEND_KEY)) {
     return answer(401, { ok: false, why: "not_allowed" });
   }
-  return send(raw, await withOwner(raw, process.env, context), getStore({ name: "whatsapp-out", consistency: "strong" }), fetch, (id, sent, message) => noteShown(yesStore(), id, sent, message));
+  return send(raw, await withOwner(raw, process.env, context), getStore({ name: "whatsapp-out", consistency: "strong" }), fetch, (id, sent, message, post) => (post ? notePost(yesStore(), sent, message, post) : noteShown(yesStore(), id, sent, message)));
 };
