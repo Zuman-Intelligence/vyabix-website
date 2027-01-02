@@ -202,7 +202,7 @@
   };
 
   /* ---------- actions ---------- */
-  onSubmit('waitForm', function(){ return api('waitlist', { name:$('wn').value, phone:$('wp').value, business:$('wb').value, gmail:$('wg').value, words:S.words }).then(function(){ show(reg ? home() : 'waitdone'); }); });
+  onSubmit('waitForm', function(){ return api('waitlist', { name:$('wn').value, phone:$('wp').value, business:$('wb').value, category:$('wc').value, area:$('wa').value, gmail:$('wg').value, words:S.words }).then(function(){ show(reg ? home() : 'waitdone'); }); });
   onSubmit('basicsForm', function(){
     var d = {}; all('#basicsForm input').forEach(function(i){ d[i.name] = i.value; });
     return (reg ? api('save', { step:'basics', data:d }) : api('start', Object.assign({ invite:invite, words:S.words }, d))).then(function(){ show(home()); }); });

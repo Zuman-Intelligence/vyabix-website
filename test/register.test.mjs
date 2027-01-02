@@ -99,12 +99,14 @@ test('the waiting list asks for the Gmail, greets at once, and the link follows 
   Object.assign(process.env, { WHATSAPP_TOKEN: 'wt', WHATSAPP_PHONE_ID: '1', WHATSAPP_JOINED_TEMPLATE: 'joined_t', WHATSAPP_READY_TEMPLATE: 'ready_t' }); world.sent.length = 0;
   try {
     const b = browser(), { words } = (await b.reg('state')).body, me = who();
-    const form = { name: 'Ravi', phone: me.phone, business: 'Ravi Stores', words };
+    const form = { name: 'Ravi', phone: me.phone, business: 'Ravi Stores', category: 'Glass work', area: 'Gandhipuram, Coimbatore', words };
+    for (const gap of ['category', 'area']) assert.match((await b.reg('waitlist', { ...form, [gap]: ' ', gmail: 'walkin@gmail.com' })).body.error, /kind of shop|area and city/);
     assert.equal((await b.reg('waitlist', { ...form, gmail: 'not an email' })).status, 400);
     assert.equal((await b.reg('waitlist', form)).body.registration, undefined, 'a page opened before is only noted');
     assert.equal(world.sent.length, 0);
     const r = (await b.reg('waitlist', { ...form, gmail: 'walkin@gmail.com' })).body.registration;
     assert.deepEqual([r.next, r.gmail], ['hold', 'walkin@gmail.com']);
+    assert.deepEqual([r.category, r.area], ['Glass work', 'Gandhipuram, Coimbatore'], 'the daily ideas need both');
     assert.deepEqual(world.sent.map((m) => m.name), ['joined_t']);
     const list = (await t.team('list')).body, row = list.registrations.find((x) => x.phone === r.phone);
     assert.equal(list.waitlist.some((w) => w.phone === r.phone), false, 'shown once');

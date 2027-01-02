@@ -117,7 +117,13 @@ export const basics = (d) => ({
   category: text(d.category, 60),
 });
 
-export const waiting = (d) => ({ name: text(d.name, 80, 'your name'), phone: phone(d.phone), business: text(d.business, 120, 'your business name'), ...(d.words === JOIN_VERSION && { words: JOIN_VERSION, text: WAITING }) });
+/** The daily ideas need these two. Pages opened before a form asked for one don't send it, and those owners carry on. */
+export function aboutShop(d) {
+  if (d.category !== undefined) text(d.category, 60, 'what kind of shop it is');
+  if (d.area !== undefined) text(d.area, 120, 'your area and city');
+}
+
+export const waiting = (d) => ({ name: text(d.name, 80, 'your name'), phone: phone(d.phone), business: text(d.business, 120, 'your business name'), category: text(d.category, 60), area: text(d.area, 120), ...(d.words === JOIN_VERSION && { words: JOIN_VERSION, text: WAITING }) });
 
 /** Checks one step's answers and returns the change to make to the registration. */
 export const saves = {
