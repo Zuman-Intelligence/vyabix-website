@@ -251,6 +251,18 @@ test('the Google picture is not checked for the headline, because it never carri
   const r = await make(photoJob, env);
   assert.deepEqual([r.state, r.check.passed], ['READY', true]);
 });
+test('with a logo, the Google picture still has the shop\'s name written next to it', async () => {
+  const { cleanBrief, poster, tooLong } = await import('../netlify/lib/poster.mjs');
+  const sign = await sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><circle cx="150" cy="150" r="140" fill="#c0392b"/></svg>')).png().toBuffer();
+  const wordmark = await sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300"><rect width="1200" height="300" fill="#0b3d91"/></svg>')).png().toBuffer();
+  // White letters on the dark strip, between the logo and the services on the right.
+  const white = async (name, logo) => {
+    const { data } = await sharp(await poster(cleanBrief({ ...brief, style: 'strip', name }), picture, logo)).extract({ left: 190, top: 822, width: 420, height: 74 }).greyscale().raw().toBuffer({ resolveWithObject: true });
+    return data.filter((v) => v > 200).length;
+  };
+  for (const logo of [sign, wordmark]) for (const name of ['Universal Associates', 'Sri Venkateswara Aluminium and Glass Interior Works Tiruppur']) assert.ok(await white(name, logo) > 1000, name);
+  await assert.rejects(poster({ ...cleanBrief({ ...brief, style: 'strip' }), name: 'W'.repeat(60) }, picture, sign), tooLong, 'never a picture without the name');
+});
 test('the fixed rules for Google and Meta pictures and videos', async () => {
   const { checkPicture, checkVideo } = await import('../netlify/lib/media-rules.mjs');
   assert.deepEqual(await checkPicture(picture), []);
