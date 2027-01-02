@@ -19,7 +19,7 @@
 //
 // "label": "concept" in the brief writes "Design concept" on both pictures. Use it for every picture that is a design and not finished work.
 //
-// "photos": optional, 2 to 10 photos that were sent together, in their order, with "photo" as the first. They become one picture ("made": "collage"),
+// "photos": optional, 2 to 10 photos that were sent together, in their order, with "photo" as one of them. They become one picture ("made": "collage"),
 // at most 6 on it. They are only trimmed at the edges and touched up in light and colour, never redrawn by AI; crop and straighten are not done.
 // "left_out" in the answer lists the photos that are not on it: [{ id, why }].
 //
@@ -63,7 +63,7 @@ export function clean(b) {
   let photos = [];
   if (kind === "photo" && b.photos !== undefined) {
     photos = Array.isArray(b.photos) ? [...new Set(b.photos.map(String))] : [""];
-    if (!photos.length || photos.length > 10 || !photos.every(file) || photos[0] !== String(b.photo)) return null;
+    if (!photos.length || photos.length > 10 || !photos.every(file) || !photos.includes(String(b.photo))) return null;
   }
   // D5's photo fixes: only the known ones, at most 4. Crop and straighten are done by our program, the rest by the AI edit.
   const fixes = [...new Set((Array.isArray(b.fixes) ? b.fixes : []).map((f) => String(f).toLowerCase().trim()).filter((f) => FIXES.includes(f)))].slice(0, 4);
