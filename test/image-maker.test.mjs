@@ -251,6 +251,83 @@ test('the Google picture is not checked for the headline, because it never carri
   const r = await make(photoJob, env);
   assert.deepEqual([r.state, r.check.passed], ['READY', true]);
 });
+test('with a logo, the Google picture still has the shop\'s name written next to it', async () => {
+  const { cleanBrief, poster, tooLong } = await import('../netlify/lib/poster.mjs');
+  const sign = await sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><circle cx="150" cy="150" r="140" fill="#c0392b"/></svg>')).png().toBuffer();
+  const wordmark = await sharp(Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="300"><rect width="1200" height="300" fill="#0b3d91"/></svg>')).png().toBuffer();
+  // White letters on the dark strip, between the logo and the services on the right.
+  const white = async (name, logo) => {
+    const { data } = await sharp(await poster(cleanBrief({ ...brief, style: 'strip', name }), picture, logo)).extract({ left: 190, top: 822, width: 420, height: 74 }).greyscale().raw().toBuffer({ resolveWithObject: true });
+    return data.filter((v) => v > 200).length;
+  };
+  for (const logo of [sign, wordmark]) for (const name of ['Universal Associates', 'Sri Venkateswara Aluminium and Glass Interior Works Tiruppur']) assert.ok(await white(name, logo) > 1000, name);
+  await assert.rejects(poster({ ...cleanBrief({ ...brief, style: 'strip' }), name: 'W'.repeat(60) }, picture, sign), tooLong, 'never a picture without the name');
+});
+const four = { ...photoJob, photo: '11111', photos: ['11111', '22222', '33333', '44444'] };
+test('the shop\'s own logo is only made smaller: its colours stay, and nothing is invented when there is none', async () => {
+  const { cleanBrief, poster } = await import('../netlify/lib/poster.mjs');
+  const svg = (s) => sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="600" height="300">${s}</svg>`)), strip = (logo, name = 'Universal Associates') => poster(cleanBrief({ ...brief, style: 'strip', name }), picture, logo);
+  const colours = async (jpg, box) => { const { data, info } = await sharp(jpg).extract(box).raw().toBuffer({ resolveWithObject: true }); return (x, y) => [...data.subarray((y * info.width + x) * 3, (y * info.width + x) * 3 + 3)]; };
+  const near = (got, want, what) => assert.ok(got.every((v, i) => Math.abs(v - want[i]) < 24), `${what}: ${got}`);
+  // A green sign on a white background, as a JPG: the card is white as in the file, and the sign stays green.
+  const white = await svg('<rect width="600" height="300" fill="#fff"/><rect x="200" y="50" width="200" height="200" fill="#118844"/>').jpeg().toBuffer();
+  let at = await colours(await strip(white), { left: 36, top: 822, width: 70, height: 70 });
+  near(at(4, 35), [255, 255, 255], 'its own white background'); near(at(35, 35), [17, 136, 68], 'the green sign');
+  // Two colours from edge to edge: no card in a colour that the logo does not have there.
+  const two = await svg('<rect width="300" height="300" fill="#ff8800"/><rect x="300" width="300" height="300" fill="#0088ff"/>').png().toBuffer();
+  at = await colours(await strip(two), { left: 36, top: 822, width: 140, height: 70 });
+  near(at(4, 35), [255, 136, 0], 'left edge'); near(at(135, 35), [0, 136, 255], 'right edge');
+  // No logo: only the name, also a long one. Everything left of it is the plain strip.
+  for (const name of ['Universal Associates', 'Sri Venkateswara Aluminium and Glass Interior Works Tiruppur']) { at = await colours(await strip(null, name), { left: 0, top: 822, width: 34, height: 70 }); near(at(20, 35), [11, 24, 41], 'plain strip'); }
+});
+test('photos sent together become one collage, without AI drawing, and both pictures are made', async () => {
+  checks = [fine, fine, fine, fine];
+  const r = await make(four, env);
+  assert.deepEqual([r.state, r.made, r.photos, r.left_out, sent.length], ['READY', 'collage', four.photos, undefined, 2]);
+  assert.equal(to('/v1/images/edits').length + to('/v1/images/generations').length, 0);
+  assert.match(r.shows, /^4 photos in one picture\. 1\) a chair 2\)/);
+});
+test('a photo that may not be used is left out of the collage; one left is a normal picture, none left is refused', async () => {
+  checks = [fine, { ...fine, children: true }, fine, fine];
+  let r = await make(four, env);
+  assert.deepEqual([r.made, r.photos.length, r.left_out.map((x) => x.why)], ['collage', 3, ['children']]);
+  checks = [{ ...fine, private: true }, { ...fine, unsafe: true }, { ...fine, useful: false }, fine, fine];
+  r = await make({ ...four, look: 'none' }, env);
+  assert.deepEqual([r.state, r.made, r.left_out.length], ['READY', 'own_photo', 3]);
+  const before = sent.length;
+  checks = four.photos.map(() => ({ ...fine, children: true }));
+  r = await make(four, env);
+  assert.deepEqual([r.state, r.why, r.left_out.length, sent.length], ['NOT_USABLE', 'children', 4, before]);
+  const many = Array.from({ length: 8 }, (_, i) => String(11111 + i)); checks = many.map(() => fine);
+  r = await make({ ...four, photos: many }, env);
+  assert.deepEqual([r.photos.length, r.left_out], [6, [{ id: many[6], why: 'too_many' }, { id: many[7], why: 'too_many' }]]);
+});
+test('every photo stands on the collage, in order, whole apart from a small trim', async () => {
+  const { layout, collage } = await import('../netlify/lib/collage.mjs'), shapes = [9 / 16, 3 / 4, 1, 4 / 3, 16 / 9];
+  for (const [w, h] of [[1200, 814], [984, 780]]) for (let n = 2; n <= 6; n++) for (let k = 0; k < 40; k++) {
+    const mine = Array.from({ length: n }, (_, i) => shapes[(k * (i + 3) + i * i) % 5]), boxes = layout(mine, w, h);
+    boxes.forEach((b, i) => {
+      assert.ok(b.left >= 0 && b.top >= 0 && b.left + b.width <= w && b.top + b.height <= h, 'inside');
+      const cut = b.width / b.height / mine[i]; assert.ok(Math.max(cut, 1 / cut) < 1.35, 'little is trimmed');
+      boxes.slice(i + 1).forEach((c) => assert.ok(b.left + b.width <= c.left || c.left + c.width <= b.left || b.top + b.height <= c.top || c.top + c.height <= b.top, 'never over each other'));
+    });
+  }
+  const colours = [[200, 0, 0], [0, 200, 0], [0, 0, 200], [200, 200, 0]], sizes = [[600, 800], [800, 600], [500, 500], [900, 500]];
+  const photos = await Promise.all(sizes.map(([width, height], i) => sharp({ create: { width, height, channels: 3, background: { r: colours[i][0], g: colours[i][1], b: colours[i][2] } } }).png().toBuffer()));
+  const out = await collage(photos, 1200, 814, '#0b1829'), boxes = layout(sizes.map(([a, b]) => a / b), 1200, 814);
+  for (const [i, b] of boxes.entries()) {
+    const px = await sharp(out).extract({ left: b.left + (b.width >> 1), top: b.top + (b.height >> 1), width: 1, height: 1 }).removeAlpha().raw().toBuffer();
+    assert.deepEqual([...px], colours[i]);
+  }
+});
+test('what Botminds may send for a collage', async () => {
+  const { clean } = await import('../netlify/functions/image-out.mjs'), sent = { ...four, job_id: 'IMG-1' };
+  assert.deepEqual(clean(sent).photos, four.photos);
+  assert.deepEqual(clean({ ...sent, photos: ['22222', '11111'] }).photos, ['22222', '11111'], 'the photo that started the post may stand anywhere; the order stays');
+  assert.equal(clean({ ...sent, photos: ['11111', '11111'] }).photos, undefined, 'the same photo twice is one photo');
+  assert.equal(clean({ ...sent, photos: undefined }).photos, undefined);
+  for (const photos of [[], 'x', ['22222', '33333'], ['11111', 'x'], Array.from({ length: 11 }, (_, i) => String(11111 + i))]) assert.equal(clean({ ...sent, photos }), null);
+});
 test('the fixed rules for Google and Meta pictures and videos', async () => {
   const { checkPicture, checkVideo } = await import('../netlify/lib/media-rules.mjs');
   assert.deepEqual(await checkPicture(picture), []);

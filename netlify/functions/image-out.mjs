@@ -19,6 +19,10 @@
 //
 // "label": "concept" in the brief writes "Design concept" on both pictures. Use it for every picture that is a design and not finished work.
 //
+// "photos": optional, 2 to 10 photos that were sent together, in their order, with "photo" as one of them. They become one picture ("made": "collage"),
+// at most 6 on it. They are only trimmed at the edges and touched up in light and colour, never redrawn by AI; crop and straighten are not done.
+// "left_out" in the answer lists the photos that are not on it: [{ id, why }].
+//
 // Videos go the same way. "look_video" only says what a video shows; "video" improves the owner's own video; "slides" makes one from 1 to 5 photos.
 // Their "plan" says how: speed (auto, normal), sound (music, keep, none), mood (calm, lively, festive) and shape (wide, tall; for slides only).
 // VIDEO_DAILY_LIMIT: most finished videos in one day, all shops together. 40 if left out.
@@ -55,9 +59,15 @@ export function clean(b) {
   if (kind === "photo" ? !file(b.photo) : !trade) return null;
   // A logo sent on WhatsApp, or the one the owner added at sign-up ("site:" and the sign-up's own ID).
   if (b.logo && !file(b.logo) && !/^site:[\w-]{6,80}$/.test(String(b.logo))) return null;
+  // Photos sent together become one collage. "photo" stays the first of them.
+  let photos = [];
+  if (kind === "photo" && b.photos !== undefined) {
+    photos = Array.isArray(b.photos) ? [...new Set(b.photos.map(String))] : [""];
+    if (!photos.length || photos.length > 10 || !photos.every(file) || !photos.includes(String(b.photo))) return null;
+  }
   // D5's photo fixes: only the known ones, at most 4. Crop and straighten are done by our program, the rest by the AI edit.
   const fixes = [...new Set((Array.isArray(b.fixes) ? b.fixes : []).map((f) => String(f).toLowerCase().trim()).filter((f) => FIXES.includes(f)))].slice(0, 4);
-  return { id, kind, look, brief, trade, photo: String(b.photo || ""), logo: String(b.logo || ""), ...(fixes.length && { fixes }) };
+  return { id, kind, look, brief, trade, photo: String(b.photo || ""), logo: String(b.logo || ""), ...(photos.length > 1 && { photos }), ...(fixes.length && { fixes }) };
 }
 export const isVideo = (job) => ["look_video", "video", "slides"].includes(job?.kind);
 export const store = () => getStore({ name: "image-out", consistency: "strong" });
