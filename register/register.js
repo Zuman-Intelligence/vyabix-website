@@ -22,6 +22,8 @@
     meta: 'Facebook didn\'t answer properly. Please try again, or skip this for now.'
   };
   var invite = params.get('invite') || '';
+  // Opened from the dashboard only to change the services: nothing else, such as an ended Google sign-in, comes in between.
+  var onlyAbout = false;
   var seen = {}, S = null, reg = null, mine = null, cur = 'loading';
 
   all('.wa').forEach(function(a){ a.href = 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(a.dataset.msg); });
@@ -215,7 +217,7 @@
   onSubmit('agreeForm', function(){
     var w = straight(), answer = document.querySelector('#ask input:checked');
     if(!answer){ $('askErr').hidden = false; $('ask').scrollIntoView({ block:'center' }); $('ask').querySelector('input').focus({ preventScroll:true }); return Promise.resolve(); }
-    return api('save', { step:'agree', data:{ agree:true, version:S.consents.version, autoReplies:answer.value === 'yes' } }).then(function(){ if(w) location.href = '/api/register/google-start'; else show(home()); }); });
+    return api('save', { step:'agree', data:{ agree:true, version:S.consents.version, autoReplies:answer.value === 'yes' } }).then(function(){ if(w) location.href = '/api/register/google-start'; else show(onlyAbout ? 'about' : home()); }); });
   $('ask').addEventListener('change', function(){ $('askErr').hidden = true; });
   $('aEdit').addEventListener('click', function(){ show('basics'); });
   function googleLater(){ return api('save', { step:'google', data:{} }).then(function(){ show(afterGoogle()); }); }
@@ -297,7 +299,7 @@
     if(f.size > 4e6) alertBox('That file is too big. Please choose a recording under 2 minutes.'); else listen(f); });
   onSubmit('aboutForm', function(){
     var items = all('#items .itemrow').map(function(r){ var i = all('input', r); return { name:i[0].value, price:i[1].value }; }), before = reg.next;
-    return api('save', { step:'about', data:{ kind:$('abKind').value, items:items } }).then(function(){ show(before === 'details' ? 'details' : home()); }); });
+    return api('save', { step:'about', data:{ kind:$('abKind').value, items:items } }).then(function(){ show(onlyAbout ? 'done' : before === 'details' ? 'details' : home()); onlyAbout = false; }); });
   $('logoLab').addEventListener('keydown', function(e){ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); $('logoFile').click(); } });
   $('logoFile').addEventListener('change', function(){
     var f = this.files[0]; if(!f) return; var url = URL.createObjectURL(f), img = new Image(); this.value = '';
@@ -367,7 +369,8 @@
       if(!S.socialStep){ ORDER = ORDER.filter(function(s){ return s !== 'social'; }); STAGES[2] = 'Connect Google'; } consents(); $('wJoin').textContent = S.joining;
       var at = params.get('at'), problem = PROBLEMS[params.get('problem')];
       if(!at && reg && reg.next === 'done' && reg.google.status === 'connected') fresh();
-      var to = at === 'code' && S.link ? 'code' : at === 'find' && !reg && S.delivery !== 'off' ? 'find' : !reg ? (S.invited ? 'basics' : 'waitlist') : (at === 'google' || at === 'social' && (S.socialStep || S.metaReady)) && reg.agreed && reg.next !== 'hold' ? at : at === 'about' && reg.agreed && reg.items && reg.next !== 'hold' ? at : home();
+      onlyAbout = at === 'about' && Boolean(reg) && reg.next !== 'hold';
+      var to = at === 'code' && S.link ? 'code' : at === 'find' && !reg && S.delivery !== 'off' ? 'find' : !reg ? (S.invited ? 'basics' : 'waitlist') : (at === 'google' || at === 'social' && (S.socialStep || S.metaReady)) && reg.agreed && reg.next !== 'hold' ? at : onlyAbout && reg.agreed ? at : home();
       // Back from Google with everything in place: go straight on.
       if(at === 'google' && !problem && reg && reg.google.status === 'connected' && !offer()) to = home();
       show(to, false); // The code screen keeps its address: phones often reload the page after a look at WhatsApp for the code.
