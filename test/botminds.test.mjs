@@ -3,7 +3,7 @@ import { after, afterEach, before, beforeEach, mock, test } from 'node:test';
 import { startBlobs } from './harness.mjs';
 
 const { INBOX, ownerId, reached, tellBotminds, tellBotmindsAbout, tellEverything } = await import('../netlify/lib/botminds.mjs');
-const { basics, changePosts, finishStep, saves, switchAutoReplies, CONSENTS, JOIN_VERSION, WAITING } = await import('../netlify/lib/registration.mjs');
+const { basics, changePosts, finishStep, saves, switchAutoReplies, CONSENTS, JOIN_VERSION, JOINING } = await import('../netlify/lib/registration.mjs');
 const { setStopped } = await import('../netlify/lib/stop.mjs');
 const { db } = await import('../netlify/lib/store.mjs');
 const TEST_SITE = { deploy: { context: 'branch-deploy' } }, LIVE = { deploy: { context: 'production' } };
@@ -178,7 +178,7 @@ test('everyone: the waiting list without an invite, and what Botminds missed goe
   const { go, live } = await site();
   status = 500;
   assert.equal((await go('waitlist', { name: 'Ravi', phone, business: 'Ravi Stores', words: JOIN_VERSION })).status, 200, 'the owner carries on');
-  assert.equal((await live.waitlist()).find((w) => w.phone === phone).text, WAITING);
+  assert.equal((await live.waitlist()).find((w) => w.phone === phone).text.startsWith(JOINING), true);
   status = 200; rows = [];
   await tellEverything(live, LIVE);
   assert.equal(rows.filter((r) => r.owner_id === ownerId(phone)).length, 1);

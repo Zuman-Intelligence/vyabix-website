@@ -43,7 +43,7 @@ test('spoken: heard, made into a list, and used only once the owner confirms it'
   let r = await stored();
   assert.deepEqual([r.category, itemsOf(r)], ['Glass work', []], 'nothing is saved yet');
   assert.ok(!JSON.stringify(r).includes('Naanga'), 'what was said is not kept');
-  assert.equal(r.consents.filter((c) => c.key === 'describe').length, 1, 'one consent for both calls');
+  assert.equal(r.consents.filter((c) => c.key === 'describe').length, 0, 'already part of "I agree"');
 
   const saved = await go('save', { step: 'about', data: made });
   assert.deepEqual([saved.registration.about, saved.registration.category, saved.registration.next], [true, made.kind, 'hold']);

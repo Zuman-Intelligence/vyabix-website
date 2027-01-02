@@ -102,7 +102,7 @@
       var sent = pending(); $('fp').value = sent || ''; $('fc').value = ''; asked(Boolean(sent)); },
     basics: function(){
       $('bLead').textContent = 'You\'re one of our first businesses, so it\'s free. ' + (S.waitingList ? 'Join the waiting list first. It takes a minute.' : 'This takes about 5 minutes.');
-      $('bGo').textContent = reg ? 'Save' : S.waitingList ? 'Join the waiting list' : 'Continue'; $('bJoin').textContent = reg ? '' : S.joining;
+      $('bGo').textContent = reg ? 'Save' : S.waitingList ? 'Join the waiting list' : 'Continue'; $('bJoin').hidden = Boolean(reg); says($('bJoin'), S.joining);
       all('#basicsForm input').forEach(function(i){ i.value = reg && reg[i.name] || ''; }); },
     hold: function(){ $('hFacts').replaceChildren.apply($('hFacts'), Array.from($('facts').cloneNode(true).children)); $('hYes').hidden = !reg.needsYes; $('hPhone').textContent = pretty(reg.phone); $('hGmail').textContent = reg.gmail; },
     agree: function(){
@@ -154,7 +154,7 @@
     },
     about: function(){
       var items = reg.items, can = Boolean(S.describe);
-      $('abTell').hidden = !can; $('abWords').textContent = can ? S.describe.text : '';
+      $('abTell').hidden = !can; $('abWords').textContent = can && !reg.agreedNow ? S.describe.text : '';
       $('abLead').textContent = can ? 'Speak or type in Tamil, English or both. We\'ll make a clear list, and you check it.' : 'List your products and services, so that your posts cover all of them.';
       $('abRec').hidden = !canRecord(); heard('');
       fillList({ kind:reg.category, items:items, question:'' }, !can || items.length > 0);
@@ -322,10 +322,11 @@
 
   /* ---------- start ---------- */
   seg('lang', ['Tamil + English','English','Tamil']); seg('time', ['7:30 AM','9:00 AM','12:00 PM']);
+  // One line, in which [words](address) is a link. It opens in a new tab, so that nothing typed is lost.
+  function says(box, line){
+    box.replaceChildren(); line.split(/(\[[^\]]+\]\([^)]+\))/).forEach(function(t){ var m = /^\[(.+)\]\((.+)\)$/.exec(t); box.append(m ? el('a', { textContent:m[1], href:m[2], target:'_blank' }) : t); }); }
   function consents(){
-    var a = S.consents.agreement, end = el('p');
-    a.end.split(/(\[[^\]]+\]\([^)]+\))/).forEach(function(t){ var m = /^\[(.+)\]\((.+)\)$/.exec(t); end.append(m ? el('a', { textContent:m[1], href:m[2], target:'_blank' }) : t); });
-    $('cons').replaceChildren(el('b', { textContent:a.lead }), el('ul', {}, a.points.map(function(p){ return el('li', { textContent:p }); })), end);
+    says($('cons'), S.consents.agreement.line);
     $('autoText').textContent = S.consents.autoReplies; }
   // Where an owner's own registration opens. New wording comes first.
   // Google refuses sign-in inside Facebook's and Instagram's own browsers, so those see the Google screen's advice first.
@@ -366,7 +367,7 @@
     api('state' + (invite ? '?invite=' + encodeURIComponent(invite) : '')).then(function(d){
       S = d; reg = d.registration;
       // Without its own step, the Instagram and Facebook screen opens only from the dashboard, once connecting works.
-      if(!S.socialStep){ ORDER = ORDER.filter(function(s){ return s !== 'social'; }); STAGES[2] = 'Connect Google'; } consents(); $('wJoin').textContent = S.joining;
+      if(!S.socialStep){ ORDER = ORDER.filter(function(s){ return s !== 'social'; }); STAGES[2] = 'Connect Google'; } consents(); says($('wJoin'), S.joining);
       var at = params.get('at'), problem = PROBLEMS[params.get('problem')];
       if(!at && reg && reg.next === 'done' && reg.google.status === 'connected') fresh();
       onlyAbout = at === 'about' && Boolean(reg) && reg.next !== 'hold';
