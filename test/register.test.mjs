@@ -506,3 +506,13 @@ test('owners who accepted the 31 December wording carry on, and are still told a
   assert.deepEqual([before, now].map((r) => r.consents.length), [2, 1]);
   assert.deepEqual(['2026-12-28', CONSENTS.version, undefined].map((v) => mayShare({ consents: [joined(v)] })), [true, true, false]);
 });
+
+test('the Tamil page has every part of the English one, and both lines link to it', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const [en, ta] = await Promise.all(['../agree/index.html', '../agree/ta/index.html'].map((f) => readFile(new URL(f, import.meta.url), 'utf8')));
+  const shape = (page) => page.slice(page.indexOf('<h1>')).split('<h2>').map((part) => [part.split('<li>').length, part.split('<p').length, (part.match(/href="[^"]+"/g) || []).join()]);
+  assert.deepEqual(shape(ta), shape(en));
+  for (const fact of ['Botminds', 'OpenAI', 'STOP', '48', '30', '90', '2027']) assert.ok(ta.includes(fact), fact);
+  const { consents, joining } = (await (await signedUp()).reg('state')).body;
+  for (const line of [consents.agreement.line, joining]) assert.ok(line.includes('](/agree/ta/)'));
+});

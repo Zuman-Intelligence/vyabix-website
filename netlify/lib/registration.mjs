@@ -8,13 +8,13 @@ export const STEPS = ['agree', 'google', ...(SOCIAL_STEP ? ['social'] : []), 'de
 export const openStep = (r, steps = STEPS) => steps.find((s) => !(r.done || []).includes(s) && !(s === 'social' && r.completedAt));
 const CONNECT_DAYS = 7;
 
-// The registration shows one line above the button, with a link to one page that says all of it: agree/index.html.
+// The registration shows one line above the button, with a link to one page that says all of it: agree/index.html, and agree/ta/index.html in Tamil. Change both together.
 // What is saved with each acceptance is that line and these points. They must stand on that page word for word (a test checks it).
 // Change `version` whenever the wording changes: new owners then accept the new words.
 export const CONSENTS = {
   version: '2027-01-02',
   agreement: {
-    line: 'By clicking the button below, I confirm that I have read and agree to the [terms and conditions of Vyabix](/agree/).',
+    line: 'By clicking the button below, I confirm that I have read and agree to the [terms and conditions of Vyabix](/agree/). [தமிழில் படிக்க](/agree/ta/)',
     points: [
       'read my Google business listing, reviews and performance figures, to work out my score and prepare my posts',
       'publish posts and changes on my listing, only after I approve them',
@@ -53,7 +53,7 @@ export function describing(version, now = Date.now()) {
 const SHARED = 'my details and sign-up steps are kept with its technology provider, Botminds, in the United States';
 /** The first form. It comes before "I agree", because the first WhatsApp message and Botminds start here. */
 export const JOIN_VERSION = '2027-01-02';
-export const JOINING = 'By clicking the button below, I agree to get WhatsApp messages from Vyabix, and I confirm that I have read and agree to the [terms and conditions of Vyabix](/agree/).';
+export const JOINING = 'By clicking the button below, I agree to get WhatsApp messages from Vyabix, and I confirm that I have read and agree to the [terms and conditions of Vyabix](/agree/). [தமிழில் படிக்க](/agree/ta/)';
 export const JOIN_POINTS = ['send me messages on WhatsApp about my registration', 'keep my details and sign-up steps with its technology provider, Botminds, in the United States'];
 const asText = (line, points) => [line, ...points.map((p) => `- ${p}`)].join('\n');
 // What each version of the first form said. A page opened before the wording changed is recorded with the words it had.
