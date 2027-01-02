@@ -44,6 +44,7 @@ Logins there and on `vyabix.ai/login/` are separate cookies. Connecting Google a
 
 `/login/#social`. The owner agrees to the wording in `META_CONSENT` (`netlify/lib/meta-page.mjs`), signs in with Facebook, picks the Page if there are several, and can then write a post and change or delete it. Instagram posts can't be changed or deleted from here. Pressing Publish is the owner's approval, so nothing posts by itself. Meta's app reviewers use this page too.
 
+- `META_SOCIAL_APP_ID` and `META_SOCIAL_APP_SECRET`: a Meta app only for Facebook and Instagram, so that reviews and changes there don't touch the app that carries WhatsApp. Set both or neither. Unset, `META_APP_ID` and `META_APP_SECRET` are used. Everybody must connect again after a change of app.
 - Closed while `META_APP_ID` or `META_APP_SECRET` is missing. Keep `META_APP_ID` out of Production until Meta approves the app, because until then the button fails for everybody without a role on the Meta app.
 - In the Meta app, under Facebook Login for Business, Settings, `https://<site>/api/customer/meta-callback` must be a valid redirect address, for each site.
 - 20 posts a day on each of the two, for all owners together (`MOST`).

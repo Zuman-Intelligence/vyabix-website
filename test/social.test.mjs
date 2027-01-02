@@ -109,3 +109,13 @@ test('closed until the Meta settings are there', async () => {
   assert.equal((await o.me('social')).body.ready, false);
   assert.equal((await o.me('meta-start', { version: META_CONSENT.version })).status, 400);
 });
+
+test('Facebook and Instagram can use a Meta app of their own, and never mix two apps', async () => {
+  const o = await owner(), begin = () => o.me('meta-start', { version: META_CONSENT.version });
+  try {
+    process.env.META_SOCIAL_APP_ID = 'own';
+    assert.equal((await begin()).status, 400);
+    process.env.META_SOCIAL_APP_SECRET = 'own-secret';
+    assert.equal(new URL((await begin()).body.url).searchParams.get('client_id'), 'own');
+  } finally { delete process.env.META_SOCIAL_APP_ID; delete process.env.META_SOCIAL_APP_SECRET; }
+});
