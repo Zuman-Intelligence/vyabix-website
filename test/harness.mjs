@@ -131,10 +131,20 @@ globalThis.fetch = async (input, options = {}) => {
   return Response.json(body, { status });
 };
 
-/** Types the code for a form that was just sent, so that tests about what comes after can start from a registration. */
+/** Confirms the number first, as the page does, then sends the form. */
+export async function joinWith(post, context, action, body, headers) {
+  if (action === 'start' || action === 'waitlist') {
+    const res = await post('number-start', { phone: body.phone, invite: body.invite, words: body.words }, headers);
+    if (res.status !== 200) return res;
+    await withCode(res, post, context);
+  }
+  return withCode(await post(action, body, headers), post, context);
+}
+
+/** Types the code for a number that was just sent, so that tests about what comes after can start from a registration. */
 export async function withCode(res, post, context) {
   const phone = res.body?.number?.phone;
-  if (!phone) return res;
+  if (!phone || res.body.number.ready) return res;
   const { db } = await import('../netlify/lib/store.mjs'), { decrypt } = await import('../netlify/lib/security.mjs');
   const store = db(context), { code } = await store.getLogin('code', phone);
   const at = world.sent.findLastIndex((m) => m.to === `91${phone}` && m.code === decrypt(code));
