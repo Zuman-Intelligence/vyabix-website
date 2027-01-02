@@ -59,6 +59,7 @@ h1 em{font-style:normal;color:var(--plum-l)}
 .link{background:none;border:0;color:var(--plum-l);font-weight:600;font-size:14.5px;cursor:pointer;padding:6px;text-decoration:underline;text-underline-offset:3px}
 .fine{font-size:12.5px;color:var(--dim);text-align:center;margin:0}
 .fine a{color:var(--muted)}
+.fine.ok{font-size:13.5px;line-height:1.5;color:var(--muted)}.fine.ok a{color:var(--plum-l);font-weight:600}
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
 .row{display:flex;align-items:center;gap:12px}
 .chip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.07);color:var(--muted)}
@@ -291,8 +292,8 @@ a.link{display:block;text-align:center}
       <div class="field"><label for="wa">Area and city</label><div class="inp"><input id="wa" maxlength="120" placeholder="RS Puram, Coimbatore" autocomplete="off"></div></div>
       <div class="field"><label for="wg">Google account that manages your listing</label><div class="inp"><input id="wg" type="email" inputmode="email" autocomplete="email" autocapitalize="none" placeholder="yourshop@gmail.com" spellcheck="false" aria-describedby="wgh"></div><span class="hint" id="wgh">The email you sign in to Google with to edit your business on Google Maps. We never ask for its password.</span></div>
       <div class="sp"></div>
-      <div class="foot"><button class="btn btn-p">Tell me when it's ready</button>
-        <p class="fine">Have an invite? Open the link we sent you on WhatsApp.<br><span id="wJoin"></span> See our <a href="/privacy/" target="_blank">Privacy Policy</a>.</p></div>
+      <div class="foot"><p class="fine ok" id="wJoin"></p><button class="btn btn-p">Tell me when it's ready</button>
+        <p class="fine">Have an invite? Open the link we sent you on WhatsApp.</p></div>
     </form>
   </section>
   <section class="scr" data-id="waitdone">
@@ -312,7 +313,7 @@ a.link{display:block;text-align:center}
       <div class="field"><label for="ba">Area and city</label><div class="inp"><input id="ba" name="area" maxlength="120" placeholder="RS Puram, Coimbatore" autocomplete="off"></div></div>
       <div class="field"><label for="bg">Google account that manages your listing</label><div class="inp"><input id="bg" name="gmail" type="email" inputmode="email" autocomplete="email" autocapitalize="none" placeholder="yourshop@gmail.com" spellcheck="false" aria-describedby="bgh"></div><span class="hint" id="bgh">The email you sign in to Google with to edit your business on Google Maps. An address like info@yourshop.com works only if you use it to sign in to Google. We never ask for its password.</span></div>
       <div class="sp"></div>
-      <div class="foot"><button class="btn btn-p" id="bGo">Continue</button><p class="fine"><span id="bJoin"></span> See our <a href="/privacy/" target="_blank">Privacy Policy</a>.</p></div>
+      <div class="foot"><p class="fine ok" id="bJoin"></p><button class="btn btn-p" id="bGo">Continue</button></div>
     </form>
   </section>
   <section class="scr" data-id="find">
@@ -348,7 +349,7 @@ a.link{display:block;text-align:center}
   <!-- 2 What you get -->
   <section class="scr" data-id="agree" data-stage="1">
     <h1 id="aHead">What you get with Vyabix</h1>
-    <p class="lead" id="aLead" hidden>You're ready to get started. Please check your details, then continue with Google.</p>
+    <p class="lead" id="aLead" hidden>You're ready to get started. Please check your details, then continue with Google. Vyabix reads your listing, reviews and figures there, and publishes only what you approve.</p>
     <div class="terms" id="aMine" hidden><b>Your details</b><ul><li>Name: <b id="aName"></b></li><li>WhatsApp: <b id="aPhone"></b></li><li>Business: <b id="aBiz"></b></li><li>Google account: <b id="aGmail"></b></li></ul><button class="link" type="button" id="aEdit" style="padding-left:0">Change my details</button></div>
     <div class="facts" id="facts">
       <div class="fact"><span class="ic good">✓</span><span><b>25 posts a month</b> on Google, made from your own photos.</span></div>
@@ -358,8 +359,7 @@ a.link{display:block;text-align:center}
     </div>
     <div class="note" id="aPart"><b>Your part: 2 minutes a day.</b> Send one photo, tap approve. Tell us what's confusing too. It helps us make Vyabix better.</div>
     <form id="agreeForm" class="form" novalidate>
-      <div class="note" id="newWords" hidden><b>We've updated what you agree to.</b> Please read it and tap I agree to continue.</div>
-      <div class="terms" id="cons"></div>
+      <div class="note" id="newWords" hidden><b>We've updated what you agree to.</b> Please read it on the page linked above the button.</div>
       <fieldset class="ask" id="ask" aria-describedby="autoText askErr">
         <legend>Can we reply to your 3, 4 and 5 star reviews for you?</legend>
         <p>If you say yes, you agree: "<span id="autoText"></span>" Replies to 1 and 2 star reviews always wait for your approval.</p>
@@ -369,7 +369,7 @@ a.link{display:block;text-align:center}
       </fieldset>
       <div class="sp"></div>
       <div class="note" id="aHow" hidden></div>
-      <div class="foot"><button class="btn btn-p" id="agreeBtn">I agree</button><p class="fine">Free for our first businesses. No payment details needed.</p></div>
+      <div class="foot"><p class="fine ok" id="cons"></p><button class="btn btn-p" id="agreeBtn">I agree</button><p class="fine">Free for our first businesses. No payment details needed.</p></div>
     </form>
   </section>
 

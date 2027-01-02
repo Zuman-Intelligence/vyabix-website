@@ -8,7 +8,7 @@ const { readProfile } = await import('../netlify/lib/google.mjs');
 const { scoreProfile } = await import('../netlify/lib/score.mjs');
 const { buildReport, missingWords } = await import('../netlify/lib/report.mjs');
 const { tidy } = await import('../netlify/functions/register-tidy.mjs');
-const { CONSENTS, openStep } = await import('../netlify/lib/registration.mjs');
+const { CONSENTS, JOIN_POINTS, agreed, agreedNow, describing, DESCRIBE, joined, mayShare, openStep } = await import('../netlify/lib/registration.mjs');
 const { saveYes } = await import('../netlify/lib/stop.mjs');
 const { teamEmail } = await import('../netlify/lib/invites.mjs');
 const { db } = await import('../netlify/lib/store.mjs');
@@ -488,4 +488,21 @@ test('the Instagram and Facebook screen is out for now, and nobody gets stuck on
   const steps = ['agree', 'google', 'social', 'details'], done = ['agree', 'google', 'details'];
   assert.equal(openStep({ done }, steps), 'social');
   assert.equal(openStep({ done, completedAt: '2027-01-01T00:00:00Z' }, steps), undefined);
+});
+
+test('the page behind the line says every point that is saved as agreed, word for word', async () => {
+  const page = await (await import('node:fs/promises')).readFile(new URL('../agree/index.html', import.meta.url), 'utf8');
+  for (const words of [...CONSENTS.agreement.points, ...JOIN_POINTS, CONSENTS.autoReplies]) assert.ok(page.includes(words), words);
+  const b = await signedUp(), { consents, joining } = (await b.reg('state')).body;
+  for (const line of [consents.agreement.line, joining]) assert.match(line, /agree to the \[terms and conditions of Vyabix\]\(\/agree\/\)/);
+  assert.match(joining, /WhatsApp messages from Vyabix/, 'WhatsApp wants this said with our name');
+});
+
+test('owners who accepted the 31 December wording carry on, and are still told about OpenAI before they record', () => {
+  const before = { consents: [{ key: 'agreement', accepted: true, version: '2026-12-31' }] }, now = { consents: [{ key: 'agreement', accepted: true, version: CONSENTS.version }] };
+  assert.deepEqual([agreed(before), agreedNow(before), agreed(now), agreedNow(now)], [true, false, true, true]);
+  assert.equal(agreed({ consents: [{ key: 'agreement', accepted: true, version: '2026-12-24' }] }), false);
+  for (const r of [before, now]) describing(DESCRIBE.version)(r);
+  assert.deepEqual([before, now].map((r) => r.consents.length), [2, 1]);
+  assert.deepEqual(['2026-12-28', CONSENTS.version, undefined].map((v) => mayShare({ consents: [joined(v)] })), [true, true, false]);
 });

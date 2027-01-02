@@ -8,33 +8,33 @@ export const STEPS = ['agree', 'google', ...(SOCIAL_STEP ? ['social'] : []), 'de
 export const openStep = (r, steps = STEPS) => steps.find((s) => !(r.done || []).includes(s) && !(s === 'social' && r.completedAt));
 const CONNECT_DAYS = 7;
 
-// Shown before Google sign-in and saved word for word with each acceptance.
-// Change `version` whenever the wording changes: owners then have to accept it again.
+// The registration shows one line above the button, with a link to one page that says all of it: agree/index.html.
+// What is saved with each acceptance is that line and these points. They must stand on that page word for word (a test checks it).
+// Change `version` whenever the wording changes: new owners then accept the new words.
 export const CONSENTS = {
-  version: '2026-12-31',
+  version: '2027-01-02',
   agreement: {
-    lead: 'By tapping "I agree", I allow Vyabix to:',
+    line: 'By clicking the button below, I confirm that I have read and agree to the [terms and conditions of Vyabix](/agree/).',
     points: [
       'read my Google business listing, reviews and performance figures, to work out my score and prepare my posts',
       'publish posts and changes on my listing, only after I approve them',
       'send me ideas, approvals, reminders and reports on WhatsApp. I can reply STOP at any time',
       'use the photos and videos I send, for my posts',
       'have my photos and videos checked, my photos improved, and images for my posts created, by the AI of OpenAI, which may process them outside India',
+      'have what I say or type about my business turned into a list by the AI of OpenAI, which may process it outside India. Vyabix does not keep my recording',
       'process this data with its technology provider, Botminds, in the United States',
     ],
-    end: 'I accept the [Terms](/terms/) and [Privacy Policy](/privacy/). I can stop at any time.',
   },
   // Kept as its own record: without it, every reply needs the owner's approval.
   autoReplies: 'Vyabix may post replies to my 3, 4 and 5 star Google reviews automatically, without asking me each time. I can switch this off at any time.',
 };
-// Accepted by joining, because the first WhatsApp message goes out before "I agree".
 // Accepted by tapping the button below it, on the Google screen.
 export const MANAGER = {
   version: '2026-12-24',
   text: 'Make Vyabix a manager of my Google listing, so I don\'t have to sign in again every week. Vyabix can then read my listing, and publish only what I approve. I stay the owner, and I can remove Vyabix in Google at any time.',
 };
 export const managerConsent = () => ({ key: 'manager', accepted: true, text: MANAGER.text, version: MANAGER.version, language: 'en', channel: 'register page', at: new Date().toISOString() });
-// Shown above "Record" and "Make my list". The first use is kept as its own consent, so "I agree" doesn't have to be asked again.
+// For owners who agreed before this was one of the points: shown above "Record" and "Make my list", and the first use is kept as its own consent.
 export const DESCRIBE = {
   version: '2027-01-02',
   text: 'When you record or tap Make my list, the AI of OpenAI turns your words into a list, and may process them outside India. Vyabix does not keep your recording.',
@@ -47,28 +47,44 @@ export function describing(version, now = Date.now()) {
     const day = new Date(now + 5.5 * 36e5).toISOString().slice(0, 10), n = r.described?.day === day ? r.described.n : 0;
     if (n >= 30) throw new InputError('That\'s a lot of tries for one day. Please add your services yourself below.');
     r.described = { day, n: n + 1 };
-    if (lastConsent(r, 'describe')?.version !== version) r.consents = [...(r.consents || []), { key: 'describe', accepted: true, text: DESCRIBE.text, version, language: 'en', channel: 'register page', at: new Date(now).toISOString() }];
+    if (!agreedNow(r) && lastConsent(r, 'describe')?.version !== version) r.consents = [...(r.consents || []), { key: 'describe', accepted: true, text: DESCRIBE.text, version, language: 'en', channel: 'register page', at: new Date(now).toISOString() }];
   };
 }
 const SHARED = 'my details and sign-up steps are kept with its technology provider, Botminds, in the United States';
-export const JOIN_VERSION = '2026-12-28';
-export const JOINING = `By joining, I allow Vyabix to message me on WhatsApp about my registration. I understand that ${SHARED}.`;
-/** The same for the waiting list form, which has no registration behind it. */
-export const WAITING = `By sending this, I allow Vyabix to message me on WhatsApp when my place is ready. I understand that ${SHARED}.`;
+/** The first form. It comes before "I agree", because the first WhatsApp message and Botminds start here. */
+export const JOIN_VERSION = '2027-01-02';
+export const JOINING = 'By clicking the button below, I agree to get WhatsApp messages from Vyabix, and I confirm that I have read and agree to the [terms and conditions of Vyabix](/agree/).';
+export const JOIN_POINTS = ['send me messages on WhatsApp about my registration', 'keep my details and sign-up steps with its technology provider, Botminds, in the United States'];
+const asText = (line, points) => [line, ...points.map((p) => `- ${p}`)].join('\n');
+// What each version of the first form said. A page opened before the wording changed is recorded with the words it had.
+const JOINED = {
+  '2026-12-28': {
+    joining: `By joining, I allow Vyabix to message me on WhatsApp about my registration. I understand that ${SHARED}.`,
+    waiting: `By sending this, I allow Vyabix to message me on WhatsApp when my place is ready. I understand that ${SHARED}.`,
+  },
+  [JOIN_VERSION]: { joining: asText(JOINING, JOIN_POINTS), waiting: asText(JOINING, JOIN_POINTS) },
+};
+/** Whether a form with these words told the person that Botminds keeps their details. */
+export const toldOfBotminds = (version) => Object.hasOwn(JOINED, String(version));
 const JOINING_BEFORE = 'By joining, I allow Vyabix to message me on WhatsApp about my registration.';
-/** `seen` is the version the page showed. A page opened before the wording changed is recorded with the words it had. */
-export const joined = (seen) => ({ key: 'joining', accepted: true, ...(seen === JOIN_VERSION ? { text: JOINING, version: JOIN_VERSION } : { text: JOINING_BEFORE, version: '2026-12-24' }), language: 'en', channel: 'register page', at: new Date().toISOString() });
+/** `seen` is the version the page showed. */
+export const joined = (seen) => ({ key: 'joining', accepted: true, ...(toldOfBotminds(seen) ? { text: JOINED[seen].joining, version: seen } : { text: JOINING_BEFORE, version: '2026-12-24' }), language: 'en', channel: 'register page', at: new Date().toISOString() });
 
-const agreementText = () => [CONSENTS.agreement.lead, ...CONSENTS.agreement.points.map((p) => `- ${p}`), CONSENTS.agreement.end].join('\n');
+const agreementText = () => asText(CONSENTS.agreement.line, CONSENTS.agreement.points);
 
 const lastConsent = (r, key) => (r.consents || []).findLast((c) => c.key === key);
-/** Whether the owner accepted the wording in use now. */
-export const agreed = (r) => { const c = lastConsent(r, 'agreement'); return Boolean(c?.accepted) && c.version === CONSENTS.version; };
+// The 31 December wording allows the same things, except for the list made from what the owner says. Owners who accepted it carry on.
+const STILL_GOOD = ['2026-12-31', CONSENTS.version];
+const agreedTo = (r, versions) => { const c = lastConsent(r, 'agreement'); return Boolean(c?.accepted) && versions.includes(c.version); };
+/** Whether the owner accepted wording that covers what we do now. */
+export const agreed = (r) => agreedTo(r, STILL_GOOD);
+/** Whether it was the newest wording. */
+export const agreedNow = (r) => agreedTo(r, [CONSENTS.version]);
 /** Whether replies to 3 to 5 star reviews may go out without asking the owner. */
 export const autoReplies = (r) => agreed(r) && Boolean(lastConsent(r, 'autoReplies')?.accepted);
 
 /** Whether this person was told that Botminds keeps their details. Before that, nothing about them may go there. */
-export const mayShare = (r) => agreed(r) || lastConsent(r, 'joining')?.version === JOIN_VERSION;
+export const mayShare = (r) => agreed(r) || toldOfBotminds(lastConsent(r, 'joining')?.version);
 
 const NOTES = 80;
 /**
@@ -144,7 +160,7 @@ export function aboutShop(d) {
   if (d.area !== undefined) text(d.area, 120, 'your area and city');
 }
 
-export const waiting = (d) => ({ name: text(d.name, 80, 'your name'), phone: phone(d.phone), business: text(d.business, 120, 'your business name'), category: text(d.category, 60), area: text(d.area, 120), ...(d.words === JOIN_VERSION && { words: JOIN_VERSION, text: WAITING }) });
+export const waiting = (d) => ({ name: text(d.name, 80, 'your name'), phone: phone(d.phone), business: text(d.business, 120, 'your business name'), category: text(d.category, 60), area: text(d.area, 120), ...(toldOfBotminds(d.words) && { words: d.words, text: JOINED[d.words].waiting }) });
 
 /** Checks one step's answers and returns the change to make to the registration. */
 export const saves = {
@@ -295,6 +311,6 @@ export function ownerView(r, testers) {
     google: { status, renew: needsRenewal(r), managed: isManaged(r), email: r.google?.email || '', business: r.google?.location ? r.google : null, businesses: status === 'choose' ? r.google.businesses : [] },
     meta: { page: r.meta?.page || null, pages: r.meta?.page ? [] : r.meta?.pages || [] },
     score: last?.stats ? { score: last.score, outOf: outOf(last), unmeasured: last.unmeasured || [], good: last.good, gaps: last.gaps, stats: last.stats, report: last.report || null, at: last.at } : null,
-    next: nextStep(r, status), agreed: agreed(r), agreedBefore: (r.done || []).includes('agree'), autoReplies: autoReplies(r),
+    next: nextStep(r, status), agreed: agreed(r), agreedNow: agreedNow(r), agreedBefore: (r.done || []).includes('agree'), autoReplies: autoReplies(r),
   };
 }
