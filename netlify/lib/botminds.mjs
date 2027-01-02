@@ -124,7 +124,7 @@ export async function tellWaiting(store, w, context) {
   if (!w.words || w.told || !maySend(w.phone, context)) return;
   try {
     if (await isStopped(store, w.phone)) return;
-    const details = JSON.stringify({ name: w.name, whatsapp_number: `91${w.phone}`, business_name: w.business, category: '', city: '', how: 'waiting list' });
+    const details = JSON.stringify({ name: w.name, whatsapp_number: `91${w.phone}`, business_name: w.business, category: w.category || '', city: w.area || '', how: 'waiting list' });
     const row = { event_id: `wait-${fingerprint('botminds-event', w.phone + details).slice(0, 16)}`, owner_id: ownerId(w.phone), step: 'waitlist_joined', happened_at: indianTime(w.at), result: 'ok', details };
     if (await send([row])) await store.addWaitlist({ ...w, told: true });
   } catch (e) {
