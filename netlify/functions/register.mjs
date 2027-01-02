@@ -5,7 +5,7 @@ import { becomeManager, ourAccount, saveOurAccount } from '../lib/manager.mjs';
 import { record, recordAbout, tellBotminds, tellWaiting } from '../lib/botminds.mjs';
 import { describeReady, hear, listOf } from '../lib/describe.mjs';
 import { runCheck } from '../lib/check.mjs';
-import { CONSENTS, InputError, aboutShop, agreed, basics, connectExpiry, describing, finishStep, googleStatus, joined, managerConsent, note, ownerView, phone, saves, waiting, DESCRIBE, JOINING, JOIN_VERSION, MANAGER, SOCIAL_STEP, WAITING } from '../lib/registration.mjs';
+import { CONSENTS, InputError, aboutShop, agreed, basics, connectExpiry, describing, finishStep, googleStatus, joined, managerConsent, note, ownerView, phone, saves, waiting, DESCRIBE, JOINING, JOIN_VERSION, MANAGER, SOCIAL_STEP, toldOfBotminds } from '../lib/registration.mjs';
 import { checkCode, delivery, requestCode } from '../lib/login.mjs';
 import { knowGoogle, learnGoogle } from '../lib/google-app.mjs';
 import { greet, needsYes, tellTeam } from '../lib/invites.mjs';
@@ -76,7 +76,7 @@ const gets = {
     const link = await linked(req, store), us = await ourAccount(store);
     return json({
       invited: invited(url.searchParams.get('invite')) || invited(reg?.invite),
-      consents: CONSENTS, joining: JOINING, waitingWords: WAITING, words: JOIN_VERSION, waitingList: googleTesting(),
+      consents: CONSENTS, joining: JOINING, words: JOIN_VERSION, waitingList: googleTesting(),
       manager: us && !us.ended ? MANAGER.text : '',
       googleReady: googleReady(), metaReady: metaReady(), socialStep: SOCIAL_STEP, delivery: delivery(context),
       describe: describeReady() ? DESCRIBE : null,
@@ -264,7 +264,7 @@ const posts = {
     const entry = { ...waiting(body), at: new Date().toISOString() };
     const details = body.gmail !== undefined && basics({ ownerName: body.name, phone: body.phone, businessName: body.business, category: body.category, area: body.area, gmail: body.gmail });
     await refuseTaken(store, entry.phone);
-    if (details && body.words === JOIN_VERSION && await roomToday(store)) return join(store, details, body.words, url, context);
+    if (details && toldOfBotminds(body.words) && await roomToday(store)) return join(store, details, body.words, url, context);
     await store.addWaitlist(entry);
     await tellWaiting(store, entry, context);
     return json({ ok: true });
