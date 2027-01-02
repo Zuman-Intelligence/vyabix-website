@@ -323,9 +323,10 @@ test('every photo stands on the collage, in order, whole apart from a small trim
 test('what Botminds may send for a collage', async () => {
   const { clean } = await import('../netlify/functions/image-out.mjs'), sent = { ...four, job_id: 'IMG-1' };
   assert.deepEqual(clean(sent).photos, four.photos);
+  assert.deepEqual(clean({ ...sent, photos: ['22222', '11111'] }).photos, ['22222', '11111'], 'the photo that started the post may stand anywhere; the order stays');
   assert.equal(clean({ ...sent, photos: ['11111', '11111'] }).photos, undefined, 'the same photo twice is one photo');
   assert.equal(clean({ ...sent, photos: undefined }).photos, undefined);
-  for (const photos of [[], 'x', ['22222', '11111'], ['11111', 'x'], Array.from({ length: 11 }, (_, i) => String(11111 + i))]) assert.equal(clean({ ...sent, photos }), null);
+  for (const photos of [[], 'x', ['22222', '33333'], ['11111', 'x'], Array.from({ length: 11 }, (_, i) => String(11111 + i))]) assert.equal(clean({ ...sent, photos }), null);
 });
 test('the fixed rules for Google and Meta pictures and videos', async () => {
   const { checkPicture, checkVideo } = await import('../netlify/lib/media-rules.mjs');
