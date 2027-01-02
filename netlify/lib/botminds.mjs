@@ -2,7 +2,7 @@
 // BOTMINDS_SIGNUPS=all: for everyone, on the site where it is set. Otherwise only for our own test phones, on test sites.
 // Nothing goes before the person was told that Botminds keeps it, and never a key, a code, a password or Google's figures.
 import { testPhones } from './pass-on.mjs';
-import { agreed, autoReplies, isManaged, mayShare, note } from './registration.mjs';
+import { agreed, autoReplies, isManaged, itemsOf, mayShare, note } from './registration.mjs';
 import { fingerprint } from './security.mjs';
 import { isStopped } from './stop.mjs';
 
@@ -13,9 +13,9 @@ export const ownerId = (phone) => fingerprint('botminds-owner', phone);
 
 const indianTime = (at) => `${new Date(Date.parse(at) + 5.5 * 36e5).toISOString().slice(0, 19)}+05:30`;
 
-/** What the owner typed about the shop: Botminds may name only these services on an image, and quotes only these prices. */
+/** What the owner confirmed about the shop: Botminds may name only these services on an image, and quotes only these prices. */
 const typed = (r) => ({
-  ...(r.details?.items?.length && { items: r.details.items.map(({ name, price }) => ({ name, ...(price && { price }) })) }),
+  ...(itemsOf(r).length && { items: itemsOf(r).map(({ name, price }) => ({ name, ...(price && { price }) })) }),
   ...(r.details?.website && { website: r.details.website }),
   // Only where to find the logo; the picture itself stays on this website.
   ...(r.logoAt && { logo: `site:${r.id}` }),

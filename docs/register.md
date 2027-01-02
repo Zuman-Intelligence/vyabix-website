@@ -35,6 +35,16 @@ The WhatsApp message also needs the settings in [login.md](login.md). Without an
 
 Redeploy after changing a setting.
 
+## What the business does
+
+After connecting Google, the owner speaks or types what the business does, in Tamil, English or a mix. OpenAI turns it into the kind of business and a list of products and services (`netlify/lib/describe.mjs`), and the owner corrects and confirms it. Nothing is used before that. At least one service is needed.
+
+- **Settings.** `OPENAI_API_KEY`, the same one as for the images. Without it, owners fill in the list by hand. Optional: `VOICE_MODEL` (`gpt-transcribe`) and `DESCRIBE_MODEL` (`gpt-6-luna`).
+- **What is kept.** The confirmed list (`about`, read it with `itemsOf(r)`), and the kind of business as `category`. Never the recording or what was said. The wording above the buttons (`DESCRIBE`) is kept as its own consent the first time.
+- **Limits.** 2 minutes a recording, 30 services, 30 tries a day for each owner.
+- **Not a step in `STEPS`**, so owners who registered before it are never sent back. They can open it from Settings on their dashboard, "What your business does".
+- **Botminds** gets it in the rows it already knows: `category` in `waitlist_joined` (sent again when it changes) and `items` in `profile_done`.
+
 ## The waiting list
 
 While the Google app is in Testing, only people on Google's test user list can sign in, and Google has no documented way to add them by program. So an owner first leaves their details and waits. Nobody needs an invite for this: the waiting list form asks for the name, WhatsApp number, business name, kind of shop, area and Gmail, and starts the registration. At most 50 people a day can join without an invite, because each one gets a WhatsApp message; after that, the form only notes them. On `/register/team/`, the team (told by email) copies the Gmail, adds it in Google and presses "I've added it". As soon as they join, `WHATSAPP_JOINED_TEMPLATE` starts the WhatsApp chat, and their "Yes" is kept with its time. After "I've added it" and the "Yes", in either order, the owner gets a message with a personal link. A template's button opens one fixed site, so branch sites use their own template, `vyabix_place_ready_staging` (value: name, button: `https://staging--vyabix.netlify.app/api/register/open?t={{1}}`). Within 23 hours of the owner's "Yes", the link goes out in our own words with a "Continue" button, so the template is needed only when we take longer. If neither works, the team page offers the message by hand. It asks for a WhatsApp code, because a link can be forwarded, then shows one welcome screen with their details and "I agree, continue with Google", which goes straight to Google. To let another system send that message, replace `tellOwner` in `netlify/lib/invites.mjs`. Once the Google app is published, nobody waits.

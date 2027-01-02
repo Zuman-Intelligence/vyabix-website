@@ -3,8 +3,9 @@ import { SIGN_IN, exchangeCode, googleReady, googleTesting, listBusinesses, sign
 import { exchangeMetaCode, metaReady, metaSignInUrl } from '../lib/meta.mjs';
 import { becomeManager, ourAccount, saveOurAccount } from '../lib/manager.mjs';
 import { record, recordAbout, tellBotminds, tellWaiting } from '../lib/botminds.mjs';
+import { describeReady, hear, listOf } from '../lib/describe.mjs';
 import { runCheck } from '../lib/check.mjs';
-import { CONSENTS, InputError, aboutShop, agreed, basics, connectExpiry, finishStep, googleStatus, joined, managerConsent, note, ownerView, phone, saves, waiting, JOINING, JOIN_VERSION, MANAGER, SOCIAL_STEP, WAITING } from '../lib/registration.mjs';
+import { CONSENTS, InputError, aboutShop, agreed, basics, connectExpiry, describing, finishStep, googleStatus, joined, managerConsent, note, ownerView, phone, saves, waiting, DESCRIBE, JOINING, JOIN_VERSION, MANAGER, SOCIAL_STEP, WAITING } from '../lib/registration.mjs';
 import { checkCode, delivery, requestCode } from '../lib/login.mjs';
 import { knowGoogle, learnGoogle } from '../lib/google-app.mjs';
 import { greet, needsYes, tellTeam } from '../lib/invites.mjs';
@@ -78,6 +79,7 @@ const gets = {
       consents: CONSENTS, joining: JOINING, waitingWords: WAITING, words: JOIN_VERSION, waitingList: googleTesting(),
       manager: us && !us.ended ? MANAGER.text : '',
       googleReady: googleReady(), metaReady: metaReady(), socialStep: SOCIAL_STEP, delivery: delivery(context),
+      describe: describeReady() ? DESCRIBE : null,
       link: link && link.id !== reg?.id ? { ending: link.phone.slice(-4), delivery: delivery(context) } : null,
       registration: reg ? await shown(store, reg) : null,
     });
@@ -91,7 +93,7 @@ const gets = {
     if (!signedIn) await record(store, id, context, 'link_opened');
     if (!signedIn && reg?.id !== id) return goTo('/register/?at=code', { 'set-cookie': cookie(LINK, sign('opened', { id }, 3600), 3600) });
     // The dashboard sends owners who are logged in here to connect an app.
-    const at = ['google', 'social'].find((s) => s === url.searchParams.get('at')) || 'mine';
+    const at = ['google', 'social', 'about'].find((s) => s === url.searchParams.get('at')) || 'mine';
     return goTo(`/register/?at=${at}`, { 'set-cookie': session(id) });
   },
 
@@ -189,7 +191,7 @@ async function ourSignIn({ url, store, req, context }) {
 const LOGO_TYPES = { 'image/png': [0x89, 0x50, 0x4e, 0x47], 'image/jpeg': [0xff, 0xd8, 0xff] };
 
 // The names our team and Botminds see. "seen" says which screen an owner has open, so whoever helps them knows where they are.
-const SCREENS = { hold: 'waiting list', agree: 'what you get', google: 'connect Google', social: 'Instagram and Facebook', details: 'shop details', team: 'approvals and idea time', study: 'score' };
+const SCREENS = { hold: 'waiting list', agree: 'what you get', google: 'connect Google', social: 'Instagram and Facebook', about: 'what the business does', details: 'shop details', team: 'approvals and idea time', study: 'score' };
 
 const posts = {
   /** Once for each screen. Only that it was opened: never what is typed there. */
@@ -276,9 +278,9 @@ const posts = {
     if (body.step === 'basics') await refuseTaken(store, basics(body.data || {}).phone, reg.id);
     const answer = await changed(store, reg, (r) => {
       change(r);
-      if (body.step !== 'basics') finishStep(r, body.step);
+      if (!['basics', 'about'].includes(body.step)) finishStep(r, body.step);
       // "I agree", the details and the end are told from the registration itself.
-      const step = body.step === 'google' && !r.google?.location ? 'google_skipped' : { social: 'social_saved', details: 'details_saved', team: 'approver_saved' }[body.step];
+      const step = body.step === 'google' && !r.google?.location ? 'google_skipped' : { social: 'social_saved', about: 'services_saved', details: 'details_saved', team: 'approver_saved' }[body.step];
       if (step) note(r, step);
     });
     if (body.step === 'basics') {
@@ -290,6 +292,18 @@ const posts = {
       }
     }
     return answer;
+  },
+
+  // What the business does, spoken or typed. Only the answer goes back: nothing is saved until the owner confirms it.
+  async hear({ body, reg, store }) {
+    if (!describeReady()) throw new InputError('Recording isn\'t switched on yet. Please type it.');
+    await store.update(reg.id, describing(body.version));
+    return json({ said: await hear(body.sound) });
+  },
+  async describe({ body, reg, store }) {
+    if (!describeReady()) throw new InputError('This isn\'t switched on yet. Please add your services yourself below.');
+    await store.update(reg.id, describing(body.version));
+    return json(await listOf(body.said));
   },
 
   async logo({ body, reg, store }) {

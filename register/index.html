@@ -229,6 +229,9 @@ h1 em{font-style:normal;color:var(--plum-l)}
 .itemrows{display:grid;gap:8px}.itemrow{display:grid;grid-template-columns:1fr 110px 40px;gap:8px}
 .itemrow .inp{min-height:48px;padding:0 12px}.itemrow .inp input{padding:10px 0;font-size:16px;width:100%}
 .itemrow>button{border:0;background:none;color:var(--dim);font-size:20px;cursor:pointer}
+.say{display:block;width:100%;min-height:112px;padding:14px;border-radius:14px;background:var(--field);border:1px solid var(--line2);color:inherit;font:inherit;font-size:16px;line-height:1.5;resize:vertical;outline:0}.say:focus{border-color:var(--plum-l)}
+.talk{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.talk .btn{width:auto;flex:1 1 150px;min-height:50px}
+.talk .on{background:var(--bad);color:#2a0505;border-color:transparent}
 .logo-up .ph{overflow:hidden}.logo-up .ph img{width:100%;height:100%;object-fit:contain;background:#fff}
 .logo-up label{display:inline-block}
 .vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
@@ -413,15 +416,38 @@ a.link{display:block;text-align:center}
     </form>
   </section>
 
-  <!-- 5 Logo, prices, language, website -->
+  <!-- What the business does -->
+  <section class="scr" data-id="about" data-stage="3">
+    <h1>What does your <em>business</em> do?</h1>
+    <p class="lead" id="abLead"></p>
+    <form id="aboutForm" class="form" novalidate>
+      <div id="abTell" class="field">
+        <label for="abSay">Tell us everything you make, sell or do</label>
+        <textarea id="abSay" class="say" maxlength="3000" placeholder="Naanga interior and exterior work panrom. Office fit-out, false ceiling, glass partition, ACP cladding…"></textarea>
+        <div class="talk"><button class="btn btn-s" type="button" id="abRec">🎤 Record</button><button class="btn btn-p" type="button" id="abMake">Make my list</button></div>
+        <span class="hint" id="abNote" role="status"></span>
+        <div><button class="link" type="button" id="abPick" style="padding-left:0">Use a voice file from my phone</button><input type="file" id="abFile" accept="audio/*,.ogg,.opus,.m4a" class="vh" tabindex="-1" aria-label="Voice file"></div>
+        <span class="hint" id="abWords"></span>
+      </div>
+      <div id="abList" class="form">
+        <p class="note" id="abAsk" role="status" hidden></p>
+        <div class="field"><label for="abKind">Kind of business</label><div class="inp"><input id="abKind" maxlength="60" autocomplete="off" placeholder="Interior and exterior fit-out company"></div></div>
+        <div class="field"><span class="lab">Your products and services <span class="opt">(add a price only if we may quote it)</span></span>
+          <div id="items" class="itemrows"></div><div><button class="mini ghost" type="button" id="addItem">+ Add another</button></div></div>
+        <p class="hint" style="margin:0">Your daily ideas and posts will use this list, so please check that nothing is missing or wrong.</p>
+      </div>
+      <div class="sp"></div>
+      <div class="foot"><button class="btn btn-p" id="abGo">Yes, this is right</button></div>
+    </form>
+  </section>
+
+  <!-- 5 Logo, language, website -->
   <section class="scr" data-id="details" data-stage="3">
     <h1>Make the posts yours</h1>
     <p class="lead">Add what you have now. You can send the rest on WhatsApp.</p>
     <form id="detailsForm" class="form" novalidate>
       <div class="field"><span class="lab">Logo <span class="opt">(optional)</span></span>
         <div class="logo-up"><span class="ph" id="logoPh">+</span><div><label class="mini ghost" for="logoFile" id="logoLab" tabindex="0">Add logo</label><input type="file" id="logoFile" accept="image/*" class="vh" tabindex="-1"></div></div></div>
-      <div class="field"><span class="lab">What you sell most, with prices <span class="opt">(we quote these when customers ask "how much?")</span></span>
-        <div id="items" class="itemrows"></div><div><button class="mini ghost" type="button" id="addItem">+ Add another</button></div></div>
       <div class="field"><span class="lab">Language for your posts</span><div class="seg" id="lang"></div></div>
       <div class="field"><label for="web">Your website <span class="opt">(if you have one)</span></label><div class="inp"><input id="web" inputmode="url" autocapitalize="none" placeholder="www.yourshop.in" autocomplete="url"></div></div>
       <div class="note"><b>Photos and videos:</b> send them on WhatsApp any time. Real photos of your work make the best posts.</div>
