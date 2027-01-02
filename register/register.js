@@ -88,7 +88,8 @@
     window.scrollTo(0,0);
   }
   $('back').addEventListener('click', function(){ show(ORDER[ORDER.indexOf(cur)-1]); });
-  window.addEventListener('popstate', function(e){ var id = e.state && e.state.id; if(id === 'social' && S && !S.socialStep && reg) id = home(); if(id && id !== 'study' && (reg || ORDER.indexOf(id) < 1)) show(id, false); });
+  window.addEventListener('popstate', function(e){ var id = e.state && e.state.id; if(id === 'social' && S && !S.socialStep && reg) id = home(); if(id === 'number' && !(S && S.number)) id = reg ? home() : '';
+    if(id && id !== 'study' && (reg || ORDER.indexOf(id) < 1)) show(id, false); });
   function after(id){ return function(){ show(id); }; }
 
   var enter = {
@@ -100,10 +101,16 @@
       $('cField').hidden = true; $('cc').value = ''; $('cGo').textContent = 'Send my code'; $('cAgain').hidden = true; },
     find: function(){
       var sent = pending(); $('fp').value = sent || ''; $('fc').value = ''; asked(Boolean(sent)); },
+    number: function(){
+      $('nPhone').textContent = pretty(S.number.phone); $('nc').value = '';
+      $('nLead').textContent = S.number.delivery === 'team' ? 'Test site: your code is on the team page.' : 'We sent a code to this number. Type it here, so we know our messages will reach you.'; },
+    waitlist: function(){ var f = S.number && !reg && S.number.form;
+      if(f) [['wn','ownerName'],['wp','phone'],['wb','businessName'],['wc','category'],['wa','area'],['wg','gmail']].forEach(function(x){ $(x[0]).value = f[x[1]] || ''; }); },
     basics: function(){
+      var from = S.number && (!reg || S.number.kind === 'change') ? S.number.form : reg;
       $('bLead').textContent = 'You\'re one of our first businesses, so it\'s free. ' + (S.waitingList ? 'Join the waiting list first. It takes a minute.' : 'This takes about 5 minutes.');
       $('bGo').textContent = reg ? 'Save' : S.waitingList ? 'Join the waiting list' : 'Continue'; $('bJoin').textContent = reg ? '' : S.joining;
-      all('#basicsForm input').forEach(function(i){ i.value = reg && reg[i.name] || ''; }); },
+      all('#basicsForm input').forEach(function(i){ i.value = from && from[i.name] || ''; }); },
     hold: function(){ $('hFacts').replaceChildren.apply($('hFacts'), Array.from($('facts').cloneNode(true).children)); $('hYes').hidden = !reg.needsYes; $('hPhone').textContent = pretty(reg.phone); $('hGmail').textContent = reg.gmail; },
     agree: function(){
       // Back from the waiting list: a welcome with their details, and one button that goes straight to Google.
@@ -210,10 +217,32 @@
   };
 
   /* ---------- actions ---------- */
-  onSubmit('waitForm', function(){ return api('waitlist', { name:$('wn').value, phone:$('wp').value, business:$('wb').value, category:$('wc').value, area:$('wa').value, gmail:$('wg').value, words:S.words }).then(function(){ show(reg ? home() : 'waitdone'); }); });
+  // A number that can't be right is caught while they type the form, before anything is sent.
+  function numberOk(id){
+    var inp = $(id), d = inp.value.replace(/\D/g, '').replace(/^(91|0)(?=\d{10}$)/, ''), box = inp.parentNode, note = box.parentNode.querySelector('.numbad');
+    var why = /^[6-9]\d{9}$/.test(d) ? '' : !d ? 'Please enter your WhatsApp number.' : d.length !== 10 ? 'This number has ' + d.length + (d.length === 1 ? ' digit' : ' digits') + '. It should have 10.' : 'This doesn\'t look like an Indian mobile number. Please check it.';
+    if(!note){ note = el('span', { className:'numbad', id:id + 'Bad' }); note.setAttribute('role', 'alert'); box.after(note); }
+    note.textContent = why; note.hidden = !why; box.classList.toggle('bad', Boolean(why)); inp.setAttribute('aria-invalid', why ? 'true' : 'false');
+    return !why; }
+  ['wp','bp'].forEach(function(id){
+    $(id).addEventListener('blur', function(){ if(this.value.trim()) numberOk(id); });
+    $(id).addEventListener('input', function(){ if(this.parentNode.classList.contains('bad')) numberOk(id); }); });
+  function badNumber(id){ if(numberOk(id)) return false; $(id).scrollIntoView({ block:'center' }); $(id).focus({ preventScroll:true }); return true; }
+  // The form is kept by our server. Next comes the code we sent to their WhatsApp.
+  function sent(d, elseTo){
+    if(!d.number){ S.number = null; return show(elseTo || home()); }
+    S.number = d.number; toNumber(); if(d.problem) alertBox(d.problem); else $('nc').focus({ preventScroll:true }); }
+  function numberAddress(){ return '/register/?at=number' + (invite ? '&invite=' + encodeURIComponent(invite) : ''); }
+  function toNumber(){ show('number'); history.replaceState({ id:'number' }, '', numberAddress()); }
+  onSubmit('waitForm', function(){ return badNumber('wp') ? Promise.resolve() : api('waitlist', { name:$('wn').value, phone:$('wp').value, business:$('wb').value, category:$('wc').value, area:$('wa').value, gmail:$('wg').value, words:S.words }).then(function(d){ sent(d, reg ? '' : 'waitdone'); }); });
   onSubmit('basicsForm', function(){
+    if(badNumber('bp')) return Promise.resolve();
     var d = {}; all('#basicsForm input').forEach(function(i){ d[i.name] = i.value; });
-    return (reg ? api('save', { step:'basics', data:d }) : api('start', Object.assign({ invite:invite, words:S.words }, d))).then(function(){ show(home()); }); });
+    return (reg ? api('save', { step:'basics', data:d }) : api('start', Object.assign({ invite:invite, words:S.words }, d))).then(function(x){ sent(x); }); });
+  onSubmit('numberForm', function(){ return api('number-verify', { code:$('nc').value.replace(/\s/g, '') }).then(function(){ S.number = null; mine = null; show(home()); }); });
+  $('nAgain').addEventListener('click', function(){ run(this, function(){ return api('number-code', {}).then(function(){
+    var b = $('nAgain'); $('nc').value = ''; $('nc').focus(); b.textContent = 'New code sent'; setTimeout(function(){ b.textContent = 'Send a new code'; }, 8000); }); }); });
+  $('nEdit').addEventListener('click', function(){ var to = reg || S.invited ? 'basics' : 'waitlist', id = to === 'basics' ? 'bp' : 'wp'; show(to); $(id).focus(); $(id).select(); });
   onSubmit('agreeForm', function(){
     var w = straight(), answer = document.querySelector('#ask input:checked');
     if(!answer){ $('askErr').hidden = false; $('ask').scrollIntoView({ block:'center' }); $('ask').querySelector('input').focus({ preventScroll:true }); return Promise.resolve(); }
@@ -370,11 +399,11 @@
       var at = params.get('at'), problem = PROBLEMS[params.get('problem')];
       if(!at && reg && reg.next === 'done' && reg.google.status === 'connected') fresh();
       onlyAbout = at === 'about' && Boolean(reg) && reg.next !== 'hold';
-      var to = at === 'code' && S.link ? 'code' : at === 'find' && !reg && S.delivery !== 'off' ? 'find' : !reg ? (S.invited ? 'basics' : 'waitlist') : (at === 'google' || at === 'social' && (S.socialStep || S.metaReady)) && reg.agreed && reg.next !== 'hold' ? at : onlyAbout && reg.agreed ? at : home();
+      var to = S.number && (!reg || at === 'number' && S.number.kind === 'change') && ['find','code'].indexOf(at) < 0 ? 'number' : at === 'code' && S.link ? 'code' : at === 'find' && !reg && S.delivery !== 'off' ? 'find' : !reg ? (S.invited ? 'basics' : 'waitlist') : (at === 'google' || at === 'social' && (S.socialStep || S.metaReady)) && reg.agreed && reg.next !== 'hold' ? at : onlyAbout && reg.agreed ? at : home();
       // Back from Google with everything in place: go straight on.
       if(at === 'google' && !problem && reg && reg.google.status === 'connected' && !offer()) to = home();
       show(to, false); // The code screen keeps its address: phones often reload the page after a look at WhatsApp for the code.
-      history.replaceState({ id:to }, '', to === 'find' ? findAddress() : '/register/' + (to === 'code' ? '?at=code' : !reg && invite ? '?invite=' + encodeURIComponent(invite) : ''));
+      history.replaceState({ id:to }, '', to === 'find' ? findAddress() : to === 'number' ? numberAddress() : '/register/' + (to === 'code' ? '?at=code' : !reg && invite ? '?invite=' + encodeURIComponent(invite) : ''));
       params = new URLSearchParams();
       if(problem) alertBox(problem);
     }).catch(function(e){ show('offline', false); alertBox(e.message); });

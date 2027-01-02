@@ -215,7 +215,7 @@ h1 em{font-style:normal;color:var(--plum-l)}
 .alert .btn{margin-top:12px}
 .pw{display:grid;gap:12px;padding:16px;border-radius:16px;border:1px solid var(--line2)}
 .pw[hidden]{display:none}
-[data-id="agree"] .foot,[data-id="done"] .foot,#gList:not([hidden])~.foot{position:static;background:none}
+[data-id="number"] .foot,[data-id="waitlist"] .foot,[data-id="basics"] .foot,[data-id="agree"] .foot,[data-id="done"] .foot,#gList:not([hidden])~.foot{position:static;background:none}
 #pwNote.bad{color:#ffb3b3}
 .mine{margin:4px 20px 8px;padding:8px 8px 8px 14px;border-radius:14px;border:1px solid var(--line2);color:var(--muted);font-size:14.5px;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .mine[hidden]{display:none}
@@ -223,7 +223,8 @@ h1 em{font-style:normal;color:var(--plum-l)}
 .mine span{min-width:0;overflow-wrap:anywhere}
 .mine b{color:var(--fg)}
 .mine .link{flex:none}
-.inp.bad{border-color:var(--bad)}
+.inp.bad{border-color:var(--bad)}.numbad{color:#ffb3b3;font-size:14px}
+.numcard{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-radius:14px;border:1px solid var(--line2);background:var(--field)}.numcard small{display:block;color:var(--muted);font-size:13.5px}.numcard b{font-size:18px;white-space:nowrap}.numcard .link{flex:none}
 .glogo{width:44px;height:44px;border-radius:12px;background:#fff;display:grid;place-items:center;flex:none}.glogo svg{width:24px;height:24px}
 .biz button>span:last-child{min-width:0}
 .itemrows{display:grid;gap:8px}.itemrow{display:grid;grid-template-columns:1fr 96px 32px;gap:8px}
@@ -324,6 +325,16 @@ a.link{display:block;text-align:center}
       <div class="sp"></div>
       <div class="foot"><button class="btn btn-p" id="fGo">Send my code</button><button class="link" type="button" id="fAgain" hidden>Send a new code</button><button class="link" type="button" id="fJoin">I haven't joined yet</button></div>
       <p class="hint" id="fHelp" hidden>No code? Check the number above, or <a class="wa" href="#" data-msg="Hi Vyabix, I need help opening my registration." target="_blank" rel="noopener">message us on WhatsApp</a>.</p>
+    </form>
+  </section>
+  <section class="scr" data-id="number">
+    <h1>Check your <em>WhatsApp</em></h1>
+    <p class="lead" id="nLead"></p>
+    <form id="numberForm" class="form" novalidate>
+      <div class="numcard"><span><small>WhatsApp number</small><b id="nPhone"></b></span><button class="link" type="button" id="nEdit">Change number</button></div>
+      <div class="field"><label for="nc">6-digit code</label><div class="inp"><input id="nc" inputmode="numeric" autocomplete="one-time-code" maxlength="7"></div><span class="hint">It works for 10 minutes.</span></div>
+      <div class="foot"><button class="btn btn-p">Confirm my number</button><button class="link" type="button" id="nAgain">Send a new code</button></div>
+      <p class="hint">No code? Check that the number above is right and has WhatsApp. Your details are saved, so you can also <a class="wa" href="#" data-msg="Hi Vyabix, I filled in the sign-up form but did not get the WhatsApp code." target="_blank" rel="noopener">message us on WhatsApp</a>.</p>
     </form>
   </section>
   <section class="scr" data-id="code">
