@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, test } from 'node:test';
-import { resetWorld, startBlobs, world } from './harness.mjs';
+import { resetWorld, startBlobs, withCode, world } from './harness.mjs';
 
 const { default: register } = await import('../netlify/functions/register.mjs');
 const { default: team } = await import('../netlify/functions/register-team.mjs');
@@ -30,7 +30,8 @@ function browser() {
     if (set) { const [k, v] = set.split(';')[0].split('='); jar[k] = v; }
     return { status: res.status, to: res.headers.get('location'), set, body: (res.headers.get('content-type') || '').includes('json') ? await res.json() : null };
   };
-  return { jar, reg: (a, b, h) => send(register, `/api/register/${a}`, b, h), team: (a, b, h) => send(team, `/api/register-team/${a}`, b, h) };
+  const raw = (a, b, h) => send(register, `/api/register/${a}`, b, h);
+  return { jar, reg: async (a, b, h) => withCode(await raw(a, b, h), raw, { deploy: { context: 'production' } }), team: (a, b, h) => send(team, `/api/register-team/${a}`, b, h) };
 }
 
 let n = 0;

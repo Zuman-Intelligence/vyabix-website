@@ -130,3 +130,16 @@ globalThis.fetch = async (input, options = {}) => {
   const [status, body] = reply(url, options.body, options);
   return Response.json(body, { status });
 };
+
+/** Types the code for a form that was just sent, so that tests about what comes after can start from a registration. */
+export async function withCode(res, post, context) {
+  const phone = res.body?.number?.phone;
+  if (!phone) return res;
+  const { db } = await import('../netlify/lib/store.mjs'), { decrypt } = await import('../netlify/lib/security.mjs');
+  const store = db(context), { code } = await store.getLogin('code', phone);
+  const at = world.sent.findLastIndex((m) => m.to === `91${phone}` && m.code === decrypt(code));
+  if (at >= 0) world.sent.splice(at, 1);
+  const done = await post('number-verify', { code: decrypt(code) });
+  await store.dropLogin('code', phone);
+  return done;
+}

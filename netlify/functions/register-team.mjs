@@ -6,6 +6,7 @@ import { delivery, waitingCodes } from '../lib/login.mjs';
 import { quiet } from '../lib/quiet.mjs';
 import { ourAccount, stopManaging } from '../lib/manager.mjs';
 import { linkToken, needsYes, tellOwner } from '../lib/invites.mjs';
+import { enroll, numbersOpen } from '../lib/enroll.mjs';
 import { tellBotminds } from '../lib/botminds.mjs';
 import { allStopped, allYes, setStopped } from '../lib/stop.mjs';
 import { messageOwner, whatsappReady } from '../lib/whatsapp.mjs';
@@ -38,6 +39,7 @@ function row(r, testers, origin, stops, yes) {
     items: itemsOf(r).map((i) => (i.price ? `${i.name} ₹${i.price}` : i.name)).join(', '),
     approver: r.team?.approver || '', ideaTime: r.team?.ideaTime || '', hasLogo: Boolean(r.logoAt),
     firstScore: first?.score ?? null, firstDay: first?.day || '', score: last?.score ?? null, scoreOutOf: last ? outOf(last) : null, firstOutOf: first ? outOf(first) : null, scoreDay: last?.day || '',
+    numberProved: r.numberProved?.how || (yes.has(r.phone) ? 'yes' : ''),
     agreed: agreed(r), autoReplies: autoReplies(r),
     problems: last?.problems || [], stats: last?.stats || null,
     link: `${origin}/api/register/open?t=${linkToken(r.id)}`, readyAt: r.readyAt || '', told: r.told || '',
@@ -53,7 +55,8 @@ const actions = {
     regs.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     waitlist.sort((a, b) => b.at.localeCompare(a.at));
     const known = new Set(regs.map((r) => r.phone));
-    return json({ testSite: context?.deploy?.context !== 'production', testing: googleTesting(), googleReady: googleReady(), testUsersUrl: testUsersUrl(), manager: us && { email: us.email, expiresAt: us.expiresAt, ended: us.ended, renew: us.renew }, testers, waitlist: waitlist.filter((w) => !known.has(w.phone)), registrations: regs.map((r) => row(r, testers, url.origin, stops, yes)) });
+    const numbers = (await numbersOpen(store, regs)).map(({ id, at, phone, details: d }) => ({ id, at, phone, ownerName: d.ownerName, businessName: d.businessName, gmail: d.gmail }));
+    return json({ numbers, testSite: context?.deploy?.context !== 'production', testing: googleTesting(), googleReady: googleReady(), testUsersUrl: testUsersUrl(), manager: us && { email: us.email, expiresAt: us.expiresAt, ended: us.ended, renew: us.renew }, testers, waitlist: waitlist.filter((w) => !known.has(w.phone)), registrations: regs.map((r) => row(r, testers, url.origin, stops, yes)) });
   },
   // Signs in Vyabix's own Google account, which becomes manager of the listings.
   async 'GET google'({ store, url }) {
@@ -75,6 +78,15 @@ const actions = {
     if (list.length > 100) throw new InputError('Google allows 100 test users at most.');
     await store.setTesters(list);
     return json({ testers: list });
+  },
+  // One of us has spoken to them and the number is right, but the code never came.
+  async 'POST number-ok'({ store, body, url, context }) {
+    const u = await store.getUnproved(String(body.id));
+    if (!u || u.kind !== 'join' || u.joinedAs) return json({ error: 'Not found' }, 404);
+    if ((await store.byPhone(u.phone)).length) throw new InputError('This number is already registered.');
+    const made = await enroll(store, { ...u, proved: 'team' }, url.origin, context);
+    await store.putUnproved({ ...u, joinedAs: made.id });
+    return json({ ok: true });
   },
   // The Gmail is in Google's list now, so the owner can come back and sign in.
   async 'POST ready'({ store, body, context }) {
