@@ -4,6 +4,7 @@
 |---|---|
 | `/register/?invite=CODE` | Registration for invited friends. Free, no payment step. |
 | `/register/` | Without an invite: a waiting list form. With an unfinished registration in that browser: continues it. With a finished one: an empty page for the next business, and a link back to the finished one. A WhatsApp number that is already registered gets a link to `/login/` instead of a second registration. |
+| `/register/?at=number` | After the first form: the code we sent to the WhatsApp number typed there. Only then is the person registered (`netlify/lib/enroll.mjs`). The form is kept first, for 30 days: people who never type the code are listed on the team page as "Number not verified", and the team gets one email after half an hour (checked hourly, 9:30 AM to 6:30 PM). A code again after a minute, 5 an hour for each number, 3 numbers for each browser. Changing the number later needs a code too. Where codes are off, the form registers as before. |
 | `/register/?at=find` | "Already joined? Continue here": the WhatsApp number, a code, then their registration where they stopped. For people who lost the personal link or use another browser. It answers the same for every number. |
 | `/register/team/` | Private list of registrations, scores and personal links. Needs `TEAM_KEY`. |
 | `/login/` | Customer login and dashboard: see [login.md](login.md). |
