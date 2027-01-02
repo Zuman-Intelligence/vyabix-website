@@ -90,6 +90,14 @@ test('silence, a failure and refused language hints', async () => {
   assert.deepEqual((({ kind, items, question }) => ({ kind, items, question }))(await go('describe', { said: 'kadai', version })), { kind: 'Shop', items: [{ name: 'Tea', price: '' }], question: 'Which items do you sell most?' });
 });
 
+test('a kind of business that is too long ends at a whole word', async () => {
+  const { go } = await owner();
+  for (const [kind, want] of [['Commercial and residential interior and exterior fit-out company', 'Commercial and residential interior and exterior fit-out'], [`${'A'.repeat(50)} sales and servicing`, `${'A'.repeat(50)} sales`], ['B'.repeat(70), 'B'.repeat(60)]]) {
+    world.list = { ...world.list, kind };
+    assert.equal((await go('describe', { said: 'fit-out', version })).kind, want);
+  }
+});
+
 test('not before "I agree", not with old wording, not without a key, and not without end', async () => {
   const early = await owner({ agreed: false });
   for (const step of ['hear', 'describe']) assert.match((await early.go(step, { said: 'Glass work', sound: sound(WEBM), version })).error, /agree first/);

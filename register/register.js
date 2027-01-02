@@ -247,11 +247,14 @@
   $('retry').addEventListener('click', start);
 
   function addItem(item){
-    var n = el('input', { value:item.name || '', placeholder:'Item' }), p = el('input', { value:item.price || '', placeholder:'Price', inputMode:'decimal' });
+    var n = el('textarea', { value:item.name || '', placeholder:'Item', rows:1, maxLength:80 }), p = el('input', { value:item.price || '', placeholder:'Price', inputMode:'decimal' });
     n.setAttribute('aria-label', 'Item name'); p.setAttribute('aria-label', 'Price in rupees');
     var row = el('div', { className:'itemrow' }, [el('div', { className:'inp' }, [n]), el('div', { className:'inp' }, [el('span', { className:'pre', textContent:'₹' }), p])]);
     var x = el('button', { type:'button', textContent:'×', onclick:function(){ row.remove(); } }); x.setAttribute('aria-label', 'Remove item');
-    row.append(x); $('items').append(row); return n; }
+    row.append(x); $('items').append(row);
+    // A long name takes a second line, so that the owner can read all of it.
+    var grow = function(){ n.style.height = 'auto'; n.style.height = n.scrollHeight + 'px'; };
+    n.addEventListener('input', grow); grow(); return n; }
   $('addItem').addEventListener('click', function(){ addItem({}).focus(); });
 
   /* ---------- what the business does: spoken or typed, made into a list, checked by the owner ---------- */
@@ -295,7 +298,7 @@
   $('abRec').addEventListener('click', record);
   $('abMake').addEventListener('click', function(){ working(this, makeList); });
   onSubmit('aboutForm', function(){
-    var items = all('#items .itemrow').map(function(r){ var i = all('input', r); return { name:i[0].value, price:i[1].value }; }), before = reg.next;
+    var items = all('#items .itemrow').map(function(r){ var i = all('input,textarea', r); return { name:i[0].value, price:i[1].value }; }), before = reg.next;
     return api('save', { step:'about', data:{ kind:$('abKind').value, items:items } }).then(function(){ show(onlyAbout ? 'done' : before === 'details' ? 'details' : home()); onlyAbout = false; }); });
   $('logoLab').addEventListener('keydown', function(e){ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); $('logoFile').click(); } });
   $('logoFile').addEventListener('change', function(){

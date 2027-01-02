@@ -280,7 +280,7 @@ const posts = {
       change(r);
       if (!['basics', 'about'].includes(body.step)) finishStep(r, body.step);
       // "I agree", the details and the end are told from the registration itself.
-      const step = body.step === 'google' && !r.google?.location ? 'google_skipped' : { social: 'social_saved', about: 'services_saved', details: 'details_saved', team: 'approver_saved' }[body.step];
+      const step = body.step === 'google' && !r.google?.location ? 'google_skipped' : { social: 'social_saved', details: 'details_saved', team: 'approver_saved' }[body.step];
       if (step) note(r, step);
     });
     if (body.step === 'basics') {
