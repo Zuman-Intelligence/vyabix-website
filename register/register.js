@@ -236,7 +236,7 @@
   // The first thing we ask is the number. The questions open after its code.
   function first(){ return !S.number || S.number.kind !== 'join' ? 'phone' : !S.number.ready ? 'number' : S.invited ? 'basics' : 'waitlist'; }
   function numCard(id){ var n = S.number; $(id).hidden = !n; if(!n) return;
-    $(id).querySelector('small').textContent = n.proved ? 'WhatsApp number, confirmed \u2713' : 'WhatsApp number'; $(id).querySelector('b').textContent = pretty(n.phone); }
+    $(id).querySelector('small').textContent = n.proved ? 'Number confirmed \u2713' : 'WhatsApp number'; $(id).querySelector('b').textContent = pretty(n.phone); }
   function editNumber(){ show('phone'); $('wp').focus(); $('wp').select(); }
   ['wCard','bCard'].forEach(function(id){ $(id).querySelector('button').addEventListener('click', editNumber); });
   function badNumber(id){ if(numberOk(id)) return false; $(id).scrollIntoView({ block:'center' }); $(id).focus({ preventScroll:true }); return true; }
