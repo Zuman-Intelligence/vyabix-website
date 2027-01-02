@@ -348,9 +348,10 @@
     var f = this.files[0]; if(!f) return; var url = URL.createObjectURL(f), img = new Image(); this.value = '';
     img.onerror = function(){ alertBox('We couldn\'t open that picture. Please try a PNG or JPG.'); };
     img.onload = function(){
-      var k = Math.min(1, 800/Math.max(img.width, img.height)), c = el('canvas', { width:Math.max(1, Math.round(img.width*k)), height:Math.max(1, Math.round(img.height*k)) });
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-      var type = 'image/png', data = c.toDataURL(type); if(data.length > 1.5e6){ type = 'image/jpeg'; data = c.toDataURL(type, .88); }
+      // Always a PNG, smaller if need be: a JPG would turn a see-through logo's background black.
+      var type = 'image/png', data, sizes = [800, 600, 400];
+      do { var k = Math.min(1, sizes.shift()/Math.max(img.width, img.height)), c = el('canvas', { width:Math.max(1, Math.round(img.width*k)), height:Math.max(1, Math.round(img.height*k)) });
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); data = c.toDataURL(type); } while(data.length > 1.5e6 && sizes.length);
       $('logoLab').textContent = 'Saving…';
       api('logo', { type:type, data:data.split(',')[1] }).then(function(){ $('logoPh').replaceChildren(el('img', { src:url, alt:'Your logo' })); })
         .catch(function(e){ alertBox(e.message); }).then(function(){ $('logoLab').textContent = reg.hasLogo ? 'Change logo' : 'Add logo'; }); };
