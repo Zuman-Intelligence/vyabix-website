@@ -3,7 +3,13 @@
 const V = 'v26.0';
 const SCOPES = ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts', 'instagram_basic', 'instagram_content_publish', 'instagram_manage_insights', 'business_management'];
 
-export const metaReady = () => Boolean(process.env.META_APP_ID && process.env.META_APP_SECRET);
+// Facebook and Instagram can have a Meta app of their own, apart from the one that carries WhatsApp (META_APP_SECRET signs its messages).
+// Both of its settings must be there, so that one app's ID is never sent with the other's secret.
+const ids = () => {
+  const { META_SOCIAL_APP_ID: id, META_SOCIAL_APP_SECRET: secret, META_APP_ID, META_APP_SECRET } = process.env;
+  return id || secret ? { id, secret } : { id: META_APP_ID, secret: META_APP_SECRET };
+};
+export const metaReady = () => Boolean(ids().id && ids().secret);
 
 async function graph(path, params) {
   const res = await fetch(`https://graph.facebook.com/${V}/${path}?${new URLSearchParams(params)}`, { signal: AbortSignal.timeout(8000) });
@@ -14,13 +20,13 @@ async function graph(path, params) {
 
 export function metaSignInUrl({ redirectUri, state }) {
   return `https://www.facebook.com/${V}/dialog/oauth?${new URLSearchParams({
-    client_id: process.env.META_APP_ID, redirect_uri: redirectUri, state, response_type: 'code', scope: SCOPES.join(','),
+    client_id: ids().id, redirect_uri: redirectUri, state, response_type: 'code', scope: SCOPES.join(','),
   })}`;
 }
 
 /** Returns the owner's Pages, each with its own access token and linked Instagram account. */
 export async function exchangeMetaCode(code, redirectUri) {
-  const app = { client_id: process.env.META_APP_ID, client_secret: process.env.META_APP_SECRET };
+  const app = { client_id: ids().id, client_secret: ids().secret };
   const short = await graph('oauth/access_token', { ...app, redirect_uri: redirectUri, code });
   const long = await graph('oauth/access_token', { ...app, grant_type: 'fb_exchange_token', fb_exchange_token: short.access_token });
   const pages = await graph('me/accounts', {

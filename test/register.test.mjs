@@ -8,7 +8,7 @@ const { readProfile } = await import('../netlify/lib/google.mjs');
 const { scoreProfile } = await import('../netlify/lib/score.mjs');
 const { buildReport, missingWords } = await import('../netlify/lib/report.mjs');
 const { tidy } = await import('../netlify/functions/register-tidy.mjs');
-const { CONSENTS } = await import('../netlify/lib/registration.mjs');
+const { CONSENTS, openStep } = await import('../netlify/lib/registration.mjs');
 const { saveYes } = await import('../netlify/lib/stop.mjs');
 const { teamEmail } = await import('../netlify/lib/invites.mjs');
 const { db } = await import('../netlify/lib/store.mjs');
@@ -64,12 +64,10 @@ test('a friend registers from invite to first score', async () => {
   r = (await b.reg('google-pick', { location: 'locations/11' })).body.registration;
   assert.equal(r.google.status, 'connected');
   assert.equal('businesses' in r.google.business, false, 'the other listings are not kept');
-  await b.reg('save', { step: 'social', data: { instagram: 'https://instagram.com/testbakery/?x=1', facebook: '' } });
   await b.reg('save', { step: 'details', data: { items: [{ name: 'Cake', price: '650' }, {}], language: 'Tamil', website: 'bakery.example' } });
   await b.reg('save', { step: 'team', data: { approver: '', ideaTime: '9:00 AM' } });
   r = (await b.reg('baseline', {})).body.registration;
   assert.equal(r.next, 'done');
-  assert.equal(r.social.instagram, 'testbakery');
   assert.equal(r.details.website, 'https://bakery.example/');
   assert.equal(r.score.stats.views, 60);
   assert.equal(r.score.stats.calls, 15);
@@ -101,12 +99,14 @@ test('the waiting list asks for the Gmail, greets at once, and the link follows 
   Object.assign(process.env, { WHATSAPP_TOKEN: 'wt', WHATSAPP_PHONE_ID: '1', WHATSAPP_JOINED_TEMPLATE: 'joined_t', WHATSAPP_READY_TEMPLATE: 'ready_t' }); world.sent.length = 0;
   try {
     const b = browser(), { words } = (await b.reg('state')).body, me = who();
-    const form = { name: 'Ravi', phone: me.phone, business: 'Ravi Stores', words };
+    const form = { name: 'Ravi', phone: me.phone, business: 'Ravi Stores', category: 'Glass work', area: 'Gandhipuram, Coimbatore', words };
+    for (const gap of ['category', 'area']) assert.match((await b.reg('waitlist', { ...form, [gap]: ' ', gmail: 'walkin@gmail.com' })).body.error, /kind of shop|area and city/);
     assert.equal((await b.reg('waitlist', { ...form, gmail: 'not an email' })).status, 400);
     assert.equal((await b.reg('waitlist', form)).body.registration, undefined, 'a page opened before is only noted');
     assert.equal(world.sent.length, 0);
     const r = (await b.reg('waitlist', { ...form, gmail: 'walkin@gmail.com' })).body.registration;
     assert.deepEqual([r.next, r.gmail], ['hold', 'walkin@gmail.com']);
+    assert.deepEqual([r.category, r.area], ['Glass work', 'Gandhipuram, Coimbatore'], 'the daily ideas need both');
     assert.deepEqual(world.sent.map((m) => m.name), ['joined_t']);
     const list = (await t.team('list')).body, row = list.registrations.find((x) => x.phone === r.phone);
     assert.equal(list.waitlist.some((w) => w.phone === r.phone), false, 'shown once');
@@ -472,4 +472,20 @@ test('register page: every part has its own name, so nothing lands on another sc
   const html = await (await import('node:fs/promises')).readFile(new URL('../register/index.html', import.meta.url), 'utf8');
   const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(ids.filter((x, i) => ids.indexOf(x) !== i), []);
+});
+
+test('the Instagram and Facebook screen is out for now, and nobody gets stuck on it', async () => {
+  const t = await teamUser(); await t.team('testers', { list: 'shop@gmail.com' });
+  const b = await signedUp(); await agree(b);
+  assert.equal((await b.reg('state')).body.socialStep, false);
+  let r = (await b.reg('save', { step: 'google', data: {} })).body.registration;
+  assert.equal(r.next, 'details', 'someone who stopped on that screen carries on with the shop details');
+  // A page that was open since before the change can still save it.
+  r = (await b.reg('save', { step: 'social', data: { instagram: 'testbakery' } })).body.registration;
+  assert.equal(r.social.instagram, 'testbakery');
+  assert.equal(r.next, 'details');
+  // Once the screen is back, only people who haven't finished see it.
+  const steps = ['agree', 'google', 'social', 'details'], done = ['agree', 'google', 'details'];
+  assert.equal(openStep({ done }, steps), 'social');
+  assert.equal(openStep({ done, completedAt: '2027-01-01T00:00:00Z' }, steps), undefined);
 });

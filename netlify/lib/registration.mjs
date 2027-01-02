@@ -1,7 +1,11 @@
 // What a registration holds, how each step is checked, and which step comes next.
 import { googleTesting } from './google.mjs';
 
-export const STEPS = ['agree', 'google', 'social', 'details', 'team', 'baseline'];
+// Instagram and Facebook are left out of the registration for now. To bring the screen back, change this to true.
+export const SOCIAL_STEP = false;
+export const STEPS = ['agree', 'google', ...(SOCIAL_STEP ? ['social'] : []), 'details', 'team', 'baseline'];
+// The first step still open. Owners who finished while the Instagram and Facebook screen was out are never sent back to it.
+export const openStep = (r, steps = STEPS) => steps.find((s) => !(r.done || []).includes(s) && !(s === 'social' && r.completedAt));
 const CONNECT_DAYS = 7;
 
 // Shown before Google sign-in and saved word for word with each acceptance.
@@ -113,7 +117,13 @@ export const basics = (d) => ({
   category: text(d.category, 60),
 });
 
-export const waiting = (d) => ({ name: text(d.name, 80, 'your name'), phone: phone(d.phone), business: text(d.business, 120, 'your business name'), ...(d.words === JOIN_VERSION && { words: JOIN_VERSION, text: WAITING }) });
+/** The daily ideas need these two. Pages opened before a form asked for one don't send it, and those owners carry on. */
+export function aboutShop(d) {
+  if (d.category !== undefined) text(d.category, 60, 'what kind of shop it is');
+  if (d.area !== undefined) text(d.area, 120, 'your area and city');
+}
+
+export const waiting = (d) => ({ name: text(d.name, 80, 'your name'), phone: phone(d.phone), business: text(d.business, 120, 'your business name'), category: text(d.category, 60), area: text(d.area, 120), ...(d.words === JOIN_VERSION && { words: JOIN_VERSION, text: WAITING }) });
 
 /** Checks one step's answers and returns the change to make to the registration. */
 export const saves = {
@@ -213,7 +223,7 @@ export const connectExpiry = (endsIn) => (endsIn || googleTesting() ? new Date(D
 export function nextStep(r, status) {
   // The team has to add the Gmail in Google before anything else can work.
   if (status === 'waiting') return 'hold';
-  const open = STEPS.find((s) => !(r.done || []).includes(s));
+  const open = openStep(r);
   if (open) return (r.done || []).includes('agree') && !agreed(r) ? 'agree' : open;
   return status === 'connected' && !needsRenewal(r) ? 'done' : 'google';
 }

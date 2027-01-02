@@ -33,7 +33,7 @@ export function resetWorld() {
     email: 'shop@gmail.com', scope: 'openid https://www.googleapis.com/auth/business.manage', refreshFails: false, refreshError: 'invalid_grant', reviewsFail: false, v4Off: false,
     locations: [bakery, { ...bakery, name: 'locations/12', title: 'Test Bakery Express', metadata: {} }], calls: [], sent: [], posts: null, reachFails: false, whatsappFails: false,
     // Vyabix's own account signs in as team@vyabix.test and gets its own tokens.
-    endsIn: 0, ownWordsFail: false, manager: '', managerFails: 0, inviteSlow: 0, inviteAgain: 409,
+    endsIn: 0, ownWordsFail: false, manager: '', managerFails: 0, inviteSlow: 0, inviteAgain: 409, meta: [], metaPages: null, metaFails: 0,
   });
 }
 resetWorld();
@@ -88,6 +88,15 @@ function reply(url, body, { method = 'GET', headers } = {}) {
   }
   if (p.endsWith('/media') && u.host !== 'graph.facebook.com') return [200, { totalMediaItemCount: 38, mediaItems: [{ mediaFormat: 'PHOTO', createTime: ago(20) }] }];
   if (p.endsWith('/localPosts')) return [200, world.posts ? { localPosts: world.posts } : {}];
+  // Publishing on Facebook and Instagram: `world.meta` keeps what was asked, `world.metaPages` the Pages the owner allowed.
+  if (u.host === 'graph.facebook.com' && method !== 'GET' && !p.endsWith('/messages')) {
+    const path = p.replace(/^\/v[\d.]+\//, ''); world.meta.push({ method, path, body: body ? JSON.parse(body) : null });
+    if (world.metaFails) return [400, { error: { code: world.metaFails, message: 'no' } }];
+    return [200, method === 'DELETE' ? { success: true } : path.endsWith('/photos') ? { id: '70', post_id: `7_${world.meta.length}` } : { id: path.endsWith('/feed') ? `7_${world.meta.length}` : path.endsWith('/media') ? '800' : '801' }];
+  }
+  if (p.endsWith('/800')) return [200, { status_code: 'FINISHED' }];
+  if (/\/(7_\d+|801)$/.test(p)) return [200, { permalink_url: 'https://www.facebook.com/made', permalink: 'https://www.instagram.com/p/made/' }];
+  if (p.endsWith('/me/accounts') && world.metaPages) return [200, { data: world.metaPages }];
   if (p.endsWith('/oauth/access_token')) return [200, { access_token: 'meta-secret' }];
   if (p.endsWith('/me/accounts')) return [200, { data: [{ id: '7', name: 'Test Page', access_token: 'page-secret', instagram_business_account: { id: '8', username: 'testbakery', followers_count: 820 } }] }];
   if (p.endsWith('/messages')) {

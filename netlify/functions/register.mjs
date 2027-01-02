@@ -4,7 +4,7 @@ import { exchangeMetaCode, metaReady, metaSignInUrl } from '../lib/meta.mjs';
 import { becomeManager, ourAccount, saveOurAccount } from '../lib/manager.mjs';
 import { record, recordAbout, tellBotminds, tellWaiting } from '../lib/botminds.mjs';
 import { runCheck } from '../lib/check.mjs';
-import { CONSENTS, InputError, agreed, basics, connectExpiry, finishStep, googleStatus, joined, managerConsent, note, ownerView, phone, saves, waiting, JOINING, JOIN_VERSION, MANAGER, WAITING } from '../lib/registration.mjs';
+import { CONSENTS, InputError, aboutShop, agreed, basics, connectExpiry, finishStep, googleStatus, joined, managerConsent, note, ownerView, phone, saves, waiting, JOINING, JOIN_VERSION, MANAGER, SOCIAL_STEP, WAITING } from '../lib/registration.mjs';
 import { checkCode, delivery, requestCode } from '../lib/login.mjs';
 import { knowGoogle, learnGoogle } from '../lib/google-app.mjs';
 import { greet, needsYes, tellTeam } from '../lib/invites.mjs';
@@ -77,7 +77,7 @@ const gets = {
       invited: invited(url.searchParams.get('invite')) || invited(reg?.invite),
       consents: CONSENTS, joining: JOINING, waitingWords: WAITING, words: JOIN_VERSION, waitingList: googleTesting(),
       manager: us && !us.ended ? MANAGER.text : '',
-      googleReady: googleReady(), metaReady: metaReady(), delivery: delivery(context),
+      googleReady: googleReady(), metaReady: metaReady(), socialStep: SOCIAL_STEP, delivery: delivery(context),
       link: link && link.id !== reg?.id ? { ending: link.phone.slice(-4), delivery: delivery(context) } : null,
       registration: reg ? await shown(store, reg) : null,
     });
@@ -204,8 +204,7 @@ const posts = {
     const invite = invited(body.invite) ? body.invite : reg?.invite;
     if (!invited(invite)) throw new InputError('This link needs a valid invite. Please ask us for a new one.');
     const details = basics(body);
-    // Pages opened before this question was added don't have it.
-    if (body.words === JOIN_VERSION && !details.category) throw new InputError('Please enter what kind of shop it is.');
+    aboutShop(body);
     await refuseTaken(store, details.phone);
     return join(store, { ...details, invite: String(invite) }, body.words, url, context);
   },
@@ -259,8 +258,9 @@ const posts = {
 
   // With the Gmail, it is a registration that waits for our team. Pages opened before we asked for it, and more than our limit a day, are only noted.
   async waitlist({ body, store, url, context }) {
+    aboutShop(body);
     const entry = { ...waiting(body), at: new Date().toISOString() };
-    const details = body.gmail !== undefined && basics({ ownerName: body.name, phone: body.phone, businessName: body.business, gmail: body.gmail });
+    const details = body.gmail !== undefined && basics({ ownerName: body.name, phone: body.phone, businessName: body.business, category: body.category, area: body.area, gmail: body.gmail });
     await refuseTaken(store, entry.phone);
     if (details && body.words === JOIN_VERSION && await roomToday(store)) return join(store, details, body.words, url, context);
     await store.addWaitlist(entry);
@@ -271,6 +271,7 @@ const posts = {
   async save({ body, reg, store, url, context }) {
     const check = Object.hasOwn(saves, body.step) && saves[body.step];
     if (!check) throw new InputError('Unknown step.');
+    if (body.step === 'basics') aboutShop(body.data || {});
     const change = check(body.data || {});
     if (body.step === 'basics') await refuseTaken(store, basics(body.data || {}).phone, reg.id);
     const answer = await changed(store, reg, (r) => {

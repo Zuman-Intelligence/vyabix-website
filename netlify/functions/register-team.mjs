@@ -1,7 +1,7 @@
 // The team's private list of registrations, at /register/team/.
 import { runCheck } from '../lib/check.mjs';
 import { SIGN_IN, googleReady, googleTesting, revoke, signInUrl, testUsersUrl } from '../lib/google.mjs';
-import { InputError, STEPS, agreed, autoReplies, email, forgetGoogle, googleStatus, isManaged, needsRenewal, outOf } from '../lib/registration.mjs';
+import { InputError, agreed, autoReplies, email, forgetGoogle, googleStatus, isManaged, needsRenewal, openStep, outOf } from '../lib/registration.mjs';
 import { delivery, waitingCodes } from '../lib/login.mjs';
 import { quiet } from '../lib/quiet.mjs';
 import { ourAccount, stopManaging } from '../lib/manager.mjs';
@@ -30,7 +30,7 @@ function row(r, testers, origin, stops, yes) {
   return {
     id: r.id, createdAt: r.createdAt, completedAt: r.completedAt || '',
     ownerName: r.ownerName, phone: r.phone, businessName: r.businessName, area: r.area, gmail: r.gmail,
-    step: STEPS.find((s) => !(r.done || []).includes(s)) || 'finished',
+    step: openStep(r) || 'finished',
     google: googleStatus(r, testers), googleEmail: r.google?.email || '', googleBusiness: r.google?.title || '', placeId: r.google?.placeId || '',
     googleVerified: r.google?.location ? r.google.verified ?? null : null, googleExpires: r.google?.expiresAt || '',
     instagram: r.meta?.page?.instagram?.username || r.social?.instagram || '', facebook: r.meta?.page?.name || r.social?.facebook || '',
