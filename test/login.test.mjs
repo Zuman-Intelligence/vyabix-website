@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, test } from 'node:test';
-import { resetWorld, startBlobs, withCode, world } from './harness.mjs';
+import { resetWorld, joinWith, startBlobs, world } from './harness.mjs';
 import { bars, change, insights } from '../login/insights.js';
 
 const { default: register } = await import('../netlify/functions/register.mjs');
@@ -34,7 +34,7 @@ function browser(context = LIVE, origin = 'https://vyabix.ai') {
     return { status: res.status, to: res.headers.get('location'), body: (res.headers.get('content-type') || '').includes('json') ? await res.json() : null };
   };
   const raw = send(register, '/api/register/');
-  return { jar, raw, reg: async (...a) => withCode(await raw(...a), raw, context), me: send(customer, '/api/customer/'), team: send(team, '/api/register-team/') };
+  return { jar, raw, reg: async (...a) => joinWith(raw, context, ...a), me: send(customer, '/api/customer/'), team: send(team, '/api/register-team/') };
 }
 let n = 0;
 async function registered(context, phone = `987650${String(1000 + n++)}`) {
@@ -310,60 +310,75 @@ test('on a test site the team can clear a number so it joins again from the begi
   assert.ok((await live.b.team('list')).body.registrations.some((r) => r.phone === live.phone));
 });
 
-test('the first form counts only after the code sent to its number', async () => {
+test('the number comes first, and the questions open only after its code', async () => {
   delete process.env.WHATSAPP_ALLOWED_NUMBERS;
   const form = (phone) => ({ invite: 'friends', ownerName: 'Priya', phone, businessName: 'Test Bakery', area: 'Erode', category: 'Bakery', gmail: `p${phone}@gmail.com` });
   const b = browser(), wrong = '9876512340', right = '9876512341', regs = async () => (await store.registrations()).filter((r) => [wrong, right].includes(r.phone));
-  for (const bad of ['98765', '1234567890', '98765123401']) assert.equal((await b.raw('start', form(bad))).status, 400);
-  let r = await b.raw('start', form(wrong));
-  assert.deepEqual([r.status, r.body.registration, r.body.number.phone, r.body.problem], [200, undefined, wrong, '']);
+  const number = (phone, who = b) => who.raw('number-start', { phone, invite: 'friends', words: '2026-12-28' });
+  for (const bad of ['98765', '1234567890', '98765123401']) assert.equal((await number(bad)).status, 400);
+  assert.match((await b.raw('start', form(wrong))).body.error, /start with your WhatsApp number/);
+  let r = await number(wrong);
+  assert.deepEqual([r.status, r.body.number.phone, r.body.number.ready, r.body.problem], [200, wrong, false, '']);
   assert.equal(world.sent.at(-1).to, `91${wrong}`);
-  assert.equal((await regs()).length, 0, 'not registered yet');
-  assert.equal((await b.raw('state')).body.number.form.businessName, 'Test Bakery', 'a reload keeps the form');
+  assert.equal((await b.raw('start', form(wrong))).status, 400, 'no questions before the code');
+  assert.equal((await b.raw('state')).body.number.phone, wrong, 'a reload keeps the number');
   const first = code(), sends = world.sent.length;
-  assert.equal((await b.raw('start', form(wrong))).body.problem, '', 'sending the form twice');
+  assert.equal((await number(wrong)).body.problem, '', 'typing it twice');
   assert.equal(world.sent.length, sends, 'does not send a second code');
   assert.match((await b.raw('number-code', {})).body.error, /wait a minute/);
   // The number was wrong: another one needs its own code.
-  r = await b.raw('start', form(right));
+  r = await number(right);
   assert.equal(world.sent.at(-1).to, `91${right}`);
   if (first !== code()) assert.equal((await b.raw('number-verify', { code: first })).status, 400, 'the code of the old number');
   assert.equal((await browser().raw('number-verify', { code: code() })).status, 400, 'another browser cannot finish it');
   r = await b.raw('number-verify', { code: code() });
+  assert.deepEqual([r.status, r.body.registration, r.body.number.ready], [200, undefined, true]);
+  assert.equal((await regs()).length, 0, 'not registered before the questions');
+  assert.equal((await b.raw('state')).body.number.ready, true, 'a reload goes on with the questions');
+  assert.equal((await b.raw('start', { ...form(right), category: '' })).status, 400);
+  // The number they proved counts, whatever the form says.
+  r = await b.raw('start', form(wrong));
   assert.deepEqual([r.status, r.body.registration.phone, r.body.registration.category], [200, right, 'Bakery']);
   const [made] = await regs();
-  assert.deepEqual([(await regs()).length, made.numberProved.how, made.consents[0].key], [1, 'code', 'joining']);
+  assert.deepEqual([(await regs()).length, made.numberProved.how, made.consents[0].key, made.consents[0].version], [1, 'code', 'joining', '2026-12-28']);
   assert.equal((await b.raw('state')).body.number, null);
   // Changing it later needs a code too.
-  const next = '9876512342', edit = { ...form(next) };
-  assert.equal((await b.raw('save', { step: 'basics', data: edit })).body.number.kind, 'change');
+  const next = '9876512342';
+  assert.equal((await b.raw('save', { step: 'basics', data: form(next) })).body.number.kind, 'change');
   assert.equal((await store.get(made.id)).phone, right);
   assert.equal((await b.raw('number-verify', { code: code() })).body.registration.phone, next);
 });
 
-test('a code that never comes loses nobody', async () => {
-  const b = browser(), t = browser(), form = (phone) => ({ name: 'Ravi', phone, business: 'Ravi Stores', category: 'Grocery', area: 'Karur', gmail: 'ravi77@gmail.com', words: '2026-12-28' });
+test('someone who stops at the code or after it is not lost', async () => {
+  const b = browser(), t = browser(), number = (phone, who = b) => who.raw('number-start', { phone, words: '2026-12-28' });
+  const mine = ['9876512350', '9876512353', '9876512354'];
   world.whatsappFails = true;
-  const r = await b.raw('waitlist', form('9876512350'));
+  const r = await number('9876512350');
   world.whatsappFails = false;
-  assert.equal(r.status, 200); assert.match(r.body.problem, /details are saved/);
+  assert.equal(r.status, 200); assert.match(r.body.problem, /couldn't send the code/);
   await t.team('login', { key: 'local-team-key' });
-  const open = async () => (await t.team('list')).body.numbers.filter((u) => u.gmail === 'ravi77@gmail.com');
-  assert.equal((await open()).length, 1);
+  const open = async () => (await t.team('list')).body.numbers.filter((u) => mine.includes(u.phone));
+  assert.deepEqual((await open()).map((u) => [u.phone, u.proved]), [['9876512350', false]]);
   const { alertNumbers } = await import('../netlify/lib/enroll.mjs');
   assert.equal(await alertNumbers(store, {}, Date.now()), 0, 'not in the first half hour');
-  for (const p of ['9876512351', '9876512352']) assert.equal((await b.raw('waitlist', form(p))).body.problem, '');
+  for (const p of ['9876512351', '9876512352']) assert.equal((await number(p)).body.problem, '');
   const sends = world.sent.length;
-  assert.match((await b.raw('waitlist', form('9876512353'))).body.problem, /several numbers/);
+  assert.match((await number('9876512353')).body.problem, /several numbers/);
   assert.equal(world.sent.length, sends, 'a fourth number gets no message');
   const [u] = await open();
   assert.equal(u.phone, '9876512353');
   assert.equal((await browser().team('number-ok', { id: u.id })).status, 401);
   assert.equal((await t.team('number-ok', { id: u.id })).status, 200);
   assert.equal((await t.team('number-ok', { id: u.id })).status, 404, 'once');
+  assert.equal((await b.raw('state')).body.number.ready, true, 'their browser goes on to the questions');
+  const made = (await b.raw('waitlist', { name: 'Ravi', business: 'Ravi Stores', category: 'Grocery', area: 'Karur', gmail: 'ravi77@gmail.com', words: '2026-12-28' })).body.registration;
+  assert.equal(made.phone, '9876512353');
+  assert.equal((await store.get(made.id ?? (await store.byPhone('9876512353'))[0].id)).numberProved.how, 'team');
   assert.equal((await open()).length, 0);
-  const s = (await b.raw('state')).body;
-  assert.deepEqual([s.registration.phone, s.number], ['9876512353', null], 'their browser carries on');
+  // Right code, then no answers.
+  const c = browser();
+  await number('9876512354', c); await c.raw('number-verify', { code: code() });
+  assert.deepEqual((await open()).map((x) => [x.phone, x.proved]), [['9876512354', true]]);
   const { tidy } = await import('../netlify/functions/register-tidy.mjs');
   await tidy(store, Date.now() + 31 * 864e5);
   assert.equal((await store.unprovedAll()).length, 0);
