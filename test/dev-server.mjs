@@ -8,6 +8,7 @@ const { default: register } = await import('../netlify/functions/register.mjs');
 const { default: team } = await import('../netlify/functions/register-team.mjs');
 const { default: customer } = await import('../netlify/functions/customer.mjs');
 await startBlobs();
+process.env.OPENAI_API_KEY ||= 'pretend'; // the answers come from harness.mjs
 const root = new URL('..', import.meta.url).pathname;
 const port = Number(process.env.PORT || 8899);
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.webp': 'image/webp' };

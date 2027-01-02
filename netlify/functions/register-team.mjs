@@ -1,7 +1,7 @@
 // The team's private list of registrations, at /register/team/.
 import { runCheck } from '../lib/check.mjs';
 import { SIGN_IN, googleReady, googleTesting, revoke, signInUrl, testUsersUrl } from '../lib/google.mjs';
-import { InputError, agreed, autoReplies, email, forgetGoogle, googleStatus, isManaged, needsRenewal, openStep, outOf } from '../lib/registration.mjs';
+import { InputError, agreed, autoReplies, email, forgetGoogle, googleStatus, isManaged, itemsOf, needsRenewal, openStep, outOf } from '../lib/registration.mjs';
 import { delivery, waitingCodes } from '../lib/login.mjs';
 import { quiet } from '../lib/quiet.mjs';
 import { ourAccount, stopManaging } from '../lib/manager.mjs';
@@ -35,7 +35,7 @@ function row(r, testers, origin, stops, yes) {
     googleVerified: r.google?.location ? r.google.verified ?? null : null, googleExpires: r.google?.expiresAt || '',
     instagram: r.meta?.page?.instagram?.username || r.social?.instagram || '', facebook: r.meta?.page?.name || r.social?.facebook || '',
     metaConnected: Boolean(r.meta?.page), language: r.details?.language || '', website: r.details?.website || '',
-    items: (r.details?.items || []).map((i) => (i.price ? `${i.name} ₹${i.price}` : i.name)).join(', '),
+    items: itemsOf(r).map((i) => (i.price ? `${i.name} ₹${i.price}` : i.name)).join(', '),
     approver: r.team?.approver || '', ideaTime: r.team?.ideaTime || '', hasLogo: Boolean(r.logoAt),
     firstScore: first?.score ?? null, firstDay: first?.day || '', score: last?.score ?? null, scoreOutOf: last ? outOf(last) : null, firstOutOf: first ? outOf(first) : null, scoreDay: last?.day || '',
     agreed: agreed(r), autoReplies: autoReplies(r),

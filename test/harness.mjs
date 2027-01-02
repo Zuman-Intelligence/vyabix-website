@@ -34,6 +34,9 @@ export function resetWorld() {
     locations: [bakery, { ...bakery, name: 'locations/12', title: 'Test Bakery Express', metadata: {} }], calls: [], sent: [], posts: null, reachFails: false, whatsappFails: false,
     // Vyabix's own account signs in as team@vyabix.test and gets its own tokens.
     endsIn: 0, ownWordsFail: false, manager: '', managerFails: 0, inviteSlow: 0, inviteAgain: 409, meta: [], metaPages: null, metaFails: 0,
+    // OpenAI, when an owner describes the business: what it hears, the list it makes, and what it was asked.
+    asked: [], noHints: false, describeFails: false, said: 'Naanga interior and exterior fit-out panrom. Glass partition square feet 450 rupees.',
+    list: { kind: 'Interior and exterior fit-out company', question: '', items: ['Office interior fit-out', 'False ceiling', 'Glass partition', 'ACP cladding', 'Home interiors', 'Car parking sheds'].map((name) => ({ name, price: name === 'Glass partition' ? '₹450' : '' })) },
   });
 }
 resetWorld();
@@ -45,6 +48,12 @@ function reply(url, body, { method = 'GET', headers } = {}) {
     if (body.get('refresh_token') === 'team-refresh' && world.teamFails) return [400, { error: world.refreshError }];
     const us = body.get('refresh_token') === 'team-refresh' || (body.has('code') && world.email === 'team@vyabix.test');
     return [200, { access_token: us ? 'team-at' : 'at', refresh_token: us ? 'team-refresh' : 'super-secret-refresh', scope: world.scope, id_token: idToken(world.email), ...(world.endsIn && { refresh_token_expires_in: world.endsIn }) }];
+  }
+  if (u.host === 'api.openai.com') {
+    world.asked.push({ path: p, body: typeof body === 'string' ? JSON.parse(body) : body });
+    if (world.describeFails) return [500, { error: { code: 'server_error' } }];
+    if (p.endsWith('/transcriptions')) return world.noHints && body.has('languages[]') ? [400, { error: { code: 'invalid_value' } }] : [200, { text: world.said }];
+    return [200, { status: 'completed', output: [{ type: 'message', content: [{ type: 'output_text', text: JSON.stringify(world.list) }] }] }];
   }
   const us = headers?.authorization === 'Bearer team-at';
   if (u.host === 'mybusinessaccountmanagement.googleapis.com' && /admins|invitations/.test(p)) {

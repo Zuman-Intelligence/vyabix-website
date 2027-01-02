@@ -9,7 +9,7 @@
   var $ = function(id){ return document.getElementById(id); };
   var all = function(q, root){ return [].slice.call((root || document).querySelectorAll(q)); };
   var IN_APP = /FBAN|FBAV|Instagram|; wv\)/.test(navigator.userAgent);
-  var ORDER = ['basics','agree','google','social','details','team','study','baseline','done'];
+  var ORDER = ['basics','agree','google','social','about','details','team','study','baseline','done'];
   var STAGES = ['About you','What you get','Connect your pages','Set up your posts'];
   var PROBLEMS = {
     link: 'This link has expired. Please ask us for a new one on WhatsApp.',
@@ -22,6 +22,8 @@
     meta: 'Facebook didn\'t answer properly. Please try again, or skip this for now.'
   };
   var invite = params.get('invite') || '';
+  // Opened from the dashboard only to change the services: nothing else, such as an ended Google sign-in, comes in between.
+  var onlyAbout = false;
   var seen = {}, S = null, reg = null, mine = null, cur = 'loading';
 
   all('.wa').forEach(function(a){ a.href = 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(a.dataset.msg); });
@@ -77,7 +79,7 @@
       $('stageName').textContent = STAGES[st]; $('stageNum').textContent = 'Step ' + (st+1) + ' of 4';
     }
     $('mine').hidden = !mine || (id !== 'basics' && id !== 'waitlist');
-    $('back').hidden = i < 0 || ['agree','google','social','details','team'].indexOf(id) < 0;
+    $('back').hidden = i < 0 || ['agree','google','social','about','details','team'].indexOf(id) < 0;
     all('[data-find]').forEach(function(p){ p.hidden = Boolean(reg) || !S || S.delivery === 'off'; });
     if(enter[id]) enter[id]();
     // Tells our team which screen is open, once each. Nothing typed is sent, and a failure changes nothing here.
@@ -150,9 +152,15 @@
       choices($('mPages'), reg.meta.pages.map(function(x){ return { title:x.name, sub:x.instagram ? '@' + x.instagram.username : 'No Instagram linked', id:x.id }; }), function(c){ return api('meta-pick', { page:c.id }).then(function(){ enter.social(); }); });
       $('si').value = s.instagram || (p && p.instagram && p.instagram.username) || ''; $('sf').value = s.facebook || (p && p.name) || '';
     },
+    about: function(){
+      var items = reg.items, can = Boolean(S.describe);
+      $('abTell').hidden = !can; $('abWords').textContent = can ? S.describe.text : '';
+      $('abLead').textContent = can ? 'Speak or type in Tamil, English or both. We\'ll make a clear list, and you check it.' : 'List your products and services, so that your posts cover all of them.';
+      $('abRec').hidden = !canRecord(); heard('');
+      fillList({ kind:reg.category, items:items, question:'' }, !can || items.length > 0);
+      $('abGo').textContent = reg.about ? 'Save' : 'Yes, this is right'; },
     details: function(){
       var d = reg.details, b = reg.google.business;
-      $('items').replaceChildren(); (d && d.items.length ? d.items : [{},{},{}]).forEach(addItem);
       if(d) pick('lang', d.language);
       $('web').value = d ? d.website : (b && b.website) || '';
       if(reg.hasLogo && !$('logoPh').firstElementChild){ $('logoPh').textContent = '✓'; $('logoLab').textContent = 'Change logo'; }
@@ -209,11 +217,11 @@
   onSubmit('agreeForm', function(){
     var w = straight(), answer = document.querySelector('#ask input:checked');
     if(!answer){ $('askErr').hidden = false; $('ask').scrollIntoView({ block:'center' }); $('ask').querySelector('input').focus({ preventScroll:true }); return Promise.resolve(); }
-    return api('save', { step:'agree', data:{ agree:true, version:S.consents.version, autoReplies:answer.value === 'yes' } }).then(function(){ if(w) location.href = '/api/register/google-start'; else show(home()); }); });
+    return api('save', { step:'agree', data:{ agree:true, version:S.consents.version, autoReplies:answer.value === 'yes' } }).then(function(){ if(w) location.href = '/api/register/google-start'; else show(onlyAbout ? 'about' : home()); }); });
   $('ask').addEventListener('change', function(){ $('askErr').hidden = true; });
   $('aEdit').addEventListener('click', function(){ show('basics'); });
   function googleLater(){ return api('save', { step:'google', data:{} }).then(function(){ show(afterGoogle()); }); }
-  function afterGoogle(){ return S.socialStep ? 'social' : 'details'; }
+  function afterGoogle(){ return S.socialStep ? 'social' : 'about'; }
   $('gMake').addEventListener('click', function(){ run(this, function(){ return api('manager', {}).then(function(){ show('google', false); }); }); });
   $('gNext').addEventListener('click', function(){ run(this, googleLater); });
   $('gLater').addEventListener('click', function(){ run(this, googleLater); });
@@ -224,10 +232,9 @@
   // A second try works, because they are logged in by then. Apps' own browsers have no tabs.
   if(!IN_APP){ $('mBtn').target = '_blank'; $('mBtn').addEventListener('click', function(){ $('mBack').hidden = false; }); }
   document.addEventListener('visibilitychange', function(){ if(!document.hidden && cur === 'social' && !$('mBack').hidden) api('state').then(function(){ if(cur === 'social' && reg && (reg.meta.page || reg.meta.pages.length)) enter.social(); }).catch(function(){}); });
-  onSubmit('socialForm', function(){ return api('save', { step:'social', data:{ instagram:$('si').value, facebook:$('sf').value } }).then(function(){ show(S.socialStep ? 'details' : home()); }); });
+  onSubmit('socialForm', function(){ return api('save', { step:'social', data:{ instagram:$('si').value, facebook:$('sf').value } }).then(function(){ show(S.socialStep ? 'about' : home()); }); });
   onSubmit('detailsForm', function(){
-    var items = all('.itemrow').map(function(r){ var i = all('input', r); return { name:i[0].value, price:i[1].value }; });
-    return api('save', { step:'details', data:{ items:items, language:picked('lang'), website:$('web').value } }).then(after('team')); });
+    return api('save', { step:'details', data:{ language:picked('lang'), website:$('web').value } }).then(after('team')); });
   onSubmit('teamForm', function(){ return api('save', { step:'team', data:{ approver:$('ta').value, ideaTime:picked('time') } }).then(function(){ show('study'); }); });
   $('pwShow').addEventListener('click', function(){ var hide = $('pw').type === 'text'; $('pw').type = hide ? 'password' : 'text'; this.textContent = hide ? 'Show' : 'Hide'; });
   $('pwForm').addEventListener('submit', function(e){
@@ -240,12 +247,59 @@
   $('retry').addEventListener('click', start);
 
   function addItem(item){
-    var n = el('input', { value:item.name || '', placeholder:'Item' }), p = el('input', { value:item.price || '', placeholder:'Price', inputMode:'decimal' });
+    var n = el('textarea', { value:item.name || '', placeholder:'Item', rows:1, maxLength:80 }), p = el('input', { value:item.price || '', placeholder:'Price', inputMode:'decimal' });
     n.setAttribute('aria-label', 'Item name'); p.setAttribute('aria-label', 'Price in rupees');
     var row = el('div', { className:'itemrow' }, [el('div', { className:'inp' }, [n]), el('div', { className:'inp' }, [el('span', { className:'pre', textContent:'₹' }), p])]);
     var x = el('button', { type:'button', textContent:'×', onclick:function(){ row.remove(); } }); x.setAttribute('aria-label', 'Remove item');
-    row.append(x); $('items').append(row); return n; }
+    row.append(x); $('items').append(row);
+    // A long name takes a second line, so that the owner can read all of it.
+    var grow = function(){ n.style.height = 'auto'; n.style.height = n.scrollHeight + 'px'; };
+    n.addEventListener('input', grow); grow(); return n; }
   $('addItem').addEventListener('click', function(){ addItem({}).focus(); });
+
+  /* ---------- what the business does: spoken or typed, made into a list, checked by the owner ---------- */
+  var rec = null, LONGEST = 120;
+  function canRecord(){ return Boolean(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia); }
+  function heard(msg){ $('abNote').textContent = msg; $('abNote').hidden = !msg; }
+  function fillList(d, open){
+    $('abList').hidden = $('abGo').hidden = !open;
+    $('abMake').className = 'btn ' + (open ? 'btn-s' : 'btn-p'); // one main button at a time
+    $('abKind').value = d.kind || ''; $('abAsk').textContent = d.question; $('abAsk').hidden = !d.question;
+    $('items').replaceChildren(); (d.items.length ? d.items : [{},{},{}]).forEach(addItem); }
+  function makeList(){
+    heard('Making your list…');
+    return api('describe', { said:$('abSay').value, version:S.describe.version }).then(function(d){
+      heard(''); fillList({ kind:d.kind || reg.category, items:d.items, question:d.question }, true); $('abList').scrollIntoView({ behavior:'smooth', block:'start' }); }); }
+  // When it fails, what they said or typed stays, and the list opens so that they can fill it in themselves.
+  function working(btn, work){ return run(btn, function(){ return work().catch(function(e){ heard(''); if($('abList').hidden) fillList({ kind:reg.category, items:[], question:'' }, true); throw e; }); }); }
+  function listen(sound){
+    return working($('abMake'), function(){
+      heard('Writing down what you said…'); $('abRec').disabled = true;
+      return new Promise(function(ok, no){ var f = new FileReader(); f.onload = function(){ ok(f.result.split(',')[1] || ''); }; f.onerror = function(){ no(new Error('We couldn\'t open that recording. Please try again, or type it.')); }; f.readAsDataURL(sound); })
+        .then(function(data){ return api('hear', { sound:data, version:S.describe.version }); })
+        // Added to what is there already, so a second recording can name what the first one left out.
+        .then(function(d){ $('abSay').value = ($('abSay').value.trim() + '\n' + d.said).trim().slice(0, 3000); return makeList(); }); })
+      .then(function(){ $('abRec').disabled = false; }); }
+  function recording(on){ $('abRec').textContent = on ? '■ Stop' : '🎤 Record'; $('abRec').classList.toggle('on', on); $('abMake').disabled = on; }
+  function record(){
+    if(rec){ rec.stop(); return; }
+    alertBox(''); $('abRec').disabled = true;
+    navigator.mediaDevices.getUserMedia({ audio:true }).then(function(mic){
+      var parts = [], began = Date.now(), r = rec = new MediaRecorder(mic, { audioBitsPerSecond:32000 });
+      var tick = function(){ var s = Math.floor((Date.now() - began) / 1000); heard('Listening… ' + Math.floor(s/60) + ':' + ('0' + s%60).slice(-2) + '. Tap Stop when you\'re done, 2 minutes at most.'); if(s >= LONGEST || cur !== 'about') r.stop(); };
+      var timer = setInterval(tick, 500);
+      r.ondataavailable = function(e){ if(e.data.size) parts.push(e.data); };
+      r.onstop = function(){
+        clearInterval(timer); rec = null; recording(false); heard(''); mic.getTracks().forEach(function(t){ t.stop(); });
+        // Leaving the screen throws the recording away.
+        if(cur === 'about') listen(new Blob(parts, { type:r.mimeType })); };
+      r.start(); recording(true); tick();
+    }).catch(function(){ alertBox('We couldn\'t use the microphone. Please allow it for this page, or type it instead.'); }).then(function(){ $('abRec').disabled = false; }); }
+  $('abRec').addEventListener('click', record);
+  $('abMake').addEventListener('click', function(){ working(this, makeList); });
+  onSubmit('aboutForm', function(){
+    var items = all('#items .itemrow').map(function(r){ var i = all('input,textarea', r); return { name:i[0].value, price:i[1].value }; }), before = reg.next;
+    return api('save', { step:'about', data:{ kind:$('abKind').value, items:items } }).then(function(){ show(onlyAbout ? 'done' : before === 'details' ? 'details' : home()); onlyAbout = false; }); });
   $('logoLab').addEventListener('keydown', function(e){ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); $('logoFile').click(); } });
   $('logoFile').addEventListener('change', function(){
     var f = this.files[0]; if(!f) return; var url = URL.createObjectURL(f), img = new Image(); this.value = '';
@@ -278,7 +332,7 @@
   function straight(){ return reg.next === 'agree' && !reg.agreedBefore && S.googleReady && reg.google.status === 'ready' && !IN_APP; }
   function googleSteps(){ return 'On Google\'s page, choose ' + reg.gmail + '. ' + (S.waitingList ? 'Since we are still testing, you may see a Google warning. Tap Continue to proceed.' : 'If Google says it hasn\'t verified the app, tap Continue.') + ' Then tick every box and tap Continue again.'; }
   function offer(){ var g = reg.google; return Boolean(S.manager) && g.status === 'connected' && !g.managed && !g.renew; }
-  function home(){ return reg.next === 'hold' ? 'hold' : !reg.agreed ? 'agree' : reg.next === 'baseline' ? 'study' : reg.next; }
+  function home(){ return reg.next === 'hold' ? 'hold' : !reg.agreed ? 'agree' : reg.next === 'baseline' ? 'study' : reg.next === 'details' && !reg.about ? 'about' : reg.next; }
   // A finished registration is put aside, so the next business gets an empty page.
   function fresh(){ mine = reg; reg = null; $('mineName').textContent = mine.businessName; $('logoPh').replaceChildren(); $('logoLab').textContent = 'Add logo'; }
   function askCode(){ return api('link-code', {}).then(function(){
@@ -315,7 +369,8 @@
       if(!S.socialStep){ ORDER = ORDER.filter(function(s){ return s !== 'social'; }); STAGES[2] = 'Connect Google'; } consents(); $('wJoin').textContent = S.joining;
       var at = params.get('at'), problem = PROBLEMS[params.get('problem')];
       if(!at && reg && reg.next === 'done' && reg.google.status === 'connected') fresh();
-      var to = at === 'code' && S.link ? 'code' : at === 'find' && !reg && S.delivery !== 'off' ? 'find' : !reg ? (S.invited ? 'basics' : 'waitlist') : (at === 'google' || at === 'social' && (S.socialStep || S.metaReady)) && reg.agreed && reg.next !== 'hold' ? at : home();
+      onlyAbout = at === 'about' && Boolean(reg) && reg.next !== 'hold';
+      var to = at === 'code' && S.link ? 'code' : at === 'find' && !reg && S.delivery !== 'off' ? 'find' : !reg ? (S.invited ? 'basics' : 'waitlist') : (at === 'google' || at === 'social' && (S.socialStep || S.metaReady)) && reg.agreed && reg.next !== 'hold' ? at : onlyAbout && reg.agreed ? at : home();
       // Back from Google with everything in place: go straight on.
       if(at === 'google' && !problem && reg && reg.google.status === 'connected' && !offer()) to = home();
       show(to, false); // The code screen keeps its address: phones often reload the page after a look at WhatsApp for the code.
