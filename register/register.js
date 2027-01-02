@@ -277,7 +277,7 @@
         // Added to what is there already, so a second recording can name what the first one left out.
         .then(function(d){ $('abSay').value = ($('abSay').value.trim() + '\n' + d.said).trim().slice(0, 3000); return makeList(); }); })
       .then(function(){ $('abRec').disabled = false; }); }
-  function recording(on){ $('abRec').textContent = on ? '■ Stop' : '🎤 Record'; $('abRec').classList.toggle('on', on); $('abMake').disabled = $('abPick').disabled = on; }
+  function recording(on){ $('abRec').textContent = on ? '■ Stop' : '🎤 Record'; $('abRec').classList.toggle('on', on); $('abMake').disabled = on; }
   function record(){
     if(rec){ rec.stop(); return; }
     alertBox(''); $('abRec').disabled = true;
@@ -294,9 +294,6 @@
     }).catch(function(){ alertBox('We couldn\'t use the microphone. Please allow it for this page, or type it instead.'); }).then(function(){ $('abRec').disabled = false; }); }
   $('abRec').addEventListener('click', record);
   $('abMake').addEventListener('click', function(){ working(this, makeList); });
-  $('abPick').addEventListener('click', function(){ $('abFile').click(); });
-  $('abFile').addEventListener('change', function(){ var f = this.files[0]; this.value = ''; if(!f) return;
-    if(f.size > 4e6) alertBox('That file is too big. Please choose a recording under 2 minutes.'); else listen(f); });
   onSubmit('aboutForm', function(){
     var items = all('#items .itemrow').map(function(r){ var i = all('input', r); return { name:i[0].value, price:i[1].value }; }), before = reg.next;
     return api('save', { step:'about', data:{ kind:$('abKind').value, items:items } }).then(function(){ show(onlyAbout ? 'done' : before === 'details' ? 'details' : home()); onlyAbout = false; }); });
