@@ -1,6 +1,7 @@
 // Every hour from 9:30 AM to 6:30 PM in India, for people who stopped midway through registration:
 // reminds them on WhatsApp, and tells a founder after two days. Each is off until its template is set.
 // Netlify runs scheduled functions only for the live site. See docs/register.md.
+import { alertNumbers } from '../lib/enroll.mjs';
 import { linkToken } from '../lib/invites.mjs';
 import { quiet, reminder } from '../lib/quiet.mjs';
 import { phone } from '../lib/registration.mjs';
@@ -14,6 +15,7 @@ export const config = { schedule: '0 4-13 * * *' };
 export default async function handler(req, context) {
   const store = db(context);
   await knowGoogle(store);
+  await alertNumbers(store, context);
   await alertQuiet(store);
   await remindQuiet(store);
 }

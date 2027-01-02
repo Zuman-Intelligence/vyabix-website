@@ -19,14 +19,16 @@ export function delivery(context) {
  * Makes and sends a code. A number that isn't registered gets the same answer and the same limits,
  * so nobody can use this page to find out who is a customer. With `behind` (the function's context), the sending
  * happens after the answer, so neither the time it takes nor a failure at WhatsApp tells the two apart.
+ * `joining`: someone who just sent the form with this number, so there is no registration yet.
  */
-export async function requestCode(store, phone, how, behind) {
-  const known = (await store.byPhone(phone)).length > 0;
+export async function requestCode(store, phone, how, behind, joining = false) {
+  const known = joining || (await store.byPhone(phone)).length > 0;
   const code = String(randomInt(1_000_000)).padStart(6, '0');
   const now = Date.now();
   await store.changeLogin('code', phone, (old) => {
     const sends = (old?.sends || []).filter((t) => now - t < HOUR);
-    if (sends.length && now - Math.max(...sends) < WAIT) throw new InputError('Please wait a minute before asking for another code.');
+    // Someone who first tried "Continue here" with a new number was never sent anything.
+    if (sends.length && now - Math.max(...sends) < WAIT && !(joining && old.unknown)) throw Object.assign(new InputError('Please wait a minute before asking for another code.'), { soon: !old.unknown && Boolean(old.code) });
     if (sends.length >= SENDS_PER_HOUR) throw new InputError('Too many codes for this number. Please try again in an hour.');
     return { sends: [...sends, now], tries: 0, until: now + VALID, how, code: known ? encrypt(code) : null, unknown: !known };
   });

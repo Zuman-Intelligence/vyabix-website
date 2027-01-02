@@ -139,12 +139,14 @@ const DRAW = {
       svg: `<defs>${fade("b", ac, [[0, 0], [1, 1]])}</defs><path d="M0 ${base - h.lines.length * h.size * 1.12 - 128}L${W} ${base - 40}V1350H0z" fill="${ac}"/><path d="M0 ${base - h.lines.length * h.size * 1.12 - 142}L${W} ${base - 54}" stroke="#fff" stroke-opacity=".85" stroke-width="5"/>${h.lines.map((l, i) => text(l, 54, base - (h.lines.length - 1 - i) * h.size * 1.12, h.size)).join("")}${grid(b, 40, top - 14, W - 80, cols(b.services.length), 128, { icon: 54, size: 21, line: "#fff", c: "#fff", edge: "#ffffff55" })}<rect y="1206" width="${W}" height="144" fill="${mix(ac, "#000000", 0.35)}"/>${foot(b, 1278, "#ffffff", "#fff", "#fff")}` };
   },
   // The light version for Google: everything on one edge, under a tenth of the picture.
-  strip(b) {
+  strip(b, logo) {
+    // A logo may be only a sign, or too small to read here. So it stands small, and the name is always written next to it.
+    const beside = logo ? must(fit(b.name, 380, 1, 40, 26, 700) || fit(b.name, 380, 2, 28, 18, 700), "The name") : null;
     // The services get only the room that the name leaves, and fewer of them are shown when all three do not fit.
-    const n = fit(b.name, 532, 1, 44, 22, 700), room = 1092 - Math.max(380, n ? wide(b.name, n.size) : 532);
+    const n = fit(b.name, 532, 1, 44, 22, 700), room = 1092 - Math.max(380, beside ? 236 + Math.max(...beside.lines.map((l) => wide(l, beside.size))) : n ? wide(b.name, n.size) : 532);
     let f = null;
     for (let k = Math.min(3, b.services.length); k && !f; k--) f = fit(b.services.slice(0, k).map((x) => x.name).join("  |  "), room, 1, 23, 15, 700);
-    return { size: [1200, 900], picture: [0, 0, 1200, 814], back: "#0b1829", logo: [36, 822, 380, 70, "start", "dark"],
+    return { size: [1200, 900], picture: [0, 0, 1200, 814], back: "#0b1829", logo: [36, 822, logo ? 220 : 380, 70, "start", "dark"], beside,
       svg: `<rect y="812" width="1200" height="88" fill="#0b1829"/><rect y="812" width="1200" height="4" fill="${b.colour}"/>${f ? text(f.lines[0], 1164, 866, f.size, { a: "end" }) : ""}` };
   },
 };
@@ -157,23 +159,32 @@ function badge(b, [x, y, w]) {
   return `<rect x="${left}" y="${top}" width="${bw}" height="52" rx="26" fill="#0b1829" fill-opacity=".9"/>${text(s, left + 24, top + 35, 25)}`;
 }
 
-// The logo as it is, never recoloured. A see-through logo that would not show up gets a card behind it; a filled-in one gets a card of its own background.
+// The shop's own logo, exactly as given: only made smaller. Empty edges are trimmed so that it stays readable, and given back as a card in the
+// logo's own background colour. A see-through logo that would not show up gets a white or dark card behind it. Without a logo, only the name is written.
 async function logoLayer(logo, [x, y, w, h, at, on], name) {
   const left = (width) => Math.round(at === "middle" ? x - width / 2 : x);
   if (!logo) {
-    const f = must(fit(name, w * 1.4, 1, 44, 22, 700), "The name"), tw = wide(name, f.size);
+    const one = fit(name, w * 1.4, 1, 44, 22, 700), two = one || on === "chip" || at === "middle" ? null : fit(name, w * 1.4, 2, 28, 18, 700);
+    if (two) return { svg: two.lines.map((s, i) => text(s, x, y + h / 2 + two.size * 0.36 + (i - (two.lines.length - 1) / 2) * two.size * 1.2, two.size)).join("") }; // a long name takes two lines
+    const f = must(one, "The name"), tw = wide(name, f.size);
     return on === "chip" ? { svg: `<rect x="${left(tw + 48)}" y="${y}" width="${tw + 48}" height="${h}" rx="18" fill="#fff"/>${text(name, left(tw + 48) + 24, y + h / 2 + f.size * 0.35, f.size, { c: "#152033" })}` } : { svg: text(name, at === "middle" ? x : x, y + h / 2 + f.size * 0.35, f.size, { a: at, sh: 0 }) };
   }
-  const img = await sharp(logo).rotate().ensureAlpha().trim().png().toBuffer().catch(() => sharp(logo).ensureAlpha().png().toBuffer());
+  const whole = await sharp(logo).rotate().ensureAlpha().raw().toBuffer({ resolveWithObject: true }), { width: lw, height: lh } = whole.info;
+  const corners = [0, lw - 1, (lh - 1) * lw, lh * lw - 1].map((i) => [...whole.data.subarray(i * 4, i * 4 + 4)]);
+  // One plain colour in all four corners is the logo's background.
+  const ground = corners.every((c) => c[3] > 250 && c.every((v, i) => Math.abs(v - corners[0][i]) < 14)) ? "#" + corners[0].slice(0, 3).map((v) => v.toString(16).padStart(2, "0")).join("") : "";
+  // Only a plain or see-through edge all round is empty. Without one, trimming would cut a piece of the logo itself.
+  const empty = Boolean(ground) || corners.every((c) => c[3] < 5), own = sharp(logo).rotate().ensureAlpha();
+  const img = await (empty ? own.trim() : own).png().toBuffer().catch(() => sharp(logo).ensureAlpha().png().toBuffer());
   const { data, info } = await sharp(img).resize(120, 120, { fit: "inside" }).raw().toBuffer({ resolveWithObject: true });
   let solid = 0, lum = 0, dark = 0;
   for (let i = 0; i < data.length; i += 4) if (data[i + 3] > 128) { const l = 0.3 * data[i] + 0.59 * data[i + 1] + 0.11 * data[i + 2]; solid++; lum += l; if (l < 95) dark++; }
-  const filled = solid > info.width * info.height * 0.93, corner = "#" + [0, 1, 2].map((i) => data[i].toString(16).padStart(2, "0")).join("");
-  const pale = lum / Math.max(1, solid) > 165 && dark < solid * 0.1 && solid <= info.width * info.height * 0.93;
-  const chip = on === "chip" || solid > info.width * info.height * 0.93 || lum / Math.max(1, solid) < 120 || dark > solid * 0.35, pad = chip ? 14 : 0;
+  const filled = Boolean(ground) || solid > info.width * info.height * 0.93;
+  const pale = lum / Math.max(1, solid) > 165 && dark < solid * 0.1 && !filled;
+  const chip = filled ? Boolean(ground) : on === "chip" || lum / Math.max(1, solid) < 120 || dark > solid * 0.35, pad = !chip ? 0 : h > 70 ? 14 : 8;
   const fitted = await sharp(img).resize(Math.round(w - pad * 2), Math.round(h - pad * 2), { fit: "inside" }).png().toBuffer({ resolveWithObject: true });
   const cw = fitted.info.width + pad * 2, cx = left(cw), cy = Math.round(y + (h - fitted.info.height) / 2);
-  return { svg: chip ? `<rect x="${cx}" y="${cy - pad}" width="${cw}" height="${fitted.info.height + pad * 2}" rx="16" fill="${filled ? corner : pale ? "#0f172a" : "#fff"}"/>` : "", image: { input: fitted.data, left: cx + pad, top: cy } };
+  return { right: cx + cw, svg: chip ? `<rect x="${cx}" y="${cy - pad}" width="${cw}" height="${fitted.info.height + pad * 2}" rx="16" fill="${filled ? ground : pale ? "#0f172a" : "#fff"}"/>` : "", image: { input: fitted.data, left: cx + pad, top: cy } };
 }
 
 // Two services never get the same drawing: the second one takes the nearest other icon.
@@ -201,11 +212,14 @@ export function cleanBrief(b) {
 }
 
 export async function poster(brief, picture, logo, note = "") {
-  const d = DRAW[brief.style](brief), [w, h] = d.size, [x, y, pw, ph] = d.picture.map(Math.round);
+  const d = DRAW[brief.style](brief, Boolean(logo)), [w, h] = d.size, [x, y, pw, ph] = d.picture.map(Math.round);
+  // A collage is made to measure, so that no photo on it is cut by this style.
+  if (typeof picture === "function") picture = await picture(pw, ph, d.back);
   const src = sharp(picture).rotate(), m = await sharp(await src.toBuffer()).metadata(), k = Math.max(pw / m.width, ph / m.height), rw = Math.max(pw, Math.round(m.width * k)), rh = Math.max(ph, Math.round(m.height * k));
   let photo = await sharp(await src.toBuffer()).resize(rw, rh, { fit: "fill" }).extract({ left: Math.round((rw - pw) / 2), top: Math.round((rh - ph) * brief.focus), width: pw, height: ph }).png().toBuffer();
   if (d.round) photo = await sharp(photo).composite([{ input: Buffer.from(`<svg width="${pw}" height="${ph}"><rect width="${pw}" height="${ph}" rx="${d.round}"/></svg>`), blend: "dest-in" }]).png().toBuffer();
   const l = await logoLayer(logo, d.logo, brief.name);
+  if (d.beside) { const { lines, size } = d.beside; l.svg += lines.map((s, i) => text(s, l.right + 16, 857 + size * 0.36 + (i - (lines.length - 1) / 2) * size * 1.2, size)).join(""); }
   const over = new Resvg(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><defs>${SH}</defs>${d.svg}${l.svg}${badge(brief, d.picture)}${note ? text(note, w - 14, brief.style === "strip" ? 804 : h - 10, 13, { w: 500, a: "end", c: brief.style === "clean" ? "#5b6472" : "#ffffffb0" }) : ""}</svg>`).render().asPng();
   return sharp({ create: { width: w, height: h, channels: 3, background: d.back } }).composite([{ input: photo, left: x, top: y }, { input: over }, ...(l.image ? [l.image] : [])]).jpeg({ quality: 90, mozjpeg: true }).toBuffer();
 }

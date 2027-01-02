@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, mock, test } from 'node:test';
 import sharp from 'sharp';
-import { resetWorld, startBlobs, world } from './harness.mjs';
+import { resetWorld, joinWith, startBlobs, world } from './harness.mjs';
 
 const { default: customer } = await import('../netlify/functions/customer.mjs');
 const { default: register } = await import('../netlify/functions/register.mjs');
@@ -23,7 +23,7 @@ async function owner() {
     return { status: res.status, to: res.headers.get('location'), body: type.includes('json') ? await res.json() : Buffer.from(await res.arrayBuffer()), type };
   };
   const reg = send(register, '/api/register/'), me = send(customer, '/api/customer/');
-  await reg('start', { invite: 'friends', ownerName: 'Priya', phone, businessName: 'Test Bakery', area: 'Coimbatore', gmail: 'shop@gmail.com' });
+  await joinWith(reg, STAGING, 'start', { invite: 'friends', ownerName: 'Priya', phone, businessName: 'Test Bakery', area: 'Coimbatore', gmail: 'shop@gmail.com' });
   assert.equal((await me('first-password', { password: 'good-password' })).status, 200);
   const [{ id }] = await store.byPhone(phone);
   const begin = async () => new URL((await me('meta-start', { version: META_CONSENT.version })).body.url).searchParams.get('state');

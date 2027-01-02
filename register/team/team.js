@@ -71,6 +71,18 @@
         el('button', { type:'button', textContent:'Copy Gmail', onclick:function(){ navigator.clipboard.writeText(r.gmail).then(function(){ msg('Copied ' + r.gmail, true); }, function(){ msg('Could not copy. Please select it instead.'); }); } }),
         el('button', { type:'button', className:'p', textContent:'I\'ve added it', onclick:function(){ press(this, function(){ return api('ready', { id:r.id }).then(function(d){ setTimeout(function(){ msg(d.sent ? r.ownerName + ' has been told on WhatsApp.' : d.needsYes ? 'Saved. ' + r.ownerName + ' gets the link after tapping Yes in our first WhatsApp message.' : 'Saved. Now message ' + r.ownerName + ' with the button below.', true); }); }); }); } })
       ])]); }
+  function numRow(u){
+    return el('div', { className:'wr' }, [
+      el('div', {}, [el('b', { textContent:'+91 ' + u.phone }), small(new Date(u.at).toLocaleString('en-IN', { day:'numeric', month:'short', hour:'numeric', minute:'2-digit' }))]),
+      el('div', { className:'act' }, [
+        el('span', { className:'tag warn', textContent:u.proved ? 'Number confirmed, questions not answered' : 'Number not verified' }),
+        el('a', { className:'b', target:'_blank', rel:'noopener', href:'https://wa.me/91' + u.phone, textContent:'Open WhatsApp chat' })
+      ].concat(u.ready ? [] : el('button', { type:'button', textContent:'The number is right', onclick:function(){
+          if(!this.dataset.sure){ this.dataset.sure = 1; this.textContent = 'Press again to let them go on'; return; }
+          press(this, function(){ return api('number-ok', { id:u.id }).then(function(){ setTimeout(function(){ msg('Done. Ask them to open the registration page again in the same browser. It goes straight to the questions.', true); }); }); }); } })))]); }
+  function numbers(){
+    $('nums').hidden = !data.numbers.length; $('numH').textContent = 'Stopped at the start: ' + data.numbers.length;
+    $('nl').replaceChildren.apply($('nl'), data.numbers.map(numRow)); }
   function holds(){
     var list = data.registrations.filter(function(r){ return data.testing && (r.google === 'waiting' || r.readyAt && !r.told && r.google === 'ready'); });
     $('gList').href = data.testUsersUrl;
@@ -79,13 +91,13 @@
     $('hl').replaceChildren.apply($('hl'), list.map(waitRow)); }
 
   function render(){
-    holds(); renewals(); ours();
+    holds(); numbers(); renewals(); ours();
     var rs = data.registrations, done = rs.filter(function(r){ return r.google === 'connected'; }).length;
     $('count').textContent = rs.length + ' registered, ' + done + ' with Google connected';
     $('testers').hidden = !data.testing; $('tl').value = data.testers.join('\n');
     $('list').replaceChildren.apply($('list'), rs.map(card));
     $('wait').hidden = !data.waitlist.length;
-    $('wl').replaceChildren.apply($('wl'), data.waitlist.map(function(w){ return el('p', { textContent:[w.name, '+91 ' + w.phone, w.business, day(w.at)].filter(Boolean).join(' · ') }); }));
+    $('wl').replaceChildren.apply($('wl'), data.waitlist.map(function(w){ return el('p', { textContent:[w.name, '+91 ' + w.phone + (w.unproved ? ' (number not verified)' : ''), w.business, day(w.at)].filter(Boolean).join(' · ') }); }));
   }
   function codes(){
     if($('app').hidden || document.hidden) return Promise.resolve();
