@@ -20,8 +20,6 @@ export async function tidy(store, now = Date.now()) {
     await store.update(reg.id, (r) => { dropOldGoogle(r, now); });
     changed++;
   }
-  // A form whose number was never proved is not kept for longer than a month.
-  for (const u of await store.unprovedAll()) if (now - Date.parse(u.at) > 30 * 864e5) await store.dropUnproved(u.id);
   for (const kind of ['code', 'password']) {
     // A password record without a password only counts wrong tries.
     for (const l of await store.logins(kind)) if (!l.hash && now - l.at > 864e5) await store.dropLogin(kind, l.phone);

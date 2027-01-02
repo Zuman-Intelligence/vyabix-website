@@ -215,7 +215,7 @@ h1 em{font-style:normal;color:var(--plum-l)}
 .alert .btn{margin-top:12px}
 .pw{display:grid;gap:12px;padding:16px;border-radius:16px;border:1px solid var(--line2)}
 .pw[hidden]{display:none}
-[data-id="phone"] .foot,[data-id="number"] .foot,[data-id="waitlist"] .foot,[data-id="basics"] .foot,[data-id="agree"] .foot,[data-id="done"] .foot,#gList:not([hidden])~.foot{position:static;background:none}
+[data-id="agree"] .foot,[data-id="done"] .foot,#gList:not([hidden])~.foot{position:static;background:none}
 #pwNote.bad{color:#ffb3b3}
 .mine{margin:4px 20px 8px;padding:8px 8px 8px 14px;border-radius:14px;border:1px solid var(--line2);color:var(--muted);font-size:14.5px;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .mine[hidden]{display:none}
@@ -223,8 +223,7 @@ h1 em{font-style:normal;color:var(--plum-l)}
 .mine span{min-width:0;overflow-wrap:anywhere}
 .mine b{color:var(--fg)}
 .mine .link{flex:none}
-.inp.bad{border-color:var(--bad)}.numbad{color:#ffb3b3;font-size:14px}
-.numcard{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-radius:14px;border:1px solid var(--line2);background:var(--field)}.numcard[hidden]{display:none}.numcard small{display:block;color:var(--muted);font-size:13.5px}.numcard b{font-size:18px;white-space:nowrap}.numcard .link{flex:none}
+.inp.bad{border-color:var(--bad)}
 .glogo{width:44px;height:44px;border-radius:12px;background:#fff;display:grid;place-items:center;flex:none}.glogo svg{width:24px;height:24px}
 .biz button>span:last-child{min-width:0}
 .itemrows{display:grid;gap:8px}.itemrow{display:grid;grid-template-columns:1fr 96px 32px;gap:8px}
@@ -280,30 +279,20 @@ a.link{display:block;text-align:center}
   </section>
 
   <!-- No invite: leave a number -->
-  <section class="scr" data-id="phone">
-    <h1>Welcome to <em>Vyabix</em></h1>
-    <p class="lead" id="pLead"></p>
-    <p class="again" data-find hidden>Already joined? <button class="link" type="button">Continue here</button></p>
-    <form id="phoneForm" class="form" novalidate>
-      <div class="field"><label for="wp">WhatsApp number</label><div class="inp"><span class="pre">+91</span><input id="wp" inputmode="numeric" autocomplete="tel-national" placeholder="98765 43210" aria-describedby="wph"></div><span class="hint" id="wph">Your daily ideas and approvals come here.</span></div>
-      <div class="sp"></div>
-      <div class="foot"><button class="btn btn-p" id="pGo">Send my code</button>
-        <p class="fine"><span id="pInvite">Have an invite? Open the link we sent you on WhatsApp.<br></span><span id="pJoin"></span> See our <a href="/privacy/" target="_blank">Privacy Policy</a>.</p></div>
-    </form>
-  </section>
   <section class="scr" data-id="waitlist">
     <h1>We're opening Vyabix in <em>small groups</em></h1>
-    <p class="lead">Tell us about your business, and we'll message you on WhatsApp when your place is ready.</p>
+    <p class="lead">Leave your number and we'll message you on WhatsApp when your place is ready.</p>
+    <p class="again" data-find hidden>Already started registering? <button class="link" type="button">Continue here</button></p>
     <form id="waitForm" class="form" novalidate>
-      <div class="numcard" id="wCard"><span><small></small><b></b></span><button class="link" type="button">Change number</button></div>
       <div class="field"><label for="wn">Your name</label><div class="inp"><input id="wn" autocomplete="name"></div></div>
+      <div class="field"><label for="wp">WhatsApp number</label><div class="inp"><span class="pre">+91</span><input id="wp" inputmode="numeric" autocomplete="tel-national" placeholder="98765 43210"></div></div>
       <div class="field"><label for="wb">Business name</label><div class="inp"><input id="wb" autocomplete="organization"></div></div>
       <div class="field"><label for="wc">What kind of shop is it?</label><div class="inp"><input id="wc" maxlength="60" list="shopKinds" placeholder="Saree shop, bakery, dentist" autocomplete="off"></div></div>
       <div class="field"><label for="wa">Area and city</label><div class="inp"><input id="wa" maxlength="120" placeholder="RS Puram, Coimbatore" autocomplete="off"></div></div>
       <div class="field"><label for="wg">Google account that manages your listing</label><div class="inp"><input id="wg" type="email" inputmode="email" autocomplete="email" autocapitalize="none" placeholder="yourshop@gmail.com" spellcheck="false" aria-describedby="wgh"></div><span class="hint" id="wgh">The email you sign in to Google with to edit your business on Google Maps. We never ask for its password.</span></div>
       <div class="sp"></div>
       <div class="foot"><button class="btn btn-p">Tell me when it's ready</button>
-        <p class="fine"><span id="wJoin"></span> See our <a href="/privacy/" target="_blank">Privacy Policy</a>.</p></div>
+        <p class="fine">Have an invite? Open the link we sent you on WhatsApp.<br><span id="wJoin"></span> See our <a href="/privacy/" target="_blank">Privacy Policy</a>.</p></div>
     </form>
   </section>
   <section class="scr" data-id="waitdone">
@@ -314,10 +303,10 @@ a.link{display:block;text-align:center}
   <section class="scr" data-id="basics" data-stage="0">
     <h1 id="bHead">Welcome to <em>Vyabix</em></h1>
     <p class="lead" id="bLead"></p>
+    <p class="again" data-find hidden>Already joined? <button class="link" type="button">Continue here</button></p>
     <form id="basicsForm" class="form" novalidate>
-      <div class="numcard" id="bCard"><span><small></small><b></b></span><button class="link" type="button">Change number</button></div>
       <div class="field"><label for="bo">Your name</label><div class="inp"><input id="bo" name="ownerName" autocomplete="name"></div></div>
-      <div class="field" id="bpField"><label for="bp">WhatsApp number</label><div class="inp"><span class="pre">+91</span><input id="bp" name="phone" inputmode="numeric" autocomplete="tel-national" placeholder="98765 43210" aria-describedby="bph"></div><span class="hint" id="bph">Your daily ideas and approvals come here.</span></div>
+      <div class="field"><label for="bp">WhatsApp number</label><div class="inp"><span class="pre">+91</span><input id="bp" name="phone" inputmode="numeric" autocomplete="tel-national" placeholder="98765 43210" aria-describedby="bph"></div><span class="hint" id="bph">Your daily ideas and approvals come here.</span></div>
       <div class="field"><label for="bn">Business name</label><div class="inp"><input id="bn" name="businessName" autocomplete="organization"></div></div>
       <div class="field"><label for="bc">What kind of shop is it?</label><div class="inp"><input id="bc" name="category" maxlength="60" list="shopKinds" placeholder="Saree shop, bakery, dentist" autocomplete="off"></div><datalist id="shopKinds"><option>Bakery</option><option>Beauty salon</option><option>Car or bike garage</option><option>Clothing shop</option><option>Dental clinic</option><option>Interior contractor</option><option>Jewellery shop</option><option>Mobile phone shop</option><option>Restaurant</option><option>Saree shop</option><option>Supermarket</option><option>Tailor</option></datalist></div>
       <div class="field"><label for="ba">Area and city</label><div class="inp"><input id="ba" name="area" maxlength="120" placeholder="RS Puram, Coimbatore" autocomplete="off"></div></div>
@@ -335,16 +324,6 @@ a.link{display:block;text-align:center}
       <div class="sp"></div>
       <div class="foot"><button class="btn btn-p" id="fGo">Send my code</button><button class="link" type="button" id="fAgain" hidden>Send a new code</button><button class="link" type="button" id="fJoin">I haven't joined yet</button></div>
       <p class="hint" id="fHelp" hidden>No code? Check the number above, or <a class="wa" href="#" data-msg="Hi Vyabix, I need help opening my registration." target="_blank" rel="noopener">message us on WhatsApp</a>.</p>
-    </form>
-  </section>
-  <section class="scr" data-id="number">
-    <h1>Check your <em>WhatsApp</em></h1>
-    <p class="lead" id="nLead"></p>
-    <form id="numberForm" class="form" novalidate>
-      <div class="numcard"><span><small>WhatsApp number</small><b id="nPhone"></b></span><button class="link" type="button" id="nEdit">Change number</button></div>
-      <div class="field"><label for="nc">6-digit code</label><div class="inp"><input id="nc" inputmode="numeric" autocomplete="one-time-code" maxlength="7"></div><span class="hint">It works for 10 minutes.</span></div>
-      <div class="foot"><button class="btn btn-p">Confirm my number</button><button class="link" type="button" id="nAgain">Send a new code</button></div>
-      <p class="hint">No code? Check that the number above is right and has WhatsApp. You can also <a class="wa" href="#" data-msg="Hi Vyabix, I typed my number on the sign-up page but did not get the WhatsApp code." target="_blank" rel="noopener">message us on WhatsApp</a>.</p>
     </form>
   </section>
   <section class="scr" data-id="code">

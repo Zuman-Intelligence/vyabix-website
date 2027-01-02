@@ -86,12 +86,6 @@ export function db(context) {
     addWaitlist: (entry) => s.setJSON(`wait/${entry.phone}`, entry),
     waitlist: () => all('wait/'),
 
-    // Forms whose WhatsApp number still needs its code (lib/enroll.mjs).
-    putUnproved: (entry) => s.setJSON(`unproved/${entry.id}`, entry),
-    getUnproved: (id) => s.get(`unproved/${id}`, { type: 'json' }),
-    dropUnproved: (id) => s.delete(`unproved/${id}`),
-    unprovedAll: () => all('unproved/'),
-
     // WhatsApp messages already acted on, by Meta's message id (test sites that pass messages on).
     handled: (id) => s.get(`handled/${encodeURIComponent(id)}`, { type: 'json' }),
     setHandled: (id, what) => s.setJSON(`handled/${encodeURIComponent(id)}`, what),
