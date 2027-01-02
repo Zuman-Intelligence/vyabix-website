@@ -193,6 +193,7 @@ function drawList() {
   const { autoReplies: r, posts: p } = set;
   $('rowReplies').hidden = !r; $('valReplies').textContent = r?.on ? 'On' : 'Off';
   $('rowLanguage').hidden = $('rowTime').hidden = !p; $('valLanguage').textContent = p?.language || ''; $('valTime').textContent = p?.ideaTime || '';
+  $('rowAbout').hidden = !p; $('rowAbout').href = SAMPLE ? '#settings' : connect('about');
   $('setPosts').hidden = !r && !p; $('setLogin').hidden = !SETTING.password.shown();
 }
 function drawOne(one) {

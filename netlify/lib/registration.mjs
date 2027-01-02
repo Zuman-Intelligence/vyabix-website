@@ -34,6 +34,22 @@ export const MANAGER = {
   text: 'Make Vyabix a manager of my Google listing, so I don\'t have to sign in again every week. Vyabix can then read my listing, and publish only what I approve. I stay the owner, and I can remove Vyabix in Google at any time.',
 };
 export const managerConsent = () => ({ key: 'manager', accepted: true, text: MANAGER.text, version: MANAGER.version, language: 'en', channel: 'register page', at: new Date().toISOString() });
+// Shown above "Record" and "Make my list". The first use is kept as its own consent, so "I agree" doesn't have to be asked again.
+export const DESCRIBE = {
+  version: '2027-01-02',
+  text: 'When you record or tap Make my list, the AI of OpenAI turns your words into a list, and may process them outside India. Vyabix does not keep your recording.',
+};
+/** Keeps that consent, and counts the tries: each one costs us money. */
+export function describing(version, now = Date.now()) {
+  if (version !== DESCRIBE.version) throw new InputError('Our wording has changed. Please reload this page and read it again.');
+  return (r) => {
+    if (!agreed(r)) throw new InputError('Please agree first.');
+    const day = new Date(now + 5.5 * 36e5).toISOString().slice(0, 10), n = r.described?.day === day ? r.described.n : 0;
+    if (n >= 30) throw new InputError('That\'s a lot of tries for one day. Please add your services yourself below.');
+    r.described = { day, n: n + 1 };
+    if (lastConsent(r, 'describe')?.version !== version) r.consents = [...(r.consents || []), { key: 'describe', accepted: true, text: DESCRIBE.text, version, language: 'en', channel: 'register page', at: new Date(now).toISOString() }];
+  };
+}
 const SHARED = 'my details and sign-up steps are kept with its technology provider, Botminds, in the United States';
 export const JOIN_VERSION = '2026-12-28';
 export const JOINING = `By joining, I allow Vyabix to message me on WhatsApp about my registration. I understand that ${SHARED}.`;
@@ -97,6 +113,11 @@ const choice = (v, list) => {
 export const LANGUAGES = ['Tamil + English', 'English', 'Tamil'];
 export const IDEA_TIMES = ['7:30 AM', '9:00 AM', '12:00 PM'];
 
+export const MAX_ITEMS = 30;
+const services = (list) => (Array.isArray(list) ? list : []).slice(0, MAX_ITEMS).map((i) => ({ name: text(i?.name, 80), price: text(i?.price, 20) })).filter((i) => i.name);
+/** What the business sells, as the owner confirmed it. Before that screen existed, it was typed with the other details. */
+export const itemsOf = (r) => r.about?.items || r.details?.items || [];
+
 const website = (v) => {
   const s = text(v, 300);
   if (!s) return '';
@@ -142,11 +163,17 @@ export const saves = {
     const social = { instagram: handle(d.instagram), facebook: text(d.facebook, 200) };
     return (r) => { r.social = social; };
   },
+  // The kind of business and the services, confirmed by the owner. Like "basics", not a step that has to be finished:
+  // owners who registered before it carry on, and can open it from their Settings page.
+  about(d) {
+    const category = text(d.kind, 60, 'what kind of business it is'), items = services(d.items);
+    if (!items.length) throw new InputError('Please add at least one product or service.');
+    return (r) => { if (!agreed(r)) throw new InputError('Please agree first.'); r.category = category; r.about = { items, at: new Date().toISOString() }; };
+  },
   details(d) {
-    const items = (Array.isArray(d.items) ? d.items : []).slice(0, 20)
-      .map((i) => ({ name: text(i.name, 80), price: text(i.price, 20) })).filter((i) => i.name);
-    const details = { items, language: choice(d.language, LANGUAGES), website: website(d.website) };
-    return (r) => { r.details = details; };
+    // Pages opened before the services got their own screen still send them here.
+    const items = d.items && services(d.items), rest = { language: choice(d.language, LANGUAGES), website: website(d.website) };
+    return (r) => { r.details = { items: items || r.details?.items || [], ...rest }; };
   },
   team(d) {
     const team = { approver: phone(d.approver, { optional: true }), ideaTime: choice(d.ideaTime, IDEA_TIMES) };
@@ -264,7 +291,7 @@ export function ownerView(r, testers) {
   const last = r.snapshots?.at(-1);
   return {
     ownerName: r.ownerName, phone: r.phone, businessName: r.businessName, area: r.area, gmail: r.gmail, category: r.category || '',
-    details: r.details || null, team: r.team || null, social: r.social || null, hasLogo: Boolean(r.logoAt),
+    about: Boolean(r.about), items: itemsOf(r), details: r.details || null, team: r.team || null, social: r.social || null, hasLogo: Boolean(r.logoAt),
     google: { status, renew: needsRenewal(r), managed: isManaged(r), email: r.google?.email || '', business: r.google?.location ? r.google : null, businesses: status === 'choose' ? r.google.businesses : [] },
     meta: { page: r.meta?.page || null, pages: r.meta?.page ? [] : r.meta?.pages || [] },
     score: last?.stats ? { score: last.score, outOf: outOf(last), unmeasured: last.unmeasured || [], good: last.good, gaps: last.gaps, stats: last.stats, report: last.report || null, at: last.at } : null,
