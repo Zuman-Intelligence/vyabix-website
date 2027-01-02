@@ -4,7 +4,7 @@ Copy of what was set up in Botminds project Vyabix-Trial on 31 Dec 2026, for rev
 
 ## What it is
 - **Table `Features`** (Structured, key `feature_id`): one row per Vyabix feature.
-- **Page `Features and roadmap`** (`d-620e640f`): heading with the total, four live counts, and the full table to sort, filter and edit (`page_features_and_roadmap.json`).
+- **Page `Features and roadmap`** (`d-620e640f`): heading with the total and the short rules, four live counts, then lists for Features, Bugs, Agents and WhatsApp templates (from `Message Templates`). Rows show a status chip and a details (ⓘ) button; they don't open as documents (`page_features_and_roadmap.json`).
 - Botminds `Features` is the master list for build status, hosting, version and roadmap. The trial tracker page keeps only the tests (works / problem). Each row's `tracker_steps` names the tracker steps it covers.
 
 ## Columns
@@ -32,7 +32,7 @@ Copy of what was set up in Botminds project Vyabix-Trial on 31 Dec 2026, for rev
 | notes | text | Internal notes (not copied here) |
 
 ## Rules for anyone changing Vyabix (people and agents, Claude and Siva's agent alike)
-Shown at the top of the Features page in Botminds.
+A short version is in the page heading in Botminds; the full rules are here.
 1. Check `Features` first: is it already there or being built?
 2. Discuss, then build.
 3. Update the row or add one. `kind`: Feature (with `type` Feature or Improvement), Agent, or Bug (with `related_feature`). Fill status, built by, changed by, version, next version.
