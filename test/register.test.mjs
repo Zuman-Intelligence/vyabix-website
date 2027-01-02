@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, test } from 'node:test';
-import { resetWorld, startBlobs, withCode, world } from './harness.mjs';
+import { resetWorld, joinWith, startBlobs, world } from './harness.mjs';
 
 const { default: register } = await import('../netlify/functions/register.mjs');
 const { default: team } = await import('../netlify/functions/register-team.mjs');
@@ -31,7 +31,7 @@ function browser() {
     return { status: res.status, to: res.headers.get('location'), set, body: (res.headers.get('content-type') || '').includes('json') ? await res.json() : null };
   };
   const raw = (a, b, h) => send(register, `/api/register/${a}`, b, h);
-  return { jar, reg: async (a, b, h) => withCode(await raw(a, b, h), raw, { deploy: { context: 'production' } }), team: (a, b, h) => send(team, `/api/register-team/${a}`, b, h) };
+  return { jar, reg: async (a, b, h) => joinWith(raw, { deploy: { context: 'production' } }, a, b, h), team: (a, b, h) => send(team, `/api/register-team/${a}`, b, h) };
 }
 
 let n = 0;
@@ -270,7 +270,7 @@ test('a browser with a registration can start another one, with its own invite',
   const r = await b.reg('start', next);
   assert.equal(r.status, 200);
   assert.notEqual(r.body.registration.phone, old);
-  assert.equal((await browser().reg('start', next)).status, 400, 'a new browser still needs the invite');
+  assert.equal((await browser().reg('start', { ...next, phone: '9843019876' })).status, 400, 'a new browser still needs the invite');
 });
 
 test('automatic review replies have their own record, and new wording must be accepted again', async () => {

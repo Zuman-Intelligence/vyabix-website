@@ -78,7 +78,7 @@
         b.style.width = k < st ? '100%' : k > st ? '0%' : Math.round((inStage.indexOf(id)+1)/inStage.length*100) + '%'; });
       $('stageName').textContent = STAGES[st]; $('stageNum').textContent = 'Step ' + (st+1) + ' of 4';
     }
-    $('mine').hidden = !mine || (id !== 'basics' && id !== 'waitlist');
+    $('mine').hidden = !mine || ['phone','basics','waitlist'].indexOf(id) < 0;
     $('back').hidden = i < 0 || ['agree','google','social','about','details','team'].indexOf(id) < 0;
     all('[data-find]').forEach(function(p){ p.hidden = Boolean(reg) || !S || S.delivery === 'off'; });
     if(enter[id]) enter[id]();
@@ -88,7 +88,8 @@
     window.scrollTo(0,0);
   }
   $('back').addEventListener('click', function(){ show(ORDER[ORDER.indexOf(cur)-1]); });
-  window.addEventListener('popstate', function(e){ var id = e.state && e.state.id; if(id === 'social' && S && !S.socialStep && reg) id = home(); if(id === 'number' && !(S && S.number)) id = reg ? home() : '';
+  window.addEventListener('popstate', function(e){ var id = e.state && e.state.id; if(id === 'social' && S && !S.socialStep && reg) id = home(); if(id === 'number' && !(S && S.number && !S.number.ready)) id = reg ? home() : S ? first() : '';
+    if(!reg && S && ['basics','waitlist'].indexOf(id) >= 0) id = first();
     if(id && id !== 'study' && (reg || ORDER.indexOf(id) < 1)) show(id, false); });
   function after(id){ return function(){ show(id); }; }
 
@@ -104,13 +105,18 @@
     number: function(){
       $('nPhone').textContent = pretty(S.number.phone); $('nc').value = '';
       $('nLead').textContent = S.number.delivery === 'team' ? 'Test site: your code is on the team page.' : 'We sent a code to this number. Type it here, so we know our messages will reach you.'; },
-    waitlist: function(){ var f = S.number && !reg && S.number.form;
-      if(f) [['wn','ownerName'],['wp','phone'],['wb','businessName'],['wc','category'],['wa','area'],['wg','gmail']].forEach(function(x){ $(x[0]).value = f[x[1]] || ''; }); },
+    phone: function(){
+      $('pLead').textContent = (S.invited ? 'You\'re one of our first businesses, so it\'s free.' : 'We\'re opening in small groups.') + ' Start with your WhatsApp number.' + (S.delivery === 'off' ? '' : ' We\'ll send it a code.');
+      $('pGo').textContent = S.delivery === 'off' ? 'Continue' : 'Send my code'; $('pInvite').hidden = S.invited;
+      if(S.number && S.number.kind === 'join') $('wp').value = S.number.phone; },
+    waitlist: function(){ numCard('wCard'); },
     basics: function(){
-      var from = S.number && (!reg || S.number.kind === 'change') ? S.number.form : reg;
+      var from = reg && S.number && S.number.kind === 'change' ? S.number.form : reg;
+      $('bCard').hidden = Boolean(reg); $('bpField').hidden = !reg; if(!reg) numCard('bCard');
       $('bLead').textContent = 'You\'re one of our first businesses, so it\'s free. ' + (S.waitingList ? 'Join the waiting list first. It takes a minute.' : 'This takes about 5 minutes.');
       $('bGo').textContent = reg ? 'Save' : S.waitingList ? 'Join the waiting list' : 'Continue'; $('bJoin').textContent = reg ? '' : S.joining;
-      all('#basicsForm input').forEach(function(i){ i.value = from && from[i.name] || ''; }); },
+      // Before they join, what they typed stays when they go back to change the number.
+      if(from) all('#basicsForm input').forEach(function(i){ i.value = from[i.name] || ''; }); },
     hold: function(){ $('hFacts').replaceChildren.apply($('hFacts'), Array.from($('facts').cloneNode(true).children)); $('hYes').hidden = !reg.needsYes; $('hPhone').textContent = pretty(reg.phone); $('hGmail').textContent = reg.gmail; },
     agree: function(){
       // Back from the waiting list: a welcome with their details, and one button that goes straight to Google.
@@ -217,7 +223,7 @@
   };
 
   /* ---------- actions ---------- */
-  // A number that can't be right is caught while they type the form, before anything is sent.
+  // A number that can't be right is caught as they type it, before anything is sent.
   function numberOk(id){
     var inp = $(id), d = inp.value.replace(/\D/g, '').replace(/^(91|0)(?=\d{10}$)/, ''), box = inp.parentNode, note = box.parentNode.querySelector('.numbad');
     var why = /^[6-9]\d{9}$/.test(d) ? '' : !d ? 'Please enter your WhatsApp number.' : d.length !== 10 ? 'This number has ' + d.length + (d.length === 1 ? ' digit' : ' digits') + '. It should have 10.' : 'This doesn\'t look like an Indian mobile number. Please check it.';
@@ -227,22 +233,30 @@
   ['wp','bp'].forEach(function(id){
     $(id).addEventListener('blur', function(){ if(this.value.trim()) numberOk(id); });
     $(id).addEventListener('input', function(){ if(this.parentNode.classList.contains('bad')) numberOk(id); }); });
+  // The first thing we ask is the number. The questions open after its code.
+  function first(){ return !S.number || S.number.kind !== 'join' ? 'phone' : !S.number.ready ? 'number' : S.invited ? 'basics' : 'waitlist'; }
+  function numCard(id){ var n = S.number; $(id).hidden = !n; if(!n) return;
+    $(id).querySelector('small').textContent = n.proved ? 'WhatsApp number, confirmed \u2713' : 'WhatsApp number'; $(id).querySelector('b').textContent = pretty(n.phone); }
+  function editNumber(){ show('phone'); $('wp').focus(); $('wp').select(); }
+  ['wCard','bCard'].forEach(function(id){ $(id).querySelector('button').addEventListener('click', editNumber); });
   function badNumber(id){ if(numberOk(id)) return false; $(id).scrollIntoView({ block:'center' }); $(id).focus({ preventScroll:true }); return true; }
-  // The form is kept by our server. Next comes the code we sent to their WhatsApp.
-  function sent(d, elseTo){
-    if(!d.number){ S.number = null; return show(elseTo || home()); }
-    S.number = d.number; toNumber(); if(d.problem) alertBox(d.problem); else $('nc').focus({ preventScroll:true }); }
+  // Our server keeps the number. Next comes the code we sent to their WhatsApp.
+  function sent(d){
+    if(!d.number){ S.number = null; if(d.registration) mine = null; return show(reg ? home() : 'waitdone'); }
+    S.number = d.number; if(d.number.ready) return show(first());
+    toNumber(); if(d.problem) alertBox(d.problem); else $('nc').focus({ preventScroll:true }); }
   function numberAddress(){ return '/register/?at=number' + (invite ? '&invite=' + encodeURIComponent(invite) : ''); }
   function toNumber(){ show('number'); history.replaceState({ id:'number' }, '', numberAddress()); }
-  onSubmit('waitForm', function(){ return badNumber('wp') ? Promise.resolve() : api('waitlist', { name:$('wn').value, phone:$('wp').value, business:$('wb').value, category:$('wc').value, area:$('wa').value, gmail:$('wg').value, words:S.words }).then(function(d){ sent(d, reg ? '' : 'waitdone'); }); });
+  onSubmit('phoneForm', function(){ return badNumber('wp') ? Promise.resolve() : api('number-start', { phone:$('wp').value, invite:invite, words:S.words }).then(sent); });
+  onSubmit('waitForm', function(){ return api('waitlist', { name:$('wn').value, phone:S.number.phone, business:$('wb').value, category:$('wc').value, area:$('wa').value, gmail:$('wg').value, words:S.words }).then(sent); });
   onSubmit('basicsForm', function(){
-    if(badNumber('bp')) return Promise.resolve();
-    var d = {}; all('#basicsForm input').forEach(function(i){ d[i.name] = i.value; });
-    return (reg ? api('save', { step:'basics', data:d }) : api('start', Object.assign({ invite:invite, words:S.words }, d))).then(function(x){ sent(x); }); });
-  onSubmit('numberForm', function(){ return api('number-verify', { code:$('nc').value.replace(/\s/g, '') }).then(function(){ S.number = null; mine = null; show(home()); }); });
+    if(reg && badNumber('bp')) return Promise.resolve();
+    var d = {}; all('#basicsForm input').forEach(function(i){ d[i.name] = i.value; }); if(!reg) d.phone = S.number.phone;
+    return (reg ? api('save', { step:'basics', data:d }) : api('start', Object.assign({ invite:invite, words:S.words }, d))).then(sent); });
+  onSubmit('numberForm', function(){ return api('number-verify', { code:$('nc').value.replace(/\s/g, '') }).then(sent); });
   $('nAgain').addEventListener('click', function(){ run(this, function(){ return api('number-code', {}).then(function(){
     var b = $('nAgain'); $('nc').value = ''; $('nc').focus(); b.textContent = 'New code sent'; setTimeout(function(){ b.textContent = 'Send a new code'; }, 8000); }); }); });
-  $('nEdit').addEventListener('click', function(){ var to = reg || S.invited ? 'basics' : 'waitlist', id = to === 'basics' ? 'bp' : 'wp'; show(to); $(id).focus(); $(id).select(); });
+  $('nEdit').addEventListener('click', function(){ if(!reg) return editNumber(); show('basics'); $('bp').focus(); $('bp').select(); });
   onSubmit('agreeForm', function(){
     var w = straight(), answer = document.querySelector('#ask input:checked');
     if(!answer){ $('askErr').hidden = false; $('ask').scrollIntoView({ block:'center' }); $('ask').querySelector('input').focus({ preventScroll:true }); return Promise.resolve(); }
@@ -386,20 +400,20 @@
   $('fAgain').addEventListener('click', function(){ run(this, findCode); });
   // Another number needs its own code.
   $('fp').addEventListener('input', function(){ if(!$('fField').hidden) asked(false); });
-  $('fJoin').addEventListener('click', function(){ show(S.invited ? 'basics' : 'waitlist'); });
+  $('fJoin').addEventListener('click', function(){ show(first()); });
   all('[data-find] .link').forEach(function(b){ b.addEventListener('click', function(){ show('find'); history.replaceState({ id:'find' }, '', findAddress()); }); });
   $('mineOpen').addEventListener('click', function(){ reg = mine; mine = null; show(home()); });
-  $('doneNew').addEventListener('click', function(){ fresh(); show(S.invited ? 'basics' : 'waitlist'); });
+  $('doneNew').addEventListener('click', function(){ fresh(); ['phoneForm','basicsForm','waitForm'].forEach(function(f){ $(f).reset(); }); show(first()); });
   function start(){
     show('loading', false);
     api('state' + (invite ? '?invite=' + encodeURIComponent(invite) : '')).then(function(d){
       S = d; reg = d.registration;
       // Without its own step, the Instagram and Facebook screen opens only from the dashboard, once connecting works.
-      if(!S.socialStep){ ORDER = ORDER.filter(function(s){ return s !== 'social'; }); STAGES[2] = 'Connect Google'; } consents(); $('wJoin').textContent = S.joining;
+      if(!S.socialStep){ ORDER = ORDER.filter(function(s){ return s !== 'social'; }); STAGES[2] = 'Connect Google'; } consents(); $('wJoin').textContent = $('pJoin').textContent = S.joining;
       var at = params.get('at'), problem = PROBLEMS[params.get('problem')];
       if(!at && reg && reg.next === 'done' && reg.google.status === 'connected') fresh();
       onlyAbout = at === 'about' && Boolean(reg) && reg.next !== 'hold';
-      var to = S.number && (!reg || at === 'number' && S.number.kind === 'change') && ['find','code'].indexOf(at) < 0 ? 'number' : at === 'code' && S.link ? 'code' : at === 'find' && !reg && S.delivery !== 'off' ? 'find' : !reg ? (S.invited ? 'basics' : 'waitlist') : (at === 'google' || at === 'social' && (S.socialStep || S.metaReady)) && reg.agreed && reg.next !== 'hold' ? at : onlyAbout && reg.agreed ? at : home();
+      var to = reg && at === 'number' && S.number && S.number.kind === 'change' ? 'number' : at === 'code' && S.link ? 'code' : at === 'find' && !reg && S.delivery !== 'off' ? 'find' : !reg ? first() : (at === 'google' || at === 'social' && (S.socialStep || S.metaReady)) && reg.agreed && reg.next !== 'hold' ? at : onlyAbout && reg.agreed ? at : home();
       // Back from Google with everything in place: go straight on.
       if(at === 'google' && !problem && reg && reg.google.status === 'connected' && !offer()) to = home();
       show(to, false); // The code screen keeps its address: phones often reload the page after a look at WhatsApp for the code.

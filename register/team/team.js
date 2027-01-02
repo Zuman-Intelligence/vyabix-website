@@ -73,16 +73,15 @@
       ])]); }
   function numRow(u){
     return el('div', { className:'wr' }, [
-      el('div', {}, [el('b', { textContent:u.businessName }), small(u.ownerName + ' · +91 ' + u.phone + ' · ' + u.gmail + ' · ' + new Date(u.at).toLocaleString('en-IN', { day:'numeric', month:'short', hour:'numeric', minute:'2-digit' }))]),
+      el('div', {}, [el('b', { textContent:'+91 ' + u.phone }), small(new Date(u.at).toLocaleString('en-IN', { day:'numeric', month:'short', hour:'numeric', minute:'2-digit' }))]),
       el('div', { className:'act' }, [
-        el('span', { className:'tag warn', textContent:'Number not verified' }),
-        el('a', { className:'b', href:'mailto:' + u.gmail, textContent:'Email them' }),
-        el('a', { className:'b', target:'_blank', rel:'noopener', href:'https://wa.me/91' + u.phone, textContent:'Open WhatsApp chat' }),
-        el('button', { type:'button', textContent:'The number is right', onclick:function(){
-          if(!this.dataset.sure){ this.dataset.sure = 1; this.textContent = 'Press again to register them'; return; }
-          press(this, function(){ return api('number-ok', { id:u.id }).then(function(){ setTimeout(function(){ msg(u.ownerName + ' is registered now.', true); }); }); }); } })])]); }
+        el('span', { className:'tag warn', textContent:u.proved ? 'Number confirmed, questions not answered' : 'Number not verified' }),
+        el('a', { className:'b', target:'_blank', rel:'noopener', href:'https://wa.me/91' + u.phone, textContent:'Open WhatsApp chat' })
+      ].concat(u.ready ? [] : el('button', { type:'button', textContent:'The number is right', onclick:function(){
+          if(!this.dataset.sure){ this.dataset.sure = 1; this.textContent = 'Press again to let them go on'; return; }
+          press(this, function(){ return api('number-ok', { id:u.id }).then(function(){ setTimeout(function(){ msg('Done. Ask them to open the registration page again in the same browser. It goes straight to the questions.', true); }); }); }); } })))]); }
   function numbers(){
-    $('nums').hidden = !data.numbers.length; $('numH').textContent = 'Number not verified: ' + data.numbers.length;
+    $('nums').hidden = !data.numbers.length; $('numH').textContent = 'Stopped at the start: ' + data.numbers.length;
     $('nl').replaceChildren.apply($('nl'), data.numbers.map(numRow)); }
   function holds(){
     var list = data.registrations.filter(function(r){ return data.testing && (r.google === 'waiting' || r.readyAt && !r.told && r.google === 'ready'); });

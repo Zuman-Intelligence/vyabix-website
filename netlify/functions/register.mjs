@@ -53,18 +53,25 @@ async function join(store, form, url, context) {
   return json({ registration: await shown(store, made) }, 200, { 'set-cookie': session(made.id) });
 }
 
-/** A form with a new number first needs the code we send there. Where codes are off, it joins as it is. */
-async function proveNumber({ store, req, url, context }, entry) {
-  if (delivery(context) === 'off') return entry.kind === 'join' ? join(store, entry, url, context) : null;
-  const { kept, problem } = await askForCode(store, await unproved(req, store), { ...entry, phone: entry.details.phone }, context);
+/** A new number first needs the code we send there. */
+async function proveNumber({ store, req, context }, entry) {
+  const { kept, problem } = await askForCode(store, await unproved(req, store), entry, context);
   return json({ number: numberView(kept, context), problem }, 200, { 'set-cookie': cookie(NUMBER, sign('number', { id: kept.id }, WEEK), WEEK) });
 }
-const numberView = (u, context) => ({ kind: u.kind, phone: u.phone, form: u.details, delivery: delivery(context) });
+const numberView = (u, context) => ({ kind: u.kind, phone: u.phone, ready: Boolean(u.ready), proved: Boolean(u.proved), form: u.details || null, delivery: delivery(context) });
+
+/** What the questions are sent with: the number this browser has proved. Where codes are off, the number in the form counts. */
+async function provedNumber({ store, req, context }, typed) {
+  const open = await unproved(req, store);
+  if (open?.kind === 'join' && open.ready) return open;
+  if (delivery(context) === 'off') return { phone: phone(typed) };
+  throw new InputError('Please reload this page and start with your WhatsApp number.');
+}
 
 /** Without an invite, at most 50 people a day join by themselves, because each one gets a WhatsApp message. */
 async function roomToday(store) {
   const since = new Date(Date.now() - 864e5).toISOString();
-  const open = (await store.unprovedAll()).filter((u) => u.kind === 'join' && !u.details.invite && !u.joinedAs && u.at > since).length;
+  const open = (await store.unprovedAll()).filter((u) => u.kind === 'join' && !u.invite && u.at > since).length;
   return open + (await store.registrations()).filter((r) => !r.invite && r.createdAt > since).length < 50;
 }
 
@@ -79,19 +86,16 @@ async function opened(store, reg, context) {
 const gets = {
   async state({ url, store, reg, req, context }) {
     const link = await linked(req, store), us = await ourAccount(store), open = await unproved(req, store);
-    let headers = {};
-    // One of us has let them in by hand: the browser that sent the form carries on.
-    if (open?.joinedAs && !reg) { reg = await store.get(open.joinedAs); if (reg) headers = { 'set-cookie': session(reg.id) }; }
     return json({
-      invited: invited(url.searchParams.get('invite')) || invited(reg?.invite) || invited(open?.details?.invite),
-      number: open && !open.joinedAs ? numberView(open, context) : null,
+      invited: invited(url.searchParams.get('invite')) || invited(reg?.invite) || invited(open?.invite),
+      number: open ? numberView(open, context) : null,
       consents: CONSENTS, joining: JOINING, waitingWords: WAITING, words: JOIN_VERSION, waitingList: googleTesting(),
       manager: us && !us.ended ? MANAGER.text : '',
       googleReady: googleReady(), metaReady: metaReady(), socialStep: SOCIAL_STEP, delivery: delivery(context),
       describe: describeReady() ? DESCRIBE : null,
       link: link && link.id !== reg?.id ? { ending: link.phone.slice(-4), delivery: delivery(context) } : null,
       registration: reg ? await shown(store, reg) : null,
-    }, 200, headers);
+    });
   },
 
   // Personal link from WhatsApp or the team page: opens the same registration on any phone, after a code.
@@ -210,14 +214,30 @@ const posts = {
     return json({ ok: true });
   },
 
-  async start({ body, reg, store, req, url, context }) {
+  // The first thing we ask. The other questions come after the right code.
+  async 'number-start'({ body, reg, store, req, context }) {
+    const to = phone(body.phone), open = await unproved(req, store);
+    await refuseTaken(store, to);
+    if (open?.kind === 'join' && open.ready && open.phone === to) return json({ number: numberView(open, context), problem: '' });
     // A browser that finished one registration can start another without the invite link.
-    const invite = invited(body.invite) ? body.invite : reg?.invite;
-    if (!invited(invite)) throw new InputError('This link needs a valid invite. Please ask us for a new one.');
-    const details = basics(body);
+    const invite = [body.invite, reg?.invite, open?.invite].find(invited), full = !invite && !(await roomToday(store));
+    return proveNumber({ store, req, context }, {
+      kind: 'join', phone: to, words: body.words, ...(invite && { invite: String(invite) }),
+      // Nothing is sent when codes are off, or after the most people we message in a day. Those only leave their details.
+      ...((full || delivery(context) === 'off') && { ready: true, proved: '', full }),
+    });
+  },
+
+  async start({ body, reg, store, req, url, context }) {
+    const invite = [body.invite, reg?.invite, (await unproved(req, store))?.invite].find(invited);
+    if (!invite) throw new InputError('This link needs a valid invite. Please ask us for a new one.');
+    const open = await provedNumber({ store, req, context }, body.phone);
+    const details = basics({ ...body, phone: open.phone });
     aboutShop(body);
     await refuseTaken(store, details.phone);
-    return proveNumber({ store, req, url, context }, { kind: 'join', details: { ...details, invite: String(invite) }, words: body.words });
+    const answer = await join(store, { ...open, details: { ...details, invite: String(invite) }, words: open.words ?? body.words }, url, context);
+    if (open.id) await store.dropUnproved(open.id);
+    return answer;
   },
 
   async 'link-code'({ store, req, context }) {
@@ -267,10 +287,9 @@ const posts = {
     return opened(store, reg, context);
   },
 
-  // With the Gmail, it is a registration that waits for our team. Pages opened before we asked for it, and more than our limit a day, are only noted.
   async 'number-code'({ store, req, context }) {
     const open = await unproved(req, store);
-    if (!open || open.joinedAs) throw new InputError('Please fill in the form again.');
+    if (!open || open.ready) throw new InputError('Please type your number again.');
     const problem = await sendCodeTo(store, open, context, true);
     if (problem) throw new InputError(problem);
     return json({ ok: true });
@@ -278,23 +297,36 @@ const posts = {
 
   async 'number-verify'({ body, reg, store, req, url, context }) {
     const open = await unproved(req, store);
-    if (!open || open.joinedAs) throw new InputError('Please fill in the form again.');
+    if (!open) throw new InputError('Please type your number again.');
     if (open.kind === 'change' && open.regId !== reg?.id) throw new InputError('Please open your registration link again.');
     await refuseTaken(store, open.phone, open.regId);
-    if (!/^\d{6}$/.test(body.code || '') || !(await checkCode(store, open.phone, body.code))) throw new InputError(WRONG_CODE);
-    const answer = open.kind === 'change' ? await saveBasics({ reg, store, url, context }, open.details, true) : await join(store, { ...open, proved: 'code' }, url, context);
-    await store.dropUnproved(open.id);
-    return answer;
+    if (!open.ready && (!/^\d{6}$/.test(body.code || '') || !(await checkCode(store, open.phone, body.code)))) throw new InputError(WRONG_CODE);
+    if (open.kind === 'change') {
+      const answer = await saveBasics({ reg, store, url, context }, open.details, true);
+      await store.dropUnproved(open.id);
+      return answer;
+    }
+    const kept = { ...open, ready: true, proved: open.proved ?? 'code' };
+    await store.putUnproved(kept);
+    return json({ number: numberView(kept, context) });
   },
 
+  // Without an invite. With the Gmail, it is a registration that waits for our team. Pages opened before we asked for it, and more than our limit a day, are only noted.
   async waitlist({ body, store, req, url, context }) {
     aboutShop(body);
-    const entry = { ...waiting(body), at: new Date().toISOString(), unproved: true };
-    const details = body.gmail !== undefined && basics({ ownerName: body.name, phone: body.phone, businessName: body.business, category: body.category, area: body.area, gmail: body.gmail });
+    const open = body.gmail !== undefined && await provedNumber({ store, req, context }, body.phone), number = open ? open.phone : body.phone;
+    const entry = { ...waiting({ ...body, phone: number }), at: new Date().toISOString(), ...(!open?.proved && { unproved: true }) };
+    const details = open && basics({ ownerName: body.name, phone: number, businessName: body.business, category: body.category, area: body.area, gmail: body.gmail });
     await refuseTaken(store, entry.phone);
-    if (details && body.words === JOIN_VERSION && await roomToday(store)) return proveNumber({ store, req, url, context }, { kind: 'join', details, words: body.words });
+    const words = open?.words ?? body.words;
+    if (details && !open.full && words === JOIN_VERSION && (open.id || await roomToday(store))) {
+      const answer = await join(store, { ...open, details, words }, url, context);
+      if (open.id) await store.dropUnproved(open.id);
+      return answer;
+    }
     await store.addWaitlist(entry);
     await tellWaiting(store, entry, context);
+    if (open?.id) await store.dropUnproved(open.id);
     return json({ ok: true });
   },
 
@@ -306,8 +338,7 @@ const posts = {
       const details = basics(body.data || {});
       await refuseTaken(store, details.phone, reg.id);
       // A new number is saved only after its code.
-      const asked = details.phone !== reg.phone && await proveNumber({ store, req, url, context }, { kind: 'change', regId: reg.id, details });
-      if (asked) return asked;
+      if (details.phone !== reg.phone && delivery(context) !== 'off') return proveNumber({ store, req, context }, { kind: 'change', regId: reg.id, phone: details.phone, details });
       const open = await unproved(req, store);
       if (open?.regId === reg.id) await store.dropUnproved(open.id);
       return saveBasics({ reg, store, url, context }, details);
@@ -412,7 +443,7 @@ export default async function handler(req, context) {
     if (req.method === 'GET') return await told(await gets[action]({ url, store, reg, req, context }));
 
     if (req.headers.get('origin') !== url.origin) return json({ error: 'Not allowed' }, 403);
-    if (!reg && !['start', 'waitlist', 'link-code', 'link-verify', 'find-code', 'find-verify', 'number-code', 'number-verify'].includes(action)) return json({ error: 'Please open your registration link again.', code: 'session' }, 401);
+    if (!reg && !['start', 'waitlist', 'link-code', 'link-verify', 'find-code', 'find-verify', 'number-start', 'number-code', 'number-verify'].includes(action)) return json({ error: 'Please open your registration link again.', code: 'session' }, 401);
     const body = await req.json().catch(() => ({}));
     return await told(await posts[action]({ body, store, reg, req, url, context }));
   } catch (e) {

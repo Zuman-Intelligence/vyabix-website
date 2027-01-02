@@ -6,7 +6,7 @@ import { delivery, waitingCodes } from '../lib/login.mjs';
 import { quiet } from '../lib/quiet.mjs';
 import { ourAccount, stopManaging } from '../lib/manager.mjs';
 import { linkToken, needsYes, tellOwner } from '../lib/invites.mjs';
-import { enroll, numbersOpen } from '../lib/enroll.mjs';
+import { numbersOpen } from '../lib/enroll.mjs';
 import { tellBotminds } from '../lib/botminds.mjs';
 import { allStopped, allYes, setStopped } from '../lib/stop.mjs';
 import { messageOwner, whatsappReady } from '../lib/whatsapp.mjs';
@@ -55,7 +55,7 @@ const actions = {
     regs.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     waitlist.sort((a, b) => b.at.localeCompare(a.at));
     const known = new Set(regs.map((r) => r.phone));
-    const numbers = (await numbersOpen(store, regs)).map(({ id, at, phone, details: d }) => ({ id, at, phone, ownerName: d.ownerName, businessName: d.businessName, gmail: d.gmail }));
+    const numbers = (await numbersOpen(store, regs)).map(({ id, at, phone, ready, proved }) => ({ id, at, phone, ready: Boolean(ready), proved: Boolean(proved) }));
     return json({ numbers, testSite: context?.deploy?.context !== 'production', testing: googleTesting(), googleReady: googleReady(), testUsersUrl: testUsersUrl(), manager: us && { email: us.email, expiresAt: us.expiresAt, ended: us.ended, renew: us.renew }, testers, waitlist: waitlist.filter((w) => !known.has(w.phone)), registrations: regs.map((r) => row(r, testers, url.origin, stops, yes)) });
   },
   // Signs in Vyabix's own Google account, which becomes manager of the listings.
@@ -80,12 +80,12 @@ const actions = {
     return json({ testers: list });
   },
   // One of us has spoken to them and the number is right, but the code never came.
-  async 'POST number-ok'({ store, body, url, context }) {
+  // The browser they typed it in then goes on to the questions.
+  async 'POST number-ok'({ store, body }) {
     const u = await store.getUnproved(String(body.id));
-    if (!u || u.kind !== 'join' || u.joinedAs) return json({ error: 'Not found' }, 404);
+    if (!u || u.kind !== 'join' || u.ready) return json({ error: 'Not found' }, 404);
     if ((await store.byPhone(u.phone)).length) throw new InputError('This number is already registered.');
-    const made = await enroll(store, { ...u, proved: 'team' }, url.origin, context);
-    await store.putUnproved({ ...u, joinedAs: made.id });
+    await store.putUnproved({ ...u, ready: true, proved: 'team' });
     return json({ ok: true });
   },
   // The Gmail is in Google's list now, so the owner can come back and sign in.
